@@ -48,3 +48,5 @@ next-env.d.ts
 .impeccable/hook.cache.json
 screenshots/
 .playwright-mcp/
+.data/
+.tmp-frames/

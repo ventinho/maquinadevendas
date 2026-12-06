@@ -7,8 +7,8 @@ import { btn, input } from "@/components/admin/ui";
 export const metadata: Metadata = { title: "Entrar" };
 
 const ERRORS: Record<string, string> = {
-  "1": "A palavra-passe não está correta.",
-  locked: "Demasiadas tentativas falhadas. Tente novamente daqui a 15 minutos.",
+  "1": "Credenciais inválidas. Depois de várias tentativas falhadas o acesso fica bloqueado durante alguns minutos.",
+  locked: "Demasiadas tentativas a partir desta ligação. Tente novamente daqui a 15 minutos.",
 };
 
 export default function AdminLogin({ searchParams }: PageProps<"/admin/login">) {
@@ -23,10 +23,31 @@ export default function AdminLogin({ searchParams }: PageProps<"/admin/login">) 
           <LoginError searchParams={searchParams} />
         </Suspense>
         <form action="/api/admin/login" method="post" className="mt-6 flex flex-col gap-2">
-          <label htmlFor="password" className="text-[13px] font-semibold">
-            Palavra-passe de administração
+          <label htmlFor="username" className="text-[13px] font-semibold">
+            Nome de utilizador
           </label>
-          <input id="password" name="password" type="password" required autoComplete="current-password" className={input} />
+          <input id="username" name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={32} className={input} />
+          <label htmlFor="password" className="mt-2 text-[13px] font-semibold">
+            Palavra-passe
+          </label>
+          <input id="password" name="password" type="password" required autoComplete="current-password" maxLength={128} className={input} />
+          <label htmlFor="code" className="mt-2 text-[13px] font-semibold">
+            Código da aplicação de autenticação
+          </label>
+          <input
+            id="code"
+            name="code"
+            required
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            spellCheck={false}
+            maxLength={24}
+            aria-describedby="code-hint"
+            className={`${input} tabular-nums tracking-[0.2em]`}
+          />
+          <p id="code-hint" className="text-[12.5px] text-ink-soft">
+            6 dígitos. Sem acesso à aplicação, use um código de recuperação.
+          </p>
           <button type="submit" className={`${btn} mt-3`}>
             Entrar
           </button>

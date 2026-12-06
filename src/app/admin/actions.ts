@@ -6,14 +6,61 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ADMIN_COOKIE } from "@/lib/auth";
-import { requireAdmin } from "@/lib/admin-session";
+import { ADMIN_COOKIE, sessionIdFromToken } from "@/lib/auth";
+import { requireAdmin, startSessionCookie } from "@/lib/admin-session";
+import { changePassword, regenerateRecoveryCodes } from "@/lib/admin-auth";
 import { parseProductForm, type ProductFormState } from "@/lib/product-input";
 import { NICHES } from "@/lib/site";
 
 export async function logout() {
-  (await cookies()).delete(ADMIN_COOKIE);
+  const store = await cookies();
+  const id = sessionIdFromToken(store.get(ADMIN_COOKIE)?.value);
+  if (id) await prisma.adminSession.deleteMany({ where: { id } });
+  store.delete(ADMIN_COOKIE);
   redirect("/admin/login");
+}
+
+// ---------- conta ----------
+
+export type AccountFormState = { error?: string; ok?: boolean; codes?: string[]; at?: number };
+
+const field = (form: FormData, name: string) => {
+  const v = form.get(name);
+  return typeof v === "string" ? v.slice(0, 512) : "";
+};
+
+export async function changePasswordAction(_prev: AccountFormState, form: FormData): Promise<AccountFormState> {
+  const session = await requireAdmin();
+  const error = await changePassword(session.userId, {
+    current: field(form, "current"),
+    next: field(form, "password"),
+    confirm: field(form, "confirm"),
+    code: field(form, "code"),
+  });
+  if (error) return { error, at: Date.now() };
+  // Every session (this one included) was deleted; this browser gets a new one.
+  await startSessionCookie(session.userId);
+  revalidatePath("/admin/conta");
+  return { ok: true, at: Date.now() };
+}
+
+export async function regenerateCodesAction(_prev: AccountFormState, form: FormData): Promise<AccountFormState> {
+  const session = await requireAdmin();
+  const r = await regenerateRecoveryCodes(session.userId, field(form, "code"));
+  return "error" in r ? { error: r.error, at: Date.now() } : { codes: r.codes, at: Date.now() };
+}
+
+export async function endSession(form: FormData) {
+  const session = await requireAdmin();
+  const id = z.string().min(1).parse(form.get("id"));
+  await prisma.adminSession.deleteMany({ where: { id, userId: session.userId } });
+  revalidatePath("/admin/conta");
+}
+
+export async function endOtherSessions() {
+  const session = await requireAdmin();
+  await prisma.adminSession.deleteMany({ where: { userId: session.userId, id: { not: session.id } } });
+  revalidatePath("/admin/conta");
 }
 
 const refreshPortal = () => {
@@ -74,23 +121,27 @@ const TabInput = z.object({
   sortOrder: z.coerce.number({ error: "A ordem tem de ser um número." }).int("A ordem tem de ser um número inteiro.").min(0, "A ordem vai de 0 a 999.").max(999, "A ordem vai de 0 a 999."),
 });
 
-export type TabFormState = { error?: string; ok?: boolean; at?: number };
+export type TabFormState = { error?: string; ok?: boolean; at?: number; values?: { name: string; slug: string; sortOrder: string } };
 
 export async function saveTab(_prev: TabFormState, form: FormData): Promise<TabFormState> {
   await requireAdmin();
-  const parsed = TabInput.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const raw = Object.fromEntries(form);
+  // React resets the form after the action: send the typed values back so an error does not wipe them.
+  const values = { name: String(raw.name ?? ""), slug: String(raw.slug ?? ""), sortOrder: String(raw.sortOrder ?? "") };
+  const parsed = TabInput.safeParse(raw);
+  if (!parsed.success) return { error: parsed.error.issues[0].message, values, at: Date.now() };
   const { id, ...data } = parsed.data;
   try {
     if (id) {
       // Niche is fixed once created: products in the tab are bound to it.
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- niche is dropped on purpose
       const { niche: _n, ...editable } = data;
       await prisma.categoryTab.update({ where: { id }, data: editable });
     } else {
       await prisma.categoryTab.create({ data });
     }
   } catch (e) {
-    if (isUnique(e)) return { error: "Outra tab desta secção já usa este slug." };
+    if (isUnique(e)) return { error: "Outra tab desta secção já usa este slug.", values, at: Date.now() };
     throw e;
   }
   refreshPortal();

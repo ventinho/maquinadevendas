@@ -8,7 +8,7 @@ import { AgentError, MODELS, anthropic, recordRun } from "@/lib/anthropic";
 import { toComparable } from "@/lib/catalog";
 import { ProductInput, parseSpecs, specsToText } from "@/lib/product-input";
 
-const STYLE = `House style for every text field:
+export const STYLE = `House style for every text field:
 - US English, third person, neutral and factual. Never first person ("I", "we", "my", "our"), no testimonials, no hype words (amazing, best-ever, game-changer), no emojis.
 - Use only facts stated in the material provided. If something is not stated, leave it out; never guess prices, numbers or features.
 - Strengths and trade-offs are short phrases (max ~8 words each), concrete and checkable.`;
@@ -17,7 +17,7 @@ const STYLE = `House style for every text field:
  * One structured call. The SDK's parse() throws its own error (losing usage) on refusal, truncation or bad JSON,
  * so the response is checked here and every failure becomes an AgentError that still carries the tokens spent.
  */
-async function callStructured<T>(
+export async function callStructured<T>(
   schema: ZodType<T>,
   params: Omit<Anthropic.MessageCreateParamsNonStreaming, "output_config"> & {
     output_config?: { effort?: "low" | "medium" | "high" };
@@ -56,7 +56,7 @@ async function callStructured<T>(
 }
 
 /** Anything that fails after the API call (DB, validation) is still logged with the tokens already paid for. */
-async function afterCall<T>(
+export async function afterCall<T>(
   usage: Anthropic.Usage,
   step: () => Promise<T>,
 ): Promise<T> {

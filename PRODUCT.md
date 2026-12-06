@@ -17,7 +17,7 @@ An anonymous affiliate comparison portal. It turns category research into a shor
 
 ## Positioning
 
-Utility over personality: objective, third-person comparisons with specs, pros and cons, and "best for" fit, organised by category tabs. No influencer voice, no personal testing claims, no social presence.
+Utility over personality: objective, third-person comparisons with specs, pros and cons, and "best for" fit, organised by category tabs. No influencer voice, no personal testing claims, social presence limited to faceless product videos (Instagram Reels, TikTok) with an affiliate disclosure in every caption.
 
 ## Operating Context
 

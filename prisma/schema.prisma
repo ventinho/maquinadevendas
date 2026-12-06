@@ -77,6 +77,7 @@ model Product {
   clicks      ClickEvent[]
   conversions ConversionWebhook[]
   agentRuns   AgentRun[]
+  videos      ProductVideo[]
 
   @@unique([niche, slug])
   @@index([niche, status])
@@ -131,4 +132,70 @@ model AgentRun {
 
   @@index([createdAt])
   @@index([agentName, status])
+}
+
+enum VideoStatus {
+  RENDERED
+  FAILED
+}
+
+/// Vertical short video (Instagram Reels / TikTok) generated for one product.
+model ProductVideo {
+  id                   String      @id @default(cuid())
+  productId            String
+  product              Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  status               VideoStatus
+  scriptJson           Json
+  caption              String
+  fileName             String?
+  durationSec          Float?
+  errorMessage         String?
+  instagramMediaId     String?
+  instagramPublishedAt DateTime?
+  tiktokPublishId      String?
+  tiktokPublishedAt    DateTime?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  @@index([productId, createdAt])
+}
+
+/// Small key/value store for server state (session revocation time, rotated OAuth refresh tokens).
+model AppState {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+/// The single admin account. `singleton` is unique and always true, so the database itself allows only one row.
+model AdminUser {
+  id                String         @id @default(cuid())
+  singleton         Boolean        @unique @default(true)
+  username          String         @unique
+  passwordHash      String
+  passwordChangedAt DateTime       @default(now())
+  totpSecretEnc     String?
+  totpEnabledAt     DateTime?
+  recoveryCodes     Json           @default("[]")
+  failedLogins      Int            @default(0)
+  lockedUntil       DateTime?
+  lastLoginAt       DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  sessions          AdminSession[]
+}
+
+/// Server-side admin session. `id` is the SHA-256 of the random cookie token; the token itself is never stored.
+model AdminSession {
+  id         String    @id
+  userId     String
+  user       AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  ipHash     String?
+  userAgent  String?
+
+  @@index([userId])
+  @@index([expiresAt])
 }

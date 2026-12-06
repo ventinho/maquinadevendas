@@ -4,6 +4,13 @@ import { Mark } from "@/components/portal/icons";
 import { logout } from "../actions";
 import { Suspense } from "react";
 import { AdminNav, NavList } from "@/components/admin/AdminNav";
+import { requireAdmin } from "@/lib/admin-session";
+
+/** Defence in depth: the proxy already guards /admin, this re-checks the DB session before any panel page renders. */
+async function AdminGate({ children }: { children: React.ReactNode }) {
+  await requireAdmin();
+  return <>{children}</>;
+}
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,6 +29,9 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
             <Link href="/" className="hover:underline no-underline">
               Ver site
             </Link>
+            <Link href="/admin/conta" className="hover:underline no-underline">
+              Conta
+            </Link>
             <form action={logout}>
               <button type="submit" className="font-semibold hover:underline">
                 Terminar sessão
@@ -30,7 +40,11 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-6 pb-20 sm:px-8 sm:pt-8">{children}</main>
+      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-6 pb-20 sm:px-8 sm:pt-8">
+        <Suspense fallback={null}>
+          <AdminGate>{children}</AdminGate>
+        </Suspense>
+      </main>
     </>
   );
 }

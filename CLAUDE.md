@@ -1,216 +1,163 @@
-\# CLAUDE.md — Máquina de Vendas de Afiliados (PostgreSQL, Docker, Contabo, Agentes \& PayPal)
+# CLAUDE.md — Máquina de Vendas de Afiliados (PostgreSQL, Docker, Contabo, Agentes & PayPal)
 
+## 1. Visão Geral & Modelo Operacional
 
-
-\## 1. Visão Geral \& Modelo Operacional
-
-Plataforma web modular em \*\*Next.js (App Router, TypeScript strict, Tailwind CSS)\*\* com \*\*PostgreSQL 16\*\* via \*\*Prisma ORM\*\*, empacotada em \*\*Docker\*\* para \*deploy\* numa \*\*VPS Contabo\*\*.
-
-
+Plataforma web modular em **Next.js 16 (App Router, `cacheComponents`, TypeScript strict, Tailwind CSS 4)** com **PostgreSQL** via **Prisma ORM**, empacotada em **Docker** para *deploy* numa **VPS Contabo**.
 
 Objetivos centrais:
 
-\- \*\*Operação 100% anónima e sem redes sociais:\*\* Zero marca pessoal, zero rosto, zero redação na primeira pessoa ("I tested", "my skin", "in my experience"). O foco é utilidade técnica, comparadores objetivos, ferramentas interativas e captura de intenção.
+- **Operação 100% anónima:** zero marca pessoal, zero rosto, zero redação na primeira pessoa ("I tested", "my skin", "in my experience"). O foco é utilidade técnica, comparadores objetivos, ferramentas interativas e captura de intenção.
+- **Redes sociais só com vídeos de produto sem rosto:** a única presença social permitida são vídeos curtos verticais (Instagram Reels e TikTok) gerados pelo agente de vídeo, em inglês, sobre o que cada produto faz e as suas vantagens. Sem pessoas, sem voz pessoal, sem testemunhos, sem marca pessoal; cada legenda leva o aviso de afiliado (`#ad · Contains affiliate links`). Publicar é sempre uma ação confirmada pelo administrador, nunca automática sem clique.
+- **Dois nichos isolados:**
+  - `b2b-saas`: Software B2B, IA, produtividade, alojamento, contabilidade e automação.
+  - `womens-wellness`: Skincare por ingredientes, bem-estar feminino, maternidade prática, beleza e organização (nunca alegações médicas ou curativas).
+- **Página inicial de vendas (`/`):** página de vendas profissional em tons de laranja com efeitos em JavaScript (montra por nicho, filtro de ofertas por categoria, contadores, cartões com inclinação, barra de progresso, CTA fixo no telemóvel), produtos com imagem e preço que levam à página de cada produto (`/[niche]/[slug]`). Todos os números vêm da base de dados; nunca inventar avaliações, testemunhos, contagens de utilizadores, descontos ou escassez.
+- **Portal Público por Tabs (`/[niche]`):** navegação por **Tabs** de categoria (sincronizada com `?tab=slug`), tabelas comparativas, prós/contras, *disclosure* obrigatório de afiliado antes de qualquer oferta e redirecionamento rastreado em `/api/outbound/[id]`.
+- **Área de Administração (`/admin`), toda em português de Portugal:** dashboard privado com estatísticas reais de vendas, cliques outbound, receita, EPC, histórico/custos dos agentes da API da Anthropic, gestão de tabs/produtos, disparo de agentes, geração e publicação de vídeos e gestão da conta.
 
-\- \*\*Dois nichos isolados:\*\*
+---
 
-&#x20; - `b2b-saas`: Software B2B, IA, produtividade, alojamento, contabilidade e automação.
+## 2. Melhores Sites & Redes de Afiliados no Estrangeiro (com PayPal)
 
-&#x20; - `womens-wellness`: Skincare por ingredientes, bem-estar feminino, maternidade prática, beleza e organização.
+Ao pesquisar e selecionar ofertas internacionais para `b2b-saas` e `womens-wellness` com recebimento via **PayPal**, priorizar estas plataformas conforme o tipo de produto:
 
-\- \*\*Portal Público por Tabs (`/\[niche]`):\*\* Navegação por \*\*Tabs\*\* de categoria (sincronizada com `?tab=slug`), tabelas comparativas, prós/contras, \*disclosure\* obrigatório de afiliado e redirecionamento rastreado em `/api/outbound/\[id]`.
+### 2.1 Redes & Marketplaces com Pagamento via PayPal
 
-\- \*\*Área de Administração (`/admin`):\*\* Dashboard privado protegido por autenticação (`ADMIN\_PASSWORD`) com estatísticas reais de vendas, cliques outbound, receita, EPC, histórico/custos dos agentes da API da Anthropic, gestão de tabs/produtos e disparo manual de agentes para publicar novos itens.
+- **Impact.com (Impact Marketplace):** Excelente para marcas DTC, bem-estar, beleza e software com *tracking* robusto e suporte a **PayPal** (limiares típicos baixos, a partir de ~$10 conforme configuração/região, e ciclos definidos por anunciante).
+- **PartnerStack:** Referência para **B2B SaaS e ferramentas recorrentes** (comissões mensais recorrentes, *cookies* longos até ~90 dias em muitos programas e levantamento via **PayPal** ou Stripe a partir de valores baixos, ex.: ~$5).
+- **ClickBank:** Marketplace global de produtos digitais, subscrições, *ebooks*/ferramentas e ofertas de bem-estar/produtividade com **PayPal** (mínimo baixo a partir de $10, ciclos semanais/quinzenais; exige triagem rigorosa de qualidade e *refunds*).
+- **Digistore24:** Forte alternativa internacional para produtos digitais, software e bem-estar com **PayPal** (limiares baixos/instantâneos conforme região e múltiplos ciclos mensais).
+- **Rakuten Advertising & CJ Affiliate:** Grandes redes de retalho, *lifestyle* e marcas internacionais (muitos anunciantes suportam **PayPal** ou transferência direta, com ciclos mensais/Net).
+- **Programas SaaS Diretos com PayPal:** Muitas ferramentas de marketing, automação, alojamento e produtividade têm programas próprios com comissões recorrentes pagas mensalmente via **PayPal**.
 
+> **Nota sobre Awin / ShareASale e PayPal:** Nem todos os programas ou regiões pagam diretamente por PayPal (muitas vezes usam SEPA/ACH/wire/Payoneer), por isso verificar sempre o método de pagamento ativo na conta antes de escalar um anunciante.
 
+> **Nota sobre taxas e câmbio no PayPal:** O PayPal pode aplicar comissão de levantamento/transferência e *spread* cambial (frequentemente ~3%–4% na conversão de moeda). Manter saldos na moeda de origem (USD/EUR/GBP) quando possível e consolidar levantamentos reduz perdas por taxa.
 
-\---
+---
 
+## 3. Infraestrutura: PostgreSQL, Docker & VPS Contabo
 
+- **Base de Dados:** PostgreSQL com Prisma (`prisma/schema.prisma`). **Produção: Supabase** (projeto `ucpgebwscnpthkuzborm`, `eu-west-1`) via *Session pooler* (IPv4) em `DATABASE_URL`/`DIRECT_URL`; **desenvolvimento local:** `postgres:16-alpine` em Docker. **RLS ativo em todas as tabelas, incluindo cada tabela nova** (a migração que cria a tabela faz `ENABLE ROW LEVEL SECURITY`; a API REST pública do Supabase fica bloqueada e a app liga-se como dona das tabelas). Nunca usar SQLite nem armazenar métricas de vendas/cliques em ficheiros JSON estáticos. Os dados de exemplo (`sample_…`) servem só para desenvolvimento local e nunca vão para produção.
+- **Migrações:** ficheiros SQL em `prisma/migrations/` sempre em UTF-8/ASCII; o contentor corre `prisma migrate deploy` no arranque.
+- **Docker:** `docker-compose.yml` (serviço `web`, `output: "standalone"`, `127.0.0.1:3000`, volume `videos` para os MP4 gerados, `ffmpeg` instalado na imagem). `docker-compose.local.yml` acrescenta o serviço `db` local (volume `pgdata`, *healthcheck*). `docker-compose.vps.yml` tira as portas do `web` e acrescenta o Caddy.
+- **VPS Contabo (`167.86.69.59`, domínio `maquinadevendas.duckdns.org`):** o HAProxy partilhado (`/home/ubuntu/edge-router`, rede Docker `edge-router`) é dono das portas 80/443 e encaminha por SNI/Host para o Caddy deste projeto (`deploy/Caddyfile`, HTTPS automático Let's Encrypt, PROXY protocol). A porta 3000 nunca é exposta. Código em `/opt/maquinadevendas`; segredos só no `.env` (chmod 600), nunca no Git.
+- **Rotas essenciais:**
+  - `GET /api/outbound/[id]`: regista `ClickEvent` (ignora bots e pré-visualizações), incrementa `clicksCount`, anexa UTMs (`utm_source`, `utm_medium`, `utm_campaign`) ao URL de afiliado e devolve `302`.
+  - `POST /api/webhooks/affiliate`: valida `x-webhook-secret` (`WEBHOOK_SECRET`, 32+ caracteres), deduplica por `externalOrderId`, grava `ConversionWebhook`; uma venda `pending` pode passar a `confirmed` e só as confirmadas somam `revenueUsd`.
+  - `GET /api/videos/[id]`: serve o MP4 de um vídeo (com *Range*), público só para produtos publicados (as APIs do Instagram/TikTok vão buscá-lo por URL).
 
-\## 2. Melhores Sites \& Redes de Afiliados no Estrangeiro (com PayPal)
+---
 
-Ao pesquisar e selecionar ofertas internacionais para `b2b-saas` e `womens-wellness` com recebimento via \*\*PayPal\*\*, priorizar estas plataformas conforme o tipo de produto:
+## 4. Autenticação & Segurança (obrigatório)
 
+Seguir sempre as normas em vigor (OWASP ASVS nível 2, OWASP Cheat Sheets, NIST SP 800-63B):
 
+- **Um único administrador:** a tabela `AdminUser` só admite uma linha (coluna `singleton` única). O registo faz-se uma vez em `/admin/setup` e exige o código de uso único `ADMIN_SETUP_TOKEN`; depois de existir o utilizador, `/admin/setup` devolve 404.
+- **Login com utilizador + palavra-passe + TOTP (2FA obrigatório)**, com 10 códigos de recuperação de uso único. Mensagens de erro genéricas (nunca revelar que fator falhou nem se o utilizador existe).
+- **Palavras-passe:** mínimo 12 caracteres (com 2FA), máximo 128, sem regras de composição, recusar palavras-passe comuns e as que aparecem em fugas (Have I Been Pwned por k-anonymity); guardar só o hash `scrypt` com parâmetros OWASP e *rehash* quando os parâmetros mudam.
+- **Proteção contra força bruta:** limite por IP + bloqueio progressivo da conta após 5 falhas.
+- **Sessões no servidor (`AdminSession`):** token aleatório de 32 bytes no cookie `__Host-admin_session` (Secure, HttpOnly, SameSite=Strict), só o SHA-256 é guardado; expira após 30 min sem uso e 12 h no máximo; novo ID a cada login; sair apaga a sessão; mudar a palavra-passe termina todas as sessões. A página `/admin/conta` gere palavra-passe, códigos de recuperação e sessões.
+- **Defesa em profundidade:** `src/proxy.ts` protege `/admin/**` e `/api/admin/**`, e `requireAdmin()` volta a validar em cada página e *server action*.
+- **Cabeçalhos:** CSP, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` em `next.config.ts` (HSTS no Caddy).
+- **Segredos:** a app recusa valores de exemplo (`change_me…`) e segredos curtos; nada de segredos com prefixo `NEXT_PUBLIC_`; nunca registar tokens nem palavras-passe em logs.
 
-\### 2.1 Redes \& Marketplaces com Pagamento via PayPal
+---
 
-\- \*\*Impact.com (Impact Marketplace):\*\* Excelente para marcas DTC, bem-estar, beleza e software com \*tracking\* robusto e suporte a \*\*PayPal\*\* (limiares típicos baixos, a partir de \~$10 conforme configuração/região, e ciclos definidos por anunciante).
+## 5. Design & Experiência — Claude Design + Skill `impeccable`
 
-\- \*\*PartnerStack:\*\* Referência para \*\*B2B SaaS e ferramentas recorrentes\*\* (comissões mensais recorrentes, \*cookies\* longos até \~90 dias em muitos programas e levantamento via \*\*PayPal\*\* ou Stripe a partir de valores baixos, ex.: \~$5).
+Aplicar obrigatoriamente a skill `impeccable` em todas as interfaces (o sistema visual atual está em `DESIGN.md`: paleta laranja `brand #ea580c`, `brand-deep`, `brand-darker`, `brand-soft`, `amber`):
 
-\- \*\*ClickBank:\*\* Marketplace global de produtos digitais, subscrições, \*ebooks\*/ferramentas e ofertas de bem-estar/produtividade com \*\*PayPal\*\* (mínimo baixo a partir de $10, ciclos semanais/quinzenais; exige triagem rigorosa de qualidade e \*refunds\*).
+- **Anti-Genérico:** proibido usar gradientes roxos/néon genéricos, sombras pesadas artificiais, *emojis* excessivos ou cartões repetitivos sem hierarquia.
+- **Números Tabulares:** usar `tabular-nums` em preços, comissões, taxas de conversão, EPC, cliques, tokens, custos em USD e durações.
+- **Interatividade com responsabilidade:** efeitos em JavaScript respeitam `prefers-reduced-motion` e funcionam com teclado.
+- **Responsividade:** página pública e admin verificadas a 390 px (telemóvel), 768 px e 1440 px; tabelas largas com *scroll* horizontal.
+- **Portal Editorial por Tabs (`/[niche]`):** layout de catálogo editorial, *disclosure* de afiliado visível antes das ofertas/comparações e troca fluida entre **Tabs** com contagem de itens.
+- **Backoffice `/admin` (pt-PT):**
+  1. **KPIs de Vendas & Afiliados:** cliques outbound, conversões, receita confirmada/pendente, EPC e custo IA vs. receita.
+  2. **Agentes (`AgentRun`):** execuções com agente, nicho, modelo, tokens, custo em USD, latência, estado e resumo + disparo de agentes (estruturar produto com opção de publicar logo, reescrever comparação).
+  3. **Produtos & Tabs:** criar/editar/pausar, URL de afiliado, rede, método de pagamento (`PayPal`), UTMs, preço e imagem.
+  4. **Vídeos:** gerar vídeo por produto, pré-visualizar, copiar legenda, descarregar e publicar no Instagram/TikTok com confirmação.
+  5. **Conta:** palavra-passe, 2FA, códigos de recuperação e sessões ativas.
 
-\- \*\*Digistore24:\*\* Forte alternativa internacional para produtos digitais, software e bem-estar com \*\*PayPal\*\* (limiares baixos/instantâneos conforme região e múltiplos ciclos mensais).
+---
 
-\- \*\*Rakuten Advertising \& CJ Affiliate:\*\* Grandes redes de retalho, \*lifestyle\* e marcas internacionais (muitos anunciantes suportam \*\*PayPal\*\* ou transferência direta, com ciclos mensais/Net).
+## 6. Agentes Especialistas (`.claude/agents/`)
 
-\- \*\*Programas SaaS Diretos com PayPal:\*\* Muitas ferramentas de marketing, automação, alojamento e produtividade têm programas próprios com comissões recorrentes pagas mensalmente via \*\*PayPal\*\*.
+Sempre que executares tarefas complexas ou modulares, orquestra os subagentes especialistas em `.claude/agents/` (em paralelo quando os ficheiros não se sobrepõem) e termina com uma revisão por agentes revisores:
 
+1. **`@affiliate-architect`** (`architect.md`): esquema Prisma/PostgreSQL, rotas API, autenticação/sessões do admin, `proxy.ts`, cabeçalhos de segurança, `Dockerfile` / `docker-compose*.yml`.
+2. **`@ui-impeccable-designer`** (`ui-designer.md`): página de vendas, portal por **Tabs**, painel `/admin` e os modelos visuais dos vídeos, com a skill `impeccable`.
+3. **`@anthropic-automation-worker`** (`ai-worker.md`): pipelines com `@anthropic-ai/sdk` (estruturar produtos, atribuir **Tabs**, comparativos, guiões de vídeo), validação com `zod`, registo `AgentRun`, montagem de vídeo e publicação no Instagram/TikTok.
+4. **`@niche-research-copywriter`** (`copywriter.md`): conteúdo comparativo e guiões em inglês nativo (EUA/UK) na terceira pessoa, sem marca pessoal nem *hype*.
+5. **`@seo-programmatic-engine`** (`seo-engine.md`): rotas dinâmicas multi-nicho, `sitemap.ts`, `robots.ts`, OpenGraph e JSON-LD (`ItemList`, `FAQPage`, `Product`, `SoftwareApplication`).
+6. **`@qa-compliance-auditor`** (`auditor.md`): links/UTMs, *disclosures*, segurança do `/admin`, `npx tsc --noEmit`, `npm test` e build Docker.
+7. **Modelos:** em cada agente usar o modelo Claude adequado à tarefa (ver secção 7).
 
+---
 
-> \*\*Nota sobre Awin / ShareASale e PayPal:\*\* Nem todos os programas ou regiões pagam diretamente por PayPal (muitas vezes usam SEPA/ACH/wire/Payoneer), por isso verificar sempre o método de pagamento ativo na conta antes de escalar um anunciante.
+## 7. Integração com a API da Anthropic (`@anthropic-ai/sdk`)
 
-> \*\*Nota sobre taxas e câmbio no PayPal:\*\* O PayPal pode aplicar comissão de levantamento/transferência e \*spread\* cambial (frequentemente \~3%–4% na conversão de moeda). Manter saldos na moeda de origem (USD/EUR/GBP) quando possível e consolidar levantamentos reduz perdas por taxa.
+- **Uso exclusivo no servidor / scripts:** instanciar o cliente apenas em `src/lib/anthropic.ts` (ou a partir de `scripts/`) usando `process.env.ANTHROPIC_API_KEY`. Nunca expor no cliente nem usar prefixo `NEXT_PUBLIC_`.
+- **Modelos:**
+  - `claude-haiku-4-5`: extração, estruturação rápida de fichas (preço, imagem), atribuição de **Tab** e validações em lote de baixo custo.
+  - `claude-sonnet-4-6`: comparações aprofundadas, análise de trade-offs/ingredientes, guiões e legendas de vídeo, sequências de e-mail.
+- **Validação & resiliência:** saídas estruturadas validadas com `zod` (verificar `stop_reason`, recusas e truncagem sem perder o registo de tokens), *retry* com *exponential backoff* em `429` / `5xx` e registo de cada execução (SUCCESS e FAILED, com tokens e custo) na tabela `AgentRun`. Mensagens de erro para o admin em pt-PT.
 
+---
 
+## 8. Vídeos para Instagram & TikTok
 
-\---
+- **Guião:** `claude-sonnet-4-6` escreve gancho, 4–6 cenas (o que o produto faz e as vantagens), CTA ("link in bio"), legenda com aviso `#ad` e hashtags — só com factos dos dados do produto.
+- **Montagem:** cenas renderizadas como imagens (`next/og`) nas cores da marca + imagem do produto, compostas com `ffmpeg` num MP4 vertical 1080×1920 H.264, 30 fps, faixa de áudio silenciosa (sem música com direitos). Ficheiros em `VIDEO_DIR` (volume Docker `videos`), modelo `ProductVideo`.
+- **Publicação (só com clique de confirmação no admin):**
+  - **Instagram:** API oficial de publicação de Reels; requer conta profissional (Business/Creator), app da Meta com permissão de publicação, `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN` (token de longa duração, renovar) e `PUBLIC_BASE_URL`.
+  - **TikTok:** Content Posting API; requer app de programador, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` (o token renovado fica em `AppState`). Apps sem auditoria da TikTok só publicam como privado (`SELF_ONLY`).
+  - Credenciais são tokens de API, nunca utilizador/palavra-passe das contas.
 
+---
 
+## 9. Variáveis de Ambiente (`.env`, ver `.env.example`)
 
-\## 3. Infraestrutura: PostgreSQL, Docker \& VPS Contabo
+`DATABASE_URL`, `DIRECT_URL`, `ANTHROPIC_API_KEY`, `SESSION_SECRET` (32+), `ADMIN_SETUP_TOKEN` (32+, só para o primeiro registo), `WEBHOOK_SECRET` (32+), `IP_HASH_SALT`, `PUBLIC_BASE_URL`, `VIDEO_DIR`, `FFMPEG_PATH` (opcional), `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`; `POSTGRES_*` só para desenvolvimento local.
 
-\- \*\*Base de Dados:\*\* PostgreSQL com Prisma (`prisma/schema.prisma`). \*\*Produção: Supabase\*\* (projeto `ucpgebwscnpthkuzborm`, `eu-west-1`) via \*Session pooler\* (IPv4) em `DATABASE_URL`/`DIRECT_URL`; \*\*desenvolvimento local:\*\* `postgres:16-alpine` em Docker. RLS ativo em todas as tabelas (a API REST pública do Supabase fica bloqueada; a app liga-se como dona das tabelas). Nunca usar SQLite nem armazenar métricas de vendas/cliques em ficheiros JSON estáticos.
+---
 
-\- \*\*Docker:\*\* `docker-compose.yml` (produção) só com o serviço `web` (`output: "standalone"`, `127.0.0.1:3000`, migrações `prisma migrate deploy` no arranque). `docker-compose.local.yml` acrescenta o serviço `db` local (volume `pgdata`, \*healthcheck\*) para desenvolvimento.
-
-\- \*\*VPS Contabo:\*\* Preparado para correr atrás de \*reverse proxy\* (Caddy/Nginx com TLS), sem expor a porta 3000 diretamente e lendo todos os segredos exclusivamente de variáveis de ambiente (`.env`).
-
-\- \*\*Rotas Essenciais de Monetização:\*\*
-
-&#x20; - `GET /api/outbound/\[id]`: Regista `ClickEvent`, incrementa `clicksCount`, anexa UTMs (`utm\_source`, `utm\_medium`, `utm\_campaign`) ao URL de afiliado e devolve `302`.
-
-&#x20; - `POST /api/webhooks/affiliate`: Valida `x-webhook-secret` (`WEBHOOK\_SECRET`), deduplica por `externalOrderId`, grava `ConversionWebhook` e atualiza `conversionsCount` e `revenueUsd` no produto associado.
-
-
-
-\---
-
-
-
-\## 4. Design \& Experiência — Claude Design + Skill `impeccable`
-
-Aplicar obrigatoriamente a skill `impeccable` em todas as interfaces:
-
-\- \*\*Anti-Genérico:\*\* Proibido usar gradientes roxos/néon genéricos, sombras pesadas artificiais, \*emojis\* excessivos ou cartões repetitivos sem hierarquia.
-
-\- \*\*Números Tabulares:\*\* Usar `tabular-nums` em preços, comissões, taxas de conversão, EPC, cliques, tokens, custos em USD e durações.
-
-\- \*\*Portal Editorial por Tabs (`/\[niche]`):\*\* Layout de catálogo editorial de alta precisão, tipografia limpa e legível, \*disclosure\* de afiliado visível antes das ofertas/comparações e troca fluida entre \*\*Tabs\*\* com contagem de itens e filtro por categoria.
-
-\- \*\*Backoffice `/admin`:\*\* Interface operacional clara e de alta densidade com:
-
-&#x20; 1. \*\*KPIs de Vendas \& Afiliados:\*\* Cliques outbound, conversões, receita confirmada/pendente, EPC e comparação de custo IA vs. receita.
-
-&#x20; 2. \*\*Trabalho \& Custos dos Agentes (`AgentRun`):\*\* Lista de execuções (agente, nicho, modelo, tokens de entrada/saída, custo estimado em USD, latência, estado `SUCCESS`/`FAILED` e resumo) + controlo para disparar agentes e publicar/aprovar produtos.
-
-&#x20; 3. \*\*Gestão de Produtos \& Tabs:\*\* Criar/editar/pausar tabs e produtos, atualizar URLs de afiliado, rede (`Impact`, `PartnerStack`, `ClickBank`, `Digistore24`, `Rakuten`, `CJ`, etc.), método de pagamento (`PayPal`) e UTMs.
-
-
-
-\---
-
-
-
-\## 5. Agentes Especialistas (`.claude/agents/`)
-
-Sempre que executares tarefas complexas ou modulares, orquestra os subagentes especialistas em `.claude/agents/`:
-
-1\. \*\*`@affiliate-architect`\*\* (`architect.md`): Esquema Prisma/PostgreSQL, rotas API (`/api/outbound/\[id]`, `/api/webhooks/affiliate`, `/api/admin/\*`), sessão de admin e `Dockerfile` / `docker-compose.yml`.
-
-2\. \*\*`@ui-impeccable-designer`\*\* (`ui-designer.md`): Portal público por \*\*Tabs\*\* e painel `/admin` com a skill `impeccable`.
-
-3\. \*\*`@anthropic-automation-worker`\*\* (`ai-worker.md`): Pipelines com `@anthropic-ai/sdk` para estruturar produtos, atribuir \*\*Tabs\*\*, gerar comparativos/e-mails, validar com `zod` e gravar `AgentRun` no PostgreSQL.
-
-4\. \*\*`@niche-research-copywriter`\*\* (`copywriter.md`): Conteúdo comparativo objetivo em inglês nativo (EUA/UK) na terceira pessoa, sem marca pessoal nem \*hype\*.
-
-5\. \*\*`@seo-programmatic-engine`\*\* (`seo-engine.md`): Rotas dinâmicas multi-nicho, `sitemap.ts`, `robots.ts`, OpenGraph e JSON-LD (`ItemList`, `FAQPage`, `Product`, `SoftwareApplication`).
-
-6\. \*\*`@qa-compliance-auditor`\*\* (`auditor.md`): Validação de links/UTMs, \*disclosures\* obrigatórios, segurança das rotas `/admin`, verificação de tipos (`npx tsc --noEmit`) e `docker compose build`.
-
-7\. \*\*'nos agentes usa o modelo de ia do claude que sirva para essa tarefa'.
-
-
-
-\---
-
-
-
-\## 6. Integração com a API da Anthropic (`@anthropic-ai/sdk`)
-
-\- \*\*Uso Exclusivo no Servidor / Scripts:\*\* Instanciar o cliente apenas em `src/lib/anthropic.ts` ou em `scripts/` usando `process.env.ANTHROPIC\_API\_KEY`. Nunca expor no cliente nem usar prefixo `NEXT\_PUBLIC\_`.
-
-\- \*\*Modelos:\*\*
-
-&#x20; - `claude-haiku-4-5`: Extração, estruturação rápida de fichas, atribuição de \*\*Tab\*\* e validações em lote de baixo custo.
-
-&#x20; - `claude-sonnet-4-6`: Comparações aprofundadas, análise de trade-offs/ingredientes e sequências de e-mail.
-
-\- \*\*Validação \& Resiliência:\*\* Validar saídas com `zod`, aplicar \*retry\* com \*exponential backoff\* em `429` / `5xx` e registar cada execução na tabela `AgentRun` do PostgreSQL.
-
-
-
-\---
-
-
-
-\## 7. Estrutura de Pastas Esperada
+## 10. Estrutura de Pastas
 
 ```text
-
-├── .claude/
-
-│   └── agents/
-
-│       ├── architect.md
-
-│       ├── ui-designer.md
-
-│       ├── ai-worker.md
-
-│       ├── copywriter.md
-
-│       ├── seo-engine.md
-
-│       └── auditor.md
-
+├── .claude/agents/            # architect, ui-designer, ai-worker, copywriter, seo-engine, auditor
+├── deploy/Caddyfile           # Caddy atrás do HAProxy da VPS
 ├── prisma/
-
-│   └── schema.prisma
-
+│   ├── schema.prisma
+│   └── migrations/            # SQL; cada tabela nova com RLS
 ├── src/
-
 │   ├── app/
-
-│   │   ├── \[niche]/           # Portal público com Tabs, comparadores e ferramentas
-
-│   │   ├── admin/             # Dashboard privado (vendas, cliques, agentes, tabs/produtos)
-
+│   │   ├── page.tsx           # Página de vendas
+│   │   ├── [niche]/           # Portal por Tabs e [slug]/ página de produto
+│   │   ├── admin/             # Login, setup (registo único), painel: resumo, produtos, tabs, agentes, vídeos, conta
 │   │   └── api/
-
-│   │       ├── outbound/\[id]/ # Rastreio de cliques + redirect 302 com UTMs
-
-│   │       ├── webhooks/affiliate/ # Receção de vendas/comissões S2S
-
-│   │       └── admin/         # Endpoints protegidos de métricas, agentes e catálogo
-
+│   │       ├── outbound/[id]/       # Rastreio de cliques + redirect 302 com UTMs
+│   │       ├── webhooks/affiliate/  # Receção de vendas/comissões S2S
+│   │       ├── videos/[id]/         # MP4 dos vídeos
+│   │       └── admin/               # Endpoints protegidos
 │   ├── components/
-
-│   │   ├── portal/            # TabsNav, ProductCard, ComparisonView, Disclosure
-
-│   │   └── admin/             # SalesStats, AgentRunsTable, TriggerAgentModal, CatalogManager
-
-│   └── lib/
-
-│       ├── prisma.ts          # Singleton PrismaClient
-
-│       ├── anthropic.ts       # Cliente @anthropic-ai/sdk + retry + registo AgentRun
-
-│       └── auth.ts            # Autenticação da área /admin
-
+│   │   ├── portal/            # Masthead, Disclosure, ProductCard, ComparisonTable, TabsNav, HomeInteractive, effects
+│   │   └── admin/             # ui, AdminNav, AgentTrigger, ProductForm, TabEditor, vídeos
+│   ├── lib/
+│   │   ├── prisma.ts          # Singleton PrismaClient
+│   │   ├── anthropic.ts       # Cliente + retry + registo AgentRun
+│   │   ├── agents.ts          # Agentes de catálogo
+│   │   ├── auth.ts            # Utilizador único, scrypt, TOTP, sessões
+│   │   ├── video/             # Guião, modelos de imagem, ffmpeg
+│   │   └── social/            # Instagram e TikTok
+│   └── proxy.ts               # Proteção do /admin e 404 de produtos
 ├── scripts/
-
 │   ├── enrich-catalog.ts      # Pipeline batch via API da Anthropic -> PostgreSQL
-
 │   └── validate-catalog.ts    # Auditoria de links, UTMs e disclosures
-
 ├── Dockerfile
-
-├── docker-compose.yml
-
+├── docker-compose.yml / docker-compose.local.yml / docker-compose.vps.yml
 ├── .env.example
-
+├── DESIGN.md / PRODUCT.md
 └── CLAUDE.md
-
+```

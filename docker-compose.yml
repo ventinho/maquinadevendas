@@ -8,3 +8,8 @@ services:
     # apenas loopback: Caddy/Nginx no host faz TLS e proxy para 127.0.0.1:3000
     ports:
       - "127.0.0.1:3000:3000"
+    volumes:
+      - videos:/app/data/videos
+
+volumes:
+  videos:

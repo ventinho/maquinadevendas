@@ -5,3 +5,6 @@ node_modules
 .env.*
 !.env.example
 .claude
+.tmp-frames/
+.data/
+screenshots/

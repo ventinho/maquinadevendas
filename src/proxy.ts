@@ -1,11 +1,56 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ADMIN_COOKIE, isValidSession } from "@/lib/auth";
+import { ADMIN_COOKIE } from "@/lib/auth";
+import { getAdminSession } from "@/lib/admin-session";
+import { adminExists } from "@/lib/admin-auth";
+import { prisma } from "@/lib/prisma";
+import { NICHES, isNicheSlug } from "@/lib/site";
 
-export function proxy(request: NextRequest) {
+// Any path that matches no route: Next renders app/not-found with a real 404 status.
+const NOT_FOUND = "/_404/not/found";
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/admin/login" || pathname === "/api/admin/login") return NextResponse.next();
+  if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) return guardAdmin(request, pathname);
 
-  if (isValidSession(request.cookies.get(ADMIN_COOKIE)?.value)) return NextResponse.next();
+  // /[niche]/[slug]: the page streams notFound() inside Suspense (HTTP 200), so the status is decided here.
+  const [, niche, slug] = pathname.split("/");
+  // Slugs are ASCII [a-z0-9-]; anything else (incl. malformed %-escapes) can never match.
+  const found =
+    isNicheSlug(niche) &&
+    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) &&
+    (await isPublished(`${NICHES[niche].niche}/${slug}`));
+  return found ? NextResponse.next() : NextResponse.rewrite(new URL(NOT_FOUND, request.url));
+}
+
+// One query per interval instead of one per product request (a flood of random slugs cannot drain the pool).
+// shortcut: per-process cache; an unpublished product keeps its 200 status for up to 60 s.
+let cache: { at: number; slugs: Promise<Set<string>> } | null = null;
+function publishedSlugs(maxAgeMs: number): Promise<Set<string>> {
+  if (!cache || Date.now() - cache.at > maxAgeMs) {
+    const slugs = prisma.product
+      .findMany({ where: { status: "PUBLISHED" }, select: { niche: true, slug: true } })
+      .then((rows) => new Set(rows.map((r) => `${r.niche}/${r.slug}`)));
+    const entry = { at: Date.now(), slugs };
+    cache = entry;
+    slugs.catch(() => { if (cache === entry) cache = null; });
+  }
+  return cache.slugs;
+}
+/** A miss re-reads at most every 5 s, so a product published a moment ago is found almost at once. */
+const isPublished = async (key: string) => (await publishedSlugs(60_000)).has(key) || (await publishedSlugs(5_000)).has(key);
+
+async function guardAdmin(request: NextRequest, pathname: string) {
+  const read = request.method === "GET" || request.method === "HEAD";
+  // Setup exists only until the one admin is created; its server action re-checks on POST.
+  if (pathname === "/admin/setup") {
+    return read && (await adminExists()) ? NextResponse.rewrite(new URL(NOT_FOUND, request.url)) : NextResponse.next();
+  }
+  if (pathname === "/admin/login") {
+    return read && !(await adminExists()) ? NextResponse.redirect(new URL("/admin/setup", request.url)) : NextResponse.next();
+  }
+  if (pathname === "/api/admin/login") return NextResponse.next();
+
+  if (await getAdminSession(request.cookies.get(ADMIN_COOKIE)?.value)) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -14,5 +59,10 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/api/admin/:path*",
+    // Exactly two segments, first not a reserved prefix: product pages and any /<unknown>/<x>.
+    "/((?!admin/|api/|_next/|_404/)[^/]+)/([^/]+)",
+  ],
 };

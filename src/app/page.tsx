@@ -225,7 +225,7 @@ const FAQ: [string, string][] = [
   ["How are products chosen and described?", "Entries are compiled from vendor specifications and pricing pages. Each entry lists its specifications, strengths, trade-offs and who it suits, and every product in a category sits in one table so the facts line up."],
   ["Are prices current?", "Prices are those shown by the vendor when the entry was written. They can change, so check the vendor page that the offer link opens before buying."],
   ["Are there ratings or reviews?", "No. There are no scores, star ratings or user reviews. Each entry states specifications, trade-offs and who the product suits."],
-  ["What happens when an offer link is clicked?", "The link passes through a tracked redirect, then opens the vendor page. The click is counted with the referring page, the browser type and a salted hash of the IP address. No purchase, account or contact details are collected on this site."],
+  ["What happens when an offer link is clicked?", "The link passes through a tracked redirect, then opens the vendor page. The click is counted with the referring page, the browser user-agent string and, where configured, a salted hash of the IP address. No purchase, account or contact details are collected on this site."],
   ["Is the wellness content medical advice?", "No. Skincare and wellness entries describe ingredients and product features in general terms and are not medical advice. A qualified professional is the right source for health concerns."],
 ];
 

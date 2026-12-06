@@ -5,7 +5,7 @@ Next.js 16 + Prisma + PostgreSQL. Produção na VPS Contabo com a base de dados 
 ## Desenvolvimento local (Postgres em Docker)
 
 ```sh
-cp .env.example .env        # preencher ADMIN_PASSWORD, SESSION_SECRET, WEBHOOK_SECRET, IP_HASH_SALT
+cp .env.example .env        # preencher SESSION_SECRET, ADMIN_SETUP_TOKEN, WEBHOOK_SECRET, IP_HASH_SALT (32+ caracteres aleatórios)
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 # dados de exemplo (fictícios, só local):
 docker compose -f docker-compose.yml -f docker-compose.local.yml exec -T db psql -U affiliate_admin -d affiliate_engine < prisma/sample-data.sql

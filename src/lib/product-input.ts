@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { SpecValue } from "./catalog.ts";
 
+// Client bundles import NETWORKS from here: skip zod's `new Function` probe, which the CSP (no unsafe-eval) reports.
+if (typeof window !== "undefined") z.config({ jitless: true });
+
 export const NETWORKS = ["Impact", "PartnerStack", "ClickBank", "Digistore24", "Rakuten", "CJ", "Awin", "Direct", "Other"] as const;
 
 const lines = (s: string) =>
@@ -84,6 +87,7 @@ export function parseProductForm(form: FormData) {
   const specs = parseSpecs(values.specs ?? "");
   if (typeof specs === "string") errors.specs = specs;
   if (!parsed.success || typeof specs === "string") return { ok: false as const, errors, values };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- raw specs text is replaced by specsJson
   const { specs: _s, pros, cons, ...rest } = parsed.data;
   return { ok: true as const, data: { ...rest, specsJson: specs, prosJson: lines(pros), consJson: lines(cons) }, values };
 }

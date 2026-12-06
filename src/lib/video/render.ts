@@ -1,0 +1,114 @@
+import { spawn } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { ImageResponse } from "next/og";
+import type { ReactElement } from "react";
+import { BRAND } from "@/lib/site";
+import { CtaFrame, HookFrame, SceneFrame } from "./frames";
+import { VIDEO, ffmpegArgs, frameDurations, totalSeconds } from "./plan";
+import { fetchImageDataUri } from "./safe-fetch";
+import { videoDir, videoPath } from "./storage";
+import type { VideoScript } from "./script";
+
+async function loadFonts() {
+  // Satori only ships one weight; DejaVu comes from the Docker image (font-dejavu). Without it the default font is used.
+  const dir = process.env.VIDEO_FONT_DIR || "/usr/share/fonts/dejavu";
+  try {
+    return [
+      { name: "Sans", data: await readFile(path.join(dir, "DejaVuSans.ttf")), weight: 400 as const, style: "normal" as const },
+      { name: "Sans", data: await readFile(path.join(dir, "DejaVuSans-Bold.ttf")), weight: 700 as const, style: "normal" as const },
+    ];
+  } catch {
+    return undefined;
+  }
+}
+
+async function png(el: ReactElement, fonts: Awaited<ReturnType<typeof loadFonts>>): Promise<Buffer> {
+  const res = new ImageResponse(el, { width: VIDEO.width, height: VIDEO.height, fonts });
+  return Buffer.from(await res.arrayBuffer());
+}
+
+function ffmpegBin() {
+  return process.env.FFMPEG_PATH || "ffmpeg";
+}
+
+function run(args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(ffmpegBin(), args, { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    child.stderr.on("data", (d) => (err = (err + d).slice(-2000)));
+    const timer = setTimeout(() => child.kill("SIGKILL"), 240_000);
+    child.on("error", (e: NodeJS.ErrnoException) => {
+      clearTimeout(timer);
+      reject(
+        new Error(
+          e.code === "ENOENT"
+            ? "O ffmpeg não está instalado neste servidor. Use a imagem Docker (já inclui o ffmpeg) ou defina FFMPEG_PATH."
+            : `Não foi possível iniciar o ffmpeg (${e.code ?? "erro"}).`,
+        ),
+      );
+    });
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      if (code === 0) return resolve();
+      console.error("ffmpeg falhou:", err);
+      reject(new Error(signal ? "O ffmpeg demorou demasiado e foi interrompido." : "O ffmpeg falhou a compor o vídeo."));
+    });
+  });
+}
+
+export type RenderInput = {
+  videoId: string;
+  title: string;
+  sectionName: string;
+  imageUrl: string | null;
+  priceLabel: string | null;
+  script: VideoScript;
+};
+
+/** Renders the script to <VIDEO_DIR>/<id>.mp4 (1080x1920, H.264, 30 fps, silent AAC). Temp files are always removed. */
+export async function renderVideo(input: RenderInput): Promise<{ fileName: string; durationSec: number }> {
+  const { script } = input;
+  const dir = await mkdtemp(path.join(tmpdir(), "mdv-video-"));
+  try {
+    const [image, fonts] = await Promise.all([(input.imageUrl ? fetchImageDataUri(input.imageUrl) : undefined), loadFonts()]);
+    const total = script.scenes.length + 2;
+    const common = (index: number) => ({ brand: BRAND, section: input.sectionName, index, total, productTitle: input.title });
+    const build = (img?: string): ReactElement[] => [
+      HookFrame({ ...common(0), title: input.title, hook: script.hook, image: img, priceLabel: input.priceLabel }),
+      ...script.scenes.map((s, i) => SceneFrame({ ...common(i + 1), headline: s.headline, line: s.line, step: i + 1 })),
+      CtaFrame({ ...common(total - 1), title: input.title, cta: script.cta, price: input.priceLabel, image: img }),
+    ];
+    // Satori cannot draw every image (e.g. some webp): retry once without the photo, using the lettered tile.
+    let pngs: Buffer[];
+    try {
+      pngs = await Promise.all(build(image).map((el) => png(el, fonts)));
+    } catch (e) {
+      if (!image) throw e;
+      pngs = await Promise.all(build().map((el) => png(el, fonts)));
+    }
+    const files: string[] = [];
+    for (const [i, buf] of pngs.entries()) {
+      const f = path.join(dir, `f${i}.png`);
+      await writeFile(f, buf);
+      files.push(f);
+    }
+
+    const durations = frameDurations(script.scenes.length);
+    const duration = totalSeconds(durations);
+    const tmpOut = path.join(dir, "out.mp4");
+    await run(ffmpegArgs(files, durations, tmpOut));
+
+    await mkdir(videoDir(), { recursive: true });
+    const dest = videoPath(input.videoId);
+    await rename(tmpOut, dest).catch(async () => {
+      // tmp and the video volume can be different filesystems
+      await writeFile(dest, await readFile(tmpOut));
+    });
+    if ((await stat(dest)).size === 0) throw new Error("O ficheiro de vídeo ficou vazio.");
+    return { fileName: `${input.videoId}.mp4`, durationSec: duration };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}

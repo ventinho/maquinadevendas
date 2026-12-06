@@ -85,7 +85,10 @@ function friendlyError(e: unknown): string {
 
 /** A failure after tokens were spent (refusal, truncation, invalid output), so the cost is still logged. */
 export class AgentError extends Error {
-  constructor(message: string, readonly usage?: Usage) {
+  // Plain field, not a parameter property: scripts run with Node's strip-only TypeScript.
+  readonly usage?: Usage;
+  constructor(message: string, usage?: Usage) {
     super(message);
+    this.usage = usage;
   }
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { isSampleProduct, priceOf, toComparable } from "@/lib/catalog";
 import { NICHES, isNicheSlug, type NicheSlug } from "@/lib/site";
@@ -11,13 +11,15 @@ import { Footer } from "@/components/portal/Footer";
 import { ProductImage } from "@/components/portal/ProductImage";
 import { Check, Cross, ExternalLink, Minus, Plus } from "@/components/portal/icons";
 
-async function load(niche: string, slug: string) {
+// Shared by generateMetadata and the page within one request. Unknown slugs already got a 404 from src/proxy.ts;
+// notFound() below only covers a product unpublished between the proxy check and the render.
+const load = cache(async (niche: string, slug: string) => {
   if (!isNicheSlug(niche)) return null;
   return prisma.product.findFirst({
     where: { niche: NICHES[niche].niche, slug, status: "PUBLISHED" },
     include: { tab: { select: { slug: true, name: true } } },
   });
-}
+});
 
 export async function generateMetadata({ params }: PageProps<"/[niche]/[slug]">): Promise<Metadata> {
   const { niche, slug } = await params;

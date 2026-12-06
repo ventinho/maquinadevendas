@@ -30,13 +30,13 @@ export function TabRow({ tab }: { tab: Tab }) {
 
   return (
     <div className="border-b border-rule px-1 py-2">
-      {/* After a successful create, remount so the add row clears. */}
-      <form action={save} key={isNew ? saved.at : undefined} className={grid}>
+      {/* Remount after each save: a create clears the add row, an error refills the typed values. */}
+      <form action={save} key={saved.at} className={grid}>
         {tab.id && <input type="hidden" name="id" value={tab.id} />}
         <input type="hidden" name="niche" value={tab.niche} />
-        <input aria-label={`${label}: nome`} name="name" defaultValue={tab.name} required maxLength={60} className={input} placeholder={isNew ? "Nome" : undefined} />
-        <input aria-label={`${label}: slug`} name="slug" defaultValue={tab.slug} required maxLength={60} className={input} placeholder={isNew ? "slug" : undefined} />
-        <input aria-label={`${label}: ordem`} name="sortOrder" type="number" min={0} max={999} defaultValue={tab.sortOrder} className={`${input} text-right`} />
+        <input aria-label={`${label}: nome`} name="name" defaultValue={saved.values?.name ?? tab.name} required maxLength={60} className={input} placeholder={isNew ? "Nome" : undefined} />
+        <input aria-label={`${label}: slug`} name="slug" defaultValue={saved.values?.slug ?? tab.slug} required maxLength={60} className={input} placeholder={isNew ? "slug" : undefined} />
+        <input aria-label={`${label}: ordem`} name="sortOrder" type="number" min={0} max={999} defaultValue={saved.values?.sortOrder ?? tab.sortOrder} className={`${input} text-right`} />
         <span className="py-1.5 text-right text-sm">{isNew ? "" : tab.products}</span>
         <span className="flex gap-1.5 py-1">
           <button type="submit" disabled={saving} className={isNew ? `${btn} py-0.5 text-xs whitespace-nowrap` : btnMini}>
