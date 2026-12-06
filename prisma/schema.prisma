@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+  // musl/openssl3 = imagem node:alpine no Docker
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Niche {
+  B2B_SAAS
+  WOMENS_WELLNESS
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED
+}
+
+enum RunStatus {
+  SUCCESS
+  FAILED
+}
+
+enum PayoutMethod {
+  PAYPAL
+  BANK_TRANSFER
+  OTHER
+}
+
+model CategoryTab {
+  id        String    @id @default(cuid())
+  niche     Niche
+  slug      String
+  name      String
+  sortOrder Int       @default(0)
+  products  Product[]
+
+  @@unique([niche, slug])
+  @@index([niche, sortOrder])
+}
+
+model Product {
+  id               String        @id @default(cuid())
+  niche            Niche
+  tabId            String
+  tab              CategoryTab   @relation(fields: [tabId], references: [id], onDelete: Restrict)
+  slug             String
+  title            String
+  summary          String
+  bestFor          String
+  specsJson        Json
+  prosJson         Json
+  consJson         Json
+  affiliateUrl     String
+  network          String
+  payoutMethod     PayoutMethod  @default(PAYPAL)
+  utmSource        String
+  utmMedium        String        @default("tab_comparison")
+  utmCampaign      String
+  commissionRate   Float         @default(0)
+  status           ProductStatus @default(DRAFT)
+  clicksCount      Int           @default(0)
+  conversionsCount Int           @default(0)
+  revenueUsd       Float         @default(0)
+  publishedAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  clicks      ClickEvent[]
+  conversions ConversionWebhook[]
+  agentRuns   AgentRun[]
+
+  @@unique([niche, slug])
+  @@index([niche, status])
+}
+
+model ClickEvent {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  niche     Niche
+  tabSlug   String
+  referrer  String?
+  userAgent String?
+  ipHash    String?
+  createdAt DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([niche, createdAt])
+}
+
+model ConversionWebhook {
+  id              String       @id @default(cuid())
+  productId       String?
+  product         Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
+  network         String
+  payoutMethod    PayoutMethod @default(PAYPAL)
+  externalOrderId String       @unique
+  rawPayload      Json
+  commissionUsd   Float
+  status          String       @default("confirmed")
+  createdAt       DateTime     @default(now())
+
+  @@index([createdAt])
+}
+
+model AgentRun {
+  id               String    @id @default(cuid())
+  agentName        String
+  niche            Niche?
+  actionType       String
+  productId        String?
+  product          Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  modelUsed        String
+  inputTokens      Int       @default(0)
+  outputTokens     Int       @default(0)
+  estimatedCostUsd Float     @default(0)
+  durationMs       Int       @default(0)
+  status           RunStatus @default(SUCCESS)
+  logSummary       String
+  errorMessage     String?
+  createdAt        DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([agentName, status])
+}

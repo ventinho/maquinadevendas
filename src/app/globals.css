@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Test-report world: newsprint white, true black ink, one report red for the masthead rule and offers. */
+@theme inline {
+  --color-paper: #ffffff;
+  --color-ink: #111111;
+  --color-ink-soft: #4a4a4a;
+  --color-rule: #d6d6d6;
+  --color-band: #ededed;
+  --color-report: #d7261e;
+  --color-report-deep: #a8170f;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-report);
+  outline-offset: 2px;
+}
+
+a {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+.scroll-x {
+  scrollbar-color: var(--color-ink) var(--color-band);
+  scrollbar-width: thin;
+}
