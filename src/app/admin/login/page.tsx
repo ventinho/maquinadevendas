@@ -1,33 +1,34 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Mark } from "@/components/portal/icons";
 import { BRAND } from "@/lib/site";
 import { btn, input } from "@/components/admin/ui";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Entrar" };
 
 const ERRORS: Record<string, string> = {
-  "1": "That password is not correct.",
-  locked: "Too many failed attempts. Try again in 15 minutes.",
+  "1": "A palavra-passe não está correta.",
+  locked: "Demasiadas tentativas falhadas. Tente novamente daqui a 15 minutos.",
 };
 
 export default function AdminLogin({ searchParams }: PageProps<"/admin/login">) {
   return (
     <>
-      <header className="border-b-4 border-ink px-5 py-3 sm:px-8">
-        <p className="text-[22px] leading-none font-extrabold uppercase [font-stretch:75%]">{BRAND} Operations</p>
+      <header className="border-b border-rule bg-surface px-5 py-3 sm:px-8">
+        <p className="flex items-center gap-2 text-[19px] leading-none font-extrabold"><Mark /> {BRAND} <span className="font-semibold text-brand-deep">Gestão</span></p>
       </header>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 pb-24">
-        <h1 className="text-[34px] leading-none font-extrabold uppercase [font-stretch:78%]">Sign in</h1>
+        <h1 className="text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Entrar</h1>
         <Suspense>
           <LoginError searchParams={searchParams} />
         </Suspense>
         <form action="/api/admin/login" method="post" className="mt-6 flex flex-col gap-2">
           <label htmlFor="password" className="text-[13px] font-semibold">
-            Admin password
+            Palavra-passe de administração
           </label>
           <input id="password" name="password" type="password" required autoComplete="current-password" className={input} />
           <button type="submit" className={`${btn} mt-3`}>
-            Sign in
+            Entrar
           </button>
         </form>
       </main>
@@ -40,7 +41,7 @@ async function LoginError({ searchParams }: { searchParams: PageProps<"/admin/lo
   const message = typeof error === "string" ? ERRORS[error] : undefined;
   if (!message) return null;
   return (
-    <p role="alert" className="mt-4 border-2 border-ink px-3 py-2 text-sm font-semibold">
+    <p role="alert" className="mt-4 rounded-xl border border-brand bg-brand-soft px-4 py-2.5 text-brand-darker text-sm font-semibold">
       {message}
     </p>
   );

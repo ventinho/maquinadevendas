@@ -7,15 +7,15 @@ import { formatDateTime, formatUsd } from "@/lib/format";
 import { AgentTrigger } from "@/components/admin/AgentTrigger";
 import { NICHE_LABEL, PageHead, SectionHead, StatusMark, TableSkeleton, row, td, tdNum, th, thNum } from "@/components/admin/ui";
 
-export const metadata: Metadata = { title: "Agents" };
+export const metadata: Metadata = { title: "Agentes" };
 
 export default function AgentsPage() {
   return (
     <>
-      <PageHead title="Agents" />
+      <PageHead title="Agentes" />
       <p className="-mt-3 mb-8 max-w-[70ch] text-sm text-ink-soft">
-        Agents never publish. Everything they write lands as a draft or stays unpublished until you review it under Products.
-        Each run is logged with its tokens and cost.
+        Os agentes nunca publicam. Tudo o que escrevem fica em rascunho ou por publicar até o rever em Produtos. Cada
+        execução fica registada com os tokens e o custo.
       </p>
       <Suspense fallback={<TableSkeleton rows={10} />}>
         <Agents />
@@ -41,20 +41,20 @@ async function Agents() {
         apiKeySet={Boolean(process.env.ANTHROPIC_API_KEY)}
         drafts={drafts.map((d) => ({ id: d.id, title: d.title, status: d.status, section: NICHE_LABEL[d.niche] }))}
       />
-      <SectionHead title="Latest runs" note={<Link href="/admin" className="underline">Costs by period on Overview</Link>} />
+      <SectionHead title="Últimas execuções" note={<Link href="/admin" className="underline">Custos por período no Resumo</Link>} />
       {runs.length === 0 ? (
-        <p className="text-sm text-ink-soft">No runs yet.</p>
+        <p className="text-sm text-ink-soft">Ainda não há execuções.</p>
       ) : (
         <div className="scroll-x overflow-x-auto">
           <table className="w-full min-w-[860px] border-collapse text-sm">
-            <thead className="border-b border-ink">
+            <thead className="border-b border-rule bg-band">
               <tr>
-                <th scope="col" className={th}>Time</th>
-                <th scope="col" className={th}>Agent</th>
-                <th scope="col" className={th}>Model</th>
-                <th scope="col" className={thNum}>Cost</th>
-                <th scope="col" className={th}>Status</th>
-                <th scope="col" className={th}>Summary</th>
+                <th scope="col" className={th}>Data</th>
+                <th scope="col" className={th}>Agente</th>
+                <th scope="col" className={th}>Modelo</th>
+                <th scope="col" className={thNum}>Custo</th>
+                <th scope="col" className={th}>Estado</th>
+                <th scope="col" className={th}>Resumo</th>
               </tr>
             </thead>
             <tbody>

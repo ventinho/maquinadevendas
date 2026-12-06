@@ -20,7 +20,7 @@ export function estimateCost(model: Model, inputTokens: number, outputTokens: nu
 let client: Anthropic | undefined;
 /** Server-only client. The SDK retries 429/5xx/529 with exponential backoff and jitter. */
 export function anthropic(): Anthropic {
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not set on the server.");
+  if (!process.env.ANTHROPIC_API_KEY) throw new Error("A ANTHROPIC_API_KEY não está definida no servidor.");
   return (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 4 }));
 }
 
@@ -63,7 +63,7 @@ export async function recordRun<T>(
         estimatedCostUsd: usage ? estimateCost(meta.model, usage.input_tokens, usage.output_tokens) : 0,
         durationMs: Date.now() - started,
         status: "FAILED",
-        logSummary: `${meta.actionType} failed`,
+        logSummary: `${meta.actionType} falhou`,
         errorMessage: (e instanceof Error ? e.message : String(e)).slice(0, 500),
       },
     });

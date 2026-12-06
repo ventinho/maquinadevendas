@@ -1,15 +1,22 @@
 @import "tailwindcss";
 
-/* Test-report world: newsprint white, true black ink, one report red for the masthead rule and offers. */
+/* Warm orange world: cream paper, brown ink, one orange family for action and emphasis. */
 @theme inline {
-  --color-paper: #ffffff;
-  --color-ink: #111111;
-  --color-ink-soft: #4a4a4a;
-  --color-rule: #d6d6d6;
-  --color-band: #ededed;
-  --color-report: #d7261e;
-  --color-report-deep: #a8170f;
+  --color-paper: #fffaf5;
+  --color-surface: #ffffff;
+  --color-ink: #2a1a10;
+  --color-ink-soft: #6b5446;
+  --color-rule: #f0dccb;
+  --color-band: #fff0e3;
+  --color-brand: #ea580c;
+  --color-brand-deep: #c2410c;
+  --color-brand-darker: #9a3412;
+  --color-brand-soft: #ffe2cc;
+  --color-amber: #fbbf24;
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --shadow-lift: 0 12px 32px -14px rgb(154 52 18 / 0.28), 0 2px 6px -2px rgb(42 26 16 / 0.08);
+  --shadow-soft: 0 6px 18px -10px rgb(154 52 18 / 0.25);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
@@ -22,15 +29,16 @@ body {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  caret-color: var(--color-brand-deep);
 }
 
 ::selection {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-darker);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-brand-deep);
   outline-offset: 2px;
 }
 
@@ -40,6 +48,50 @@ a {
 }
 
 .scroll-x {
-  scrollbar-color: var(--color-ink) var(--color-band);
+  scrollbar-color: var(--color-brand) var(--color-band);
   scrollbar-width: thin;
+}
+
+/* Home headline: words rise into place once on load. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+    filter: blur(6px);
+  }
+}
+.rise > span {
+  display: inline-block;
+  animation: rise 0.9s var(--ease-out-expo) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+/* Scroll reveal: content is visible by default; JS only adds the pending state for elements below the fold. */
+[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+[data-reveal] {
+  transition:
+    opacity 0.8s var(--ease-out-expo),
+    transform 0.8s var(--ease-out-expo);
+}
+
+/* "Show only differences" hides rows where every product says the same thing. */
+[data-diff-only="true"] tr[data-same="true"] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise > span {
+    animation: none;
+  }
+  [data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const ITEMS = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/products", label: "Products" },
+  { href: "/admin", label: "Resumo" },
+  { href: "/admin/products", label: "Produtos" },
   { href: "/admin/tabs", label: "Tabs" },
-  { href: "/admin/agents", label: "Agents" },
+  { href: "/admin/agents", label: "Agentes" },
 ];
 
 export function AdminNav() {
@@ -17,8 +17,8 @@ export function AdminNav() {
 /** Path-less render is the Suspense fallback while the URL streams in. */
 export function NavList({ path }: { path: string }) {
   return (
-    <nav aria-label="Operations">
-      <ul className="flex gap-1 text-sm">
+    <nav aria-label="Gestão">
+      <ul className="scroll-x flex gap-1 overflow-x-auto text-sm">
         {ITEMS.map((it) => {
           const current = it.href === "/admin" ? path === "/admin" : path.startsWith(it.href);
           return (
@@ -26,7 +26,7 @@ export function NavList({ path }: { path: string }) {
               <Link
                 href={it.href}
                 aria-current={current ? "page" : undefined}
-                className="block px-2.5 py-1 font-semibold no-underline hover:bg-band aria-[current=page]:bg-ink aria-[current=page]:text-paper"
+                className="block rounded-full px-3 py-1.5 font-semibold whitespace-nowrap no-underline hover:bg-band aria-[current=page]:bg-brand-deep aria-[current=page]:text-white"
               >
                 {it.label}
               </Link>

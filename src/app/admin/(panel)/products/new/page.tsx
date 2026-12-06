@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { PageHead, TableSkeleton } from "@/components/admin/ui";
 
-export const metadata: Metadata = { title: "New product" };
+export const metadata: Metadata = { title: "Novo produto" };
 
 const EMPTY_PRODUCT = {
   niche: "B2B_SAAS", tabId: "", status: "DRAFT", title: "", slug: "", summary: "", bestFor: "", specs: "", pros: "", cons: "",
@@ -16,7 +16,7 @@ const EMPTY_PRODUCT = {
 export default function NewProduct() {
   return (
     <>
-      <PageHead title="New product" />
+      <PageHead title="Novo produto" />
       <Suspense fallback={<TableSkeleton />}>
         <Form />
       </Suspense>

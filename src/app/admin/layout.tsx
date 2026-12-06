@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: { default: "Operations", template: "%s · Operations" },
+  title: { default: "Gestão", template: "%s · Gestão" },
   robots: { index: false, follow: false },
 };
 
 export default function AdminRoot({ children }: LayoutProps<"/admin">) {
-  return children;
+  return <div lang="pt-PT" className="flex flex-1 flex-col">{children}</div>;
 }

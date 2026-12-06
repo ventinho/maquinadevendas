@@ -14,10 +14,10 @@ export function parseSpecs(text: string): { label: string; value: SpecValue }[] 
   const out: { label: string; value: SpecValue }[] = [];
   for (const line of lines(text)) {
     const i = line.indexOf(":");
-    if (i < 1) return `Spec line "${line}" needs the form "Label: value".`;
+    if (i < 1) return `A linha "${line}" tem de estar no formato "Rótulo: valor".`;
     const label = line.slice(0, i).trim();
     const raw = line.slice(i + 1).trim();
-    if (!raw) return `Spec "${label}" has no value.`;
+    if (!raw) return `A especificação "${label}" não tem valor.`;
     const lower = raw.toLowerCase();
     const value: SpecValue = lower === "yes" ? true : lower === "no" ? false : /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw;
     out.push({ label, value });
@@ -29,22 +29,22 @@ export function specsToText(specs: { label: string; value: SpecValue }[]): strin
   return specs.map((s) => `${s.label}: ${s.value === true ? "yes" : s.value === false ? "no" : s.value}`).join("\n");
 }
 
-const text = (max: number) => z.string().trim().min(1, "Required.").max(max, `At most ${max} characters.`);
+const text = (max: number) => z.string().trim().min(1, "Obrigatório.").max(max, `No máximo ${max} caracteres.`);
 const utm = z
   .string()
   .trim()
-  .min(1, "Required.")
+  .min(1, "Obrigatório.")
   .max(80)
-  .regex(/^[a-z0-9_-]+$/i, "Letters, digits, - and _ only.");
+  .regex(/^[a-z0-9_-]+$/i, "Só letras, algarismos, - e _.");
 
 export const ProductInput = z.object({
   niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS"]),
-  tabId: z.string().min(1, "Pick a tab."),
+  tabId: z.string().min(1, "Escolha uma tab."),
   slug: z
     .string()
     .trim()
     .max(80)
-    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Lower-case words joined by hyphens."),
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Palavras em minúsculas ligadas por hífenes."),
   title: text(120),
   summary: text(400),
   bestFor: text(160),
@@ -54,8 +54,8 @@ export const ProductInput = z.object({
   affiliateUrl: z
     .string()
     .trim()
-    .url("Must be a full URL.")
-    .refine((u) => /^https?:\/\//i.test(u), "Must start with http:// or https://."),
+    .url("Tem de ser um URL completo.")
+    .refine((u) => /^https?:\/\//i.test(u), "Tem de começar por http:// ou https://."),
   network: z.enum(NETWORKS),
   payoutMethod: z.enum(["PAYPAL", "BANK_TRANSFER", "OTHER"]),
   utmSource: utm,

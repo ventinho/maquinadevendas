@@ -7,7 +7,7 @@ import { formatDate, formatInt, formatUsd } from "@/lib/format";
 import { setProductStatus } from "../../actions";
 import { NICHE_LABEL, PageHead, Segments, StatusMark, TableSkeleton, btn, btnMini, row, td, tdNum, th, thNum } from "@/components/admin/ui";
 
-export const metadata: Metadata = { title: "Products" };
+export const metadata: Metadata = { title: "Produtos" };
 
 const NICHE_FILTER: Record<string, Niche> = { saas: "B2B_SAAS", wellness: "WOMENS_WELLNESS" };
 const STATUSES: ProductStatus[] = ["PUBLISHED", "DRAFT", "PAUSED"];
@@ -15,9 +15,9 @@ const STATUSES: ProductStatus[] = ["PUBLISHED", "DRAFT", "PAUSED"];
 export default function ProductsPage({ searchParams }: PageProps<"/admin/products">) {
   return (
     <>
-      <PageHead title="Products">
+      <PageHead title="Produtos">
         <Link href="/admin/products/new" className={btn}>
-          New product
+          Novo produto
         </Link>
       </PageHead>
       <Suspense fallback={<TableSkeleton rows={12} />}>
@@ -50,48 +50,48 @@ async function ProductList({ searchParams }: { searchParams: PageProps<"/admin/p
   return (
     <>
       {sp.saved === "1" && (
-        <p role="status" className="mb-5 border-2 border-ink px-3 py-2 text-sm font-semibold">
-          Product saved. Published products are live on the site now.
+        <p role="status" className="mb-5 rounded-xl border border-brand bg-brand-soft px-4 py-2.5 text-brand-darker text-sm font-semibold">
+          Produto guardado. Os produtos publicados já estão visíveis no site.
         </p>
       )}
       <div className="mb-4 flex flex-wrap gap-3">
         <Segments
-          label="Section"
+          label="Secção"
           items={[
-            { href: href(undefined, status), label: "All sections", current: !nicheKey },
+            { href: href(undefined, status), label: "Todas as secções", current: !nicheKey },
             { href: href("saas", status), label: NICHE_LABEL.B2B_SAAS, current: nicheKey === "saas" },
             { href: href("wellness", status), label: NICHE_LABEL.WOMENS_WELLNESS, current: nicheKey === "wellness" },
           ]}
         />
         <Segments
-          label="Status"
+          label="Estado"
           items={[
-            { href: href(nicheKey), label: "Any status", current: !status },
-            ...STATUSES.map((s) => ({ href: href(nicheKey, s), label: s[0] + s.slice(1).toLowerCase(), current: status === s })),
+            { href: href(nicheKey), label: "Qualquer estado", current: !status },
+            ...STATUSES.map((s) => ({ href: href(nicheKey, s), label: STATUS_FILTER[s], current: status === s })),
           ]}
         />
       </div>
 
       {products.length === 0 ? (
-        <p className="text-sm text-ink-soft">No products match these filters.</p>
+        <p className="text-sm text-ink-soft">Nenhum produto corresponde a estes filtros.</p>
       ) : (
         <div className="scroll-x overflow-x-auto">
-          <table className="w-full min-w-[1100px] border-collapse border-t-2 border-ink text-sm">
+          <table className="w-full min-w-[1100px] border-collapse border-t-2 border-brand text-sm">
             <caption className="mb-2 text-left text-[13px] text-ink-soft">
-              {formatInt(products.length)} product{products.length === 1 ? "" : "s"}. Lifetime counters.
+              {formatInt(products.length)} produto{products.length === 1 ? "" : "s"}. Contadores desde o início.
             </caption>
-            <thead className="border-b border-ink">
+            <thead className="border-b border-rule bg-band">
               <tr>
-                <th scope="col" className={th}>Product</th>
-                <th scope="col" className={th}>Section · Tab</th>
-                <th scope="col" className={th}>Network · Payout</th>
-                <th scope="col" className={thNum}>Commission</th>
-                <th scope="col" className={thNum}>Clicks</th>
+                <th scope="col" className={th}>Produto</th>
+                <th scope="col" className={th}>Secção · Tab</th>
+                <th scope="col" className={th}>Rede · Pagamento</th>
+                <th scope="col" className={thNum}>Comissão</th>
+                <th scope="col" className={thNum}>Cliques</th>
                 <th scope="col" className={thNum}>Conv.</th>
-                <th scope="col" className={thNum}>Revenue</th>
-                <th scope="col" className={th}>Updated</th>
-                <th scope="col" className={th}>Status</th>
-                <th scope="col" className={th}><span className="sr-only">Change status</span></th>
+                <th scope="col" className={thNum}>Receita</th>
+                <th scope="col" className={th}>Atualizado</th>
+                <th scope="col" className={th}>Estado</th>
+                <th scope="col" className={th}><span className="sr-only">Mudar estado</span></th>
               </tr>
             </thead>
             <tbody>
@@ -106,7 +106,7 @@ async function ProductList({ searchParams }: { searchParams: PageProps<"/admin/p
                   <td className={`${td} text-ink-soft`}>{NICHE_LABEL[p.niche]} · {p.tab.name}</td>
                   <td className={td}>
                     {p.network}
-                    <span className="block text-xs text-ink-soft">{p.payoutMethod === "PAYPAL" ? "PayPal" : p.payoutMethod === "BANK_TRANSFER" ? "Bank transfer" : "Other"}</span>
+                    <span className="block text-xs text-ink-soft">{p.payoutMethod === "PAYPAL" ? "PayPal" : p.payoutMethod === "BANK_TRANSFER" ? "Transferência bancária" : "Outro"}</span>
                   </td>
                   <td className={tdNum}>{p.commissionRate}%</td>
                   <td className={tdNum}>{formatInt(p.clicksCount)}</td>
@@ -137,4 +137,5 @@ async function ProductList({ searchParams }: { searchParams: PageProps<"/admin/p
   );
 }
 
-const ACTION: Record<ProductStatus, string> = { PUBLISHED: "Publish", PAUSED: "Pause", DRAFT: "To draft" };
+const ACTION: Record<ProductStatus, string> = { PUBLISHED: "Publicar", PAUSED: "Pausar", DRAFT: "Para rascunho" };
+const STATUS_FILTER: Record<ProductStatus, string> = { PUBLISHED: "Publicados", DRAFT: "Rascunhos", PAUSED: "Pausados" };

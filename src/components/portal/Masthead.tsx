@@ -1,24 +1,24 @@
 import Link from "next/link";
 import { BRAND, NICHES, type NicheSlug } from "@/lib/site";
+import { StickyHeader } from "./effects";
+import { Mark } from "./icons";
 
 export function Masthead({ current }: { current?: NicheSlug }) {
   return (
-    <header className="border-b-4 border-report">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4 sm:px-12">
-        <Link
-          href="/"
-          className="text-[28px] leading-none font-extrabold uppercase tracking-[0.01em] [font-stretch:75%] no-underline"
-        >
-          {BRAND} <span className="text-report">Reports</span>
+    <StickyHeader>
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-3.5 sm:px-10">
+        <Link href="/" className="flex items-center gap-2.5 no-underline">
+          <Mark />
+          <span className="text-[22px] leading-none font-extrabold tracking-[-0.02em]">{BRAND}</span>
         </Link>
         <nav aria-label="Sections">
-          <ul className="flex gap-6 text-sm">
+          <ul className="flex gap-1 text-[15px]">
             {(Object.keys(NICHES) as NicheSlug[]).map((slug) => (
               <li key={slug}>
                 <Link
                   href={`/${slug}`}
                   aria-current={slug === current ? "page" : undefined}
-                  className="no-underline hover:underline aria-[current=page]:font-bold aria-[current=page]:underline"
+                  className="block rounded-full px-3.5 py-1.5 font-semibold no-underline transition-colors duration-200 hover:bg-band aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-darker"
                 >
                   {NICHES[slug].name}
                 </Link>
@@ -27,6 +27,6 @@ export function Masthead({ current }: { current?: NicheSlug }) {
           </ul>
         </nav>
       </div>
-    </header>
+    </StickyHeader>
   );
 }

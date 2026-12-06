@@ -31,12 +31,12 @@ export async function saveProduct(_prev: ProductFormState, form: FormData): Prom
   const { data } = parsed;
 
   const tab = await prisma.categoryTab.findUnique({ where: { id: data.tabId }, select: { niche: true } });
-  if (!tab || tab.niche !== data.niche) return { errors: { tabId: "This tab belongs to another section." }, values: parsed.values };
+  if (!tab || tab.niche !== data.niche) return { errors: { tabId: "Esta tab pertence a outra secção." }, values: parsed.values };
 
   try {
     if (typeof id === "string" && id) {
       const current = await prisma.product.findUnique({ where: { id }, select: { publishedAt: true } });
-      if (!current) return { message: "This product no longer exists.", values: parsed.values };
+      if (!current) return { message: "Este produto já não existe.", values: parsed.values };
       await prisma.product.update({
         where: { id },
         data: { ...data, publishedAt: data.status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt },
@@ -45,7 +45,7 @@ export async function saveProduct(_prev: ProductFormState, form: FormData): Prom
       await prisma.product.create({ data: { ...data, publishedAt: data.status === "PUBLISHED" ? new Date() : null } });
     }
   } catch (e) {
-    if (isUnique(e)) return { errors: { slug: "Another product in this section already uses this slug." }, values: parsed.values };
+    if (isUnique(e)) return { errors: { slug: "Outro produto desta secção já usa este slug." }, values: parsed.values };
     throw e;
   }
   refreshPortal();
@@ -69,8 +69,8 @@ export async function setProductStatus(form: FormData) {
 const TabInput = z.object({
   id: z.string().optional(),
   niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS"]),
-  slug: z.string().trim().max(60).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug: lower-case words joined by hyphens."),
-  name: z.string().trim().min(1, "Name is required.").max(60),
+  slug: z.string().trim().max(60).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug: palavras em minúsculas ligadas por hífenes."),
+  name: z.string().trim().min(1, "O nome é obrigatório.").max(60),
   sortOrder: z.coerce.number().int().min(0).max(999),
 });
 
@@ -90,7 +90,7 @@ export async function saveTab(_prev: TabFormState, form: FormData): Promise<TabF
       await prisma.categoryTab.create({ data });
     }
   } catch (e) {
-    if (isUnique(e)) return { error: "Another tab in this section already uses this slug." };
+    if (isUnique(e)) return { error: "Outra tab desta secção já usa este slug." };
     throw e;
   }
   refreshPortal();
@@ -101,12 +101,12 @@ export async function deleteTab(_prev: TabFormState, form: FormData): Promise<Ta
   await requireAdmin();
   const id = z.string().min(1).parse(form.get("id"));
   const used = await prisma.product.count({ where: { tabId: id } });
-  if (used > 0) return { error: `Move or delete its ${used} product${used === 1 ? "" : "s"} first.` };
+  if (used > 0) return { error: `Mova ou apague primeiro ${used === 1 ? "o produto" : `os ${used} produtos`} desta tab.` };
   try {
     await prisma.categoryTab.delete({ where: { id } });
   } catch (e) {
     // P2003: a product was attached between the count and the delete.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2003") return { error: "This tab now has products." };
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2003") return { error: "Esta tab passou a ter produtos." };
     throw e;
   }
   refreshPortal();
@@ -126,17 +126,17 @@ export async function runAgent(_prev: AgentFormState, form: FormData): Promise<A
       if (!input.success) return { error: input.error.issues[0].message, values: fields };
       const p = await structureProduct(input.data);
       revalidatePath("/admin", "layout");
-      return { done: { ...p, text: "Draft created. Review it, then publish." } };
+      return { done: { ...p, text: "Rascunho criado. Reveja-o e depois publique." } };
     }
     if (fields.agent === "rewrite") {
       const input = RewriteInput.safeParse(fields);
       if (!input.success) return { error: input.error.issues[0].message, values: fields };
       const p = await rewriteComparison(input.data);
       revalidatePath("/admin", "layout");
-      return { done: { ...p, text: "Copy rewritten. Review it, then publish." } };
+      return { done: { ...p, text: "Texto reescrito. Reveja-o e depois publique." } };
     }
-    return { error: "Unknown agent.", values: fields };
+    return { error: "Agente desconhecido.", values: fields };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "The agent failed.", values: fields };
+    return { error: e instanceof Error ? e.message : "O agente falhou.", values: fields };
   }
 }

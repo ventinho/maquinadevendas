@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +9,7 @@ import { Masthead } from "@/components/portal/Masthead";
 import { Disclosure } from "@/components/portal/Disclosure";
 import { TabsNav } from "@/components/portal/TabsNav";
 import { ComparisonTable } from "@/components/portal/ComparisonTable";
+import { Footer } from "@/components/portal/Footer";
 
 export function generateStaticParams() {
   return Object.keys(NICHES).map((niche) => ({ niche }));
@@ -26,12 +28,13 @@ export default async function NichePage({ params, searchParams }: PageProps<"/[n
   return (
     <>
       <Masthead current={niche} />
-      <Disclosure />
-      <main className="flex-1">
+      <main className="flex-1 pt-2">
+        <Disclosure />
         <Suspense fallback={<CatalogSkeleton />}>
           <Catalog slug={niche} searchParams={searchParams} />
         </Suspense>
       </main>
+      <Footer />
     </>
   );
 }
@@ -52,8 +55,8 @@ async function Catalog({ slug, searchParams }: { slug: NicheSlug; searchParams: 
 
   if (tabs.length === 0) {
     return (
-      <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-12">
-        <h1 className="text-[44px] leading-none font-extrabold uppercase [font-stretch:78%]">{NICHES[slug].title}</h1>
+      <div className="mx-auto max-w-[1320px] px-5 py-16 sm:px-10">
+        <h1 className="text-[clamp(2rem,5vw,3rem)] leading-tight font-extrabold tracking-[-0.02em]">{NICHES[slug].title}</h1>
         <p className="mt-4 max-w-[62ch] text-ink-soft">
           No comparisons are published in this section yet. New categories appear here as soon as they are reviewed.
         </p>
@@ -72,24 +75,27 @@ async function Catalog({ slug, searchParams }: { slug: NicheSlug; searchParams: 
 
   return (
     <>
+      <div className="mx-auto max-w-[1320px] px-5 pt-8 pb-6 sm:px-10">
+        <nav aria-label="Breadcrumb" className="text-[13.5px] text-ink-soft">
+          <Link href="/" className="no-underline hover:text-brand-deep hover:underline">Home</Link>
+          <span aria-hidden className="mx-2">/</span>
+          <span>{NICHES[slug].name}</span>
+        </nav>
+        <h1 className="mt-1 text-[clamp(2.1rem,5vw,3.25rem)] leading-[1.05] font-extrabold tracking-[-0.025em] text-balance">
+          {active.name}, compared
+        </h1>
+        <p className="mt-3 max-w-[68ch] text-[16px] text-ink-soft">{scopeLine(products.length, specKeys(products))}</p>
+      </div>
       <TabsNav base={`/${slug}`} tabs={tabs} active={active.slug} />
-      <div className="mx-auto max-w-[1440px] px-5 pt-6 pb-16 sm:px-12">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
-          <div>
-            <h1 className="text-[clamp(2.25rem,5vw,2.75rem)] leading-none font-extrabold text-balance uppercase [font-stretch:78%]">
-              {active.name}
-            </h1>
-            <p className="mt-3 max-w-[70ch] text-[15px]">{scopeLine(products.length, specKeys(products))}</p>
-          </div>
-          <p className="text-[13px] text-ink-soft sm:text-right">
-            Listed alphabetically · Order is not paid for
-            {products.some((p) => isSampleProduct(p.id)) && (
-              <strong className="block font-semibold text-ink">Sample data: products, prices and specs are fictional</strong>
-            )}
-          </p>
-        </div>
+      <div className="mx-auto max-w-[1320px] px-5 pt-6 pb-20 sm:px-10">
+        <p className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-soft">
+          <span>Listed alphabetically · Order is not paid for</span>
+          {products.some((p) => isSampleProduct(p.id)) && (
+            <strong className="font-semibold text-brand-darker">Sample data: products, prices and specs are fictional</strong>
+          )}
+        </p>
         {products.length > 1 && (
-          <p className="mb-2 text-[13px] text-ink-soft md:hidden">
+          <p className="mb-3 text-[13px] text-ink-soft md:hidden">
             Scroll sideways to compare all {products.length} products.
           </p>
         )}
@@ -101,12 +107,13 @@ async function Catalog({ slug, searchParams }: { slug: NicheSlug; searchParams: 
 
 function CatalogSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading comparison" className="mx-auto max-w-[1440px] px-5 pt-14 sm:px-12">
-      <div className="h-10 w-72 bg-band" />
-      <div className="mt-4 h-4 w-96 max-w-full bg-band" />
-      <div className="mt-10 space-y-3">
+    <div aria-busy="true" aria-label="Loading comparison" className="mx-auto max-w-[1320px] px-5 pt-10 sm:px-10">
+      <div className="h-10 w-72 animate-pulse rounded-lg bg-band" />
+      <div className="mt-4 h-4 w-96 max-w-full animate-pulse rounded bg-band" />
+      <div className="mt-8 h-14 animate-pulse rounded-2xl bg-band" />
+      <div className="mt-6 space-y-3">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="h-8 bg-band" />
+          <div key={i} className="h-10 animate-pulse rounded-lg bg-band" />
         ))}
       </div>
     </div>

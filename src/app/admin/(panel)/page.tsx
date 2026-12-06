@@ -26,14 +26,14 @@ async function totals(range: Range): Promise<PeriodTotals> {
   };
 }
 
-const LABELS: Record<PeriodKey, string> = { "7": "7 days", "30": "30 days", "90": "90 days", all: "All time" };
+const LABELS: Record<PeriodKey, string> = { "7": "7 dias", "30": "30 dias", "90": "90 dias", all: "Sempre" };
 
 export default function Overview({ searchParams }: PageProps<"/admin">) {
   return (
     <Suspense
       fallback={
         <>
-          <PageHead title="Overview" />
+          <PageHead title="Resumo" />
           <TableSkeleton rows={10} />
         </>
       }
@@ -53,16 +53,16 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
   ]);
 
   const columns: { label: string; t: PeriodTotals }[] = [
-    { label: ranges ? `Last ${LABELS[period]}` : "All time", t: current },
-    ...(previous ? [{ label: `Previous ${LABELS[period]}`, t: previous }] : []),
-    ...(allTime ? [{ label: "All time", t: allTime }] : []),
+    { label: ranges ? `Últimos ${LABELS[period]}` : "Sempre", t: current },
+    ...(previous ? [{ label: `${LABELS[period]} anteriores`, t: previous }] : []),
+    ...(allTime ? [{ label: "Desde o início", t: allTime }] : []),
   ];
 
   return (
     <>
-      <PageHead title="Overview">
+      <PageHead title="Resumo">
         <Segments
-          label="Period"
+          label="Período"
           items={(Object.keys(LABELS) as PeriodKey[]).map((k) => ({ href: `/admin?days=${k}`, label: LABELS[k], current: k === period }))}
         />
       </PageHead>
@@ -77,27 +77,27 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
 type Metric = { label: string; note?: string; value: (t: PeriodTotals) => string };
 
 const METRICS: Metric[] = [
-  { label: "Outbound clicks", value: (t) => formatInt(t.clicks) },
-  { label: "Conversions", note: "confirmed and pending", value: (t) => formatInt(t.conversions) },
-  { label: "Conversion rate", note: "conversions ÷ clicks", value: (t) => formatPct(deriveKpis(t).conversionRate) },
-  { label: "Revenue confirmed", value: (t) => formatUsd(t.revenueConfirmed) },
-  { label: "Revenue pending", note: "not yet approved by the network", value: (t) => formatUsd(t.revenuePending) },
-  { label: "EPC", note: "confirmed revenue ÷ clicks", value: (t) => { const e = deriveKpis(t).epc; return e === null ? "—" : formatUsd(e); } },
-  { label: "AI cost", note: "Anthropic API, estimated", value: (t) => formatUsd(t.aiCost) },
-  { label: "Agent runs", value: (t) => formatInt(t.agentRuns) },
-  { label: "AI cost share", note: "AI cost ÷ confirmed revenue", value: (t) => formatPct(deriveKpis(t).aiCostShare) },
-  { label: "Net after AI", note: "confirmed revenue − AI cost", value: (t) => formatUsd(deriveKpis(t).net) },
+  { label: "Cliques de saída", value: (t) => formatInt(t.clicks) },
+  { label: "Conversões", note: "confirmadas e pendentes", value: (t) => formatInt(t.conversions) },
+  { label: "Taxa de conversão", note: "conversões ÷ cliques", value: (t) => formatPct(deriveKpis(t).conversionRate) },
+  { label: "Receita confirmada", value: (t) => formatUsd(t.revenueConfirmed) },
+  { label: "Receita pendente", note: "ainda não aprovada pela rede", value: (t) => formatUsd(t.revenuePending) },
+  { label: "EPC", note: "receita confirmada ÷ cliques", value: (t) => { const e = deriveKpis(t).epc; return e === null ? "—" : formatUsd(e); } },
+  { label: "Custo de IA", note: "API da Anthropic, estimado", value: (t) => formatUsd(t.aiCost) },
+  { label: "Execuções de agentes", value: (t) => formatInt(t.agentRuns) },
+  { label: "Peso do custo de IA", note: "custo de IA ÷ receita confirmada", value: (t) => formatPct(deriveKpis(t).aiCostShare) },
+  { label: "Líquido após IA", note: "receita confirmada − custo de IA", value: (t) => formatUsd(deriveKpis(t).net) },
 ];
 
 function KpiLedger({ columns }: { columns: { label: string; t: PeriodTotals }[] }) {
   return (
     <div className="scroll-x overflow-x-auto">
-      <table className="w-full border-collapse border-y-2 border-ink text-sm sm:min-w-[640px]">
-        <caption className="sr-only">Sales, affiliate and AI cost figures by period</caption>
-        <thead className="border-b border-ink">
+      <table className="w-full border-collapse border-y-2 border-brand text-sm sm:min-w-[640px]">
+        <caption className="sr-only">Vendas, afiliados e custo de IA por período</caption>
+        <thead className="border-b border-rule bg-band">
           <tr>
             <th scope="col" className={th}>
-              Metric
+              Indicador
             </th>
             {columns.map((c, i) => (
               <th key={c.label} scope="col" className={`${thNum} ${i === 0 ? "bg-band" : "hidden sm:table-cell"}`}>
@@ -156,22 +156,22 @@ async function ProductPerformance({ range, periodLabel }: { range: Range; period
 
   return (
     <>
-      <SectionHead title="Products by revenue" note={`Top 20 with activity, ${periodLabel}. Revenue and EPC count confirmed commissions only.`} />
+      <SectionHead title="Produtos por receita" note={`Os 20 com mais atividade, ${periodLabel}. Receita e EPC contam só comissões confirmadas.`} />
       {rows.length === 0 ? (
-        <p className="text-sm text-ink-soft">No clicks or conversions in this period.</p>
+        <p className="text-sm text-ink-soft">Sem cliques nem conversões neste período.</p>
       ) : (
         <div className="scroll-x overflow-x-auto">
           <table className="w-full min-w-[860px] border-collapse text-sm">
-            <thead className="border-b border-ink">
+            <thead className="border-b border-rule bg-band">
               <tr>
-                <th scope="col" className={th}>Product</th>
-                <th scope="col" className={th}>Section · Tab</th>
-                <th scope="col" className={th}>Network</th>
-                <th scope="col" className={th}>Status</th>
-                <th scope="col" className={thNum}>Clicks</th>
+                <th scope="col" className={th}>Produto</th>
+                <th scope="col" className={th}>Secção · Tab</th>
+                <th scope="col" className={th}>Rede</th>
+                <th scope="col" className={th}>Estado</th>
+                <th scope="col" className={thNum}>Cliques</th>
                 <th scope="col" className={thNum}>Conv.</th>
-                <th scope="col" className={thNum}>Conv. rate</th>
-                <th scope="col" className={thNum}>Revenue</th>
+                <th scope="col" className={thNum}>Taxa conv.</th>
+                <th scope="col" className={thNum}>Receita</th>
                 <th scope="col" className={thNum}>EPC</th>
               </tr>
             </thead>
@@ -215,24 +215,23 @@ async function AgentRuns({ range }: { range: Range }) {
 
   return (
     <>
-      <SectionHead title="Agent work and cost" note="Every Anthropic API call made by the pipelines is logged as a run." />
+      <SectionHead title="Trabalho e custo dos agentes" note="Cada chamada à API da Anthropic fica registada como uma execução." />
       {runs.length === 0 ? (
         <p className="max-w-[70ch] text-sm text-ink-soft">
-          No agent runs in this period. Runs appear here once the enrichment pipeline (scripts/enrich-catalog.ts) writes to
-          the AgentRun table.
+          Sem execuções de agentes neste período. Pode disparar agentes na página Agentes.
         </p>
       ) : (
         <>
           <div className="scroll-x mb-6 overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-sm">
-              <caption className="sr-only">Cost by agent</caption>
-              <thead className="border-b border-ink">
+              <caption className="sr-only">Custo por agente</caption>
+              <thead className="border-b border-rule bg-band">
                 <tr>
-                  <th scope="col" className={th}>Agent</th>
-                  <th scope="col" className={thNum}>Runs</th>
-                  <th scope="col" className={thNum}>Tokens in</th>
-                  <th scope="col" className={thNum}>Tokens out</th>
-                  <th scope="col" className={thNum}>Cost</th>
+                  <th scope="col" className={th}>Agente</th>
+                  <th scope="col" className={thNum}>Execuções</th>
+                  <th scope="col" className={thNum}>Tokens entrada</th>
+                  <th scope="col" className={thNum}>Tokens saída</th>
+                  <th scope="col" className={thNum}>Custo</th>
                 </tr>
               </thead>
               <tbody>
@@ -250,19 +249,19 @@ async function AgentRuns({ range }: { range: Range }) {
           </div>
           <div className="scroll-x overflow-x-auto">
             <table className="w-full min-w-[1100px] border-collapse text-sm">
-              <caption className="mb-2 text-left text-[13px] text-ink-soft">Latest {runs.length} runs, newest first</caption>
-              <thead className="border-b border-ink">
+              <caption className="mb-2 text-left text-[13px] text-ink-soft">Últimas {runs.length} execuções, mais recentes primeiro</caption>
+              <thead className="border-b border-rule bg-band">
                 <tr>
-                  <th scope="col" className={th}>Time</th>
-                  <th scope="col" className={th}>Agent · Action</th>
-                  <th scope="col" className={th}>Section</th>
-                  <th scope="col" className={th}>Model</th>
-                  <th scope="col" className={thNum}>In</th>
-                  <th scope="col" className={thNum}>Out</th>
-                  <th scope="col" className={thNum}>Cost</th>
-                  <th scope="col" className={thNum}>Time taken</th>
-                  <th scope="col" className={th}>Status</th>
-                  <th scope="col" className={th}>Summary</th>
+                  <th scope="col" className={th}>Data</th>
+                  <th scope="col" className={th}>Agente · Ação</th>
+                  <th scope="col" className={th}>Secção</th>
+                  <th scope="col" className={th}>Modelo</th>
+                  <th scope="col" className={thNum}>Entrada</th>
+                  <th scope="col" className={thNum}>Saída</th>
+                  <th scope="col" className={thNum}>Custo</th>
+                  <th scope="col" className={thNum}>Duração</th>
+                  <th scope="col" className={th}>Estado</th>
+                  <th scope="col" className={th}>Resumo</th>
                 </tr>
               </thead>
               <tbody>

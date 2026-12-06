@@ -12,8 +12,8 @@ export default function TabsPage() {
     <>
       <PageHead title="Tabs" />
       <p className="-mt-3 max-w-[70ch] text-sm text-ink-soft">
-        Tabs are the categories on each section page. The portal shows a tab only while it has at least one published
-        product, ordered by the order number and then by name. A tab with products cannot be deleted.
+        As tabs são as categorias de cada secção do site. Uma tab só aparece no site enquanto tiver pelo menos um produto
+        publicado, ordenada pelo número de ordem e depois pelo nome. Não é possível apagar uma tab com produtos.
       </p>
       <Suspense fallback={<TableSkeleton rows={10} />}>
         <TabLists />

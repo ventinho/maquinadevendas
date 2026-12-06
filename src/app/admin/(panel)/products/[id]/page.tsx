@@ -8,11 +8,11 @@ import { formatDateTime, formatInt, formatUsd } from "@/lib/format";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { PageHead, StatusMark, TableSkeleton } from "@/components/admin/ui";
 
-export const metadata: Metadata = { title: "Edit product" };
+export const metadata: Metadata = { title: "Editar produto" };
 
 export default function EditProduct({ params }: PageProps<"/admin/products/[id]">) {
   return (
-    <Suspense fallback={<><PageHead title="Edit product" /><TableSkeleton /></>}>
+    <Suspense fallback={<><PageHead title="Editar produto" /><TableSkeleton /></>}>
       <Editor params={params} />
     </Suspense>
   );
@@ -32,8 +32,8 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
       <PageHead title={p.title}>
         <p className="flex items-center gap-3 text-[13px] text-ink-soft">
           <StatusMark status={p.status} />
-          {formatInt(p.clicksCount)} clicks · {formatInt(p.conversionsCount)} conv. · {formatUsd(p.revenueUsd)}
-          {p.publishedAt && <span>· first published {formatDateTime(p.publishedAt)}</span>}
+          {formatInt(p.clicksCount)} cliques · {formatInt(p.conversionsCount)} conv. · {formatUsd(p.revenueUsd)}
+          {p.publishedAt && <span>· publicado pela primeira vez a {formatDateTime(p.publishedAt)}</span>}
         </p>
       </PageHead>
       <ProductForm

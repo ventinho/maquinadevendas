@@ -15,35 +15,35 @@ export function AgentTrigger({ drafts, apiKeySet }: { drafts: Draft[]; apiKeySet
   return (
     <>
       {!apiKeySet && (
-        <p role="alert" className="mb-6 border-2 border-ink px-3 py-2 text-sm font-semibold">
-          ANTHROPIC_API_KEY is not set on the server, so agents cannot run. Add it to .env and restart the container.
+        <p role="alert" className="mb-6 rounded-xl border border-brand bg-brand-soft px-4 py-2.5 text-brand-darker text-sm font-semibold">
+          A ANTHROPIC_API_KEY não está definida no servidor, por isso os agentes não podem correr. Acrescente-a ao .env e reinicie o contentor.
         </p>
       )}
       <div className="grid gap-x-12 gap-y-10 xl:grid-cols-2">
         <AgentCard
           agent="structure"
-          title="Structure a new product"
-          model="claude-haiku-4-5 · about $0.01 a run"
-          intro="Paste the vendor page, spec sheet or your notes. The agent writes the comparison entry, picks the tab and saves it as a draft. It uses only facts in the text you paste."
-          submit="Create draft"
+          title="Estruturar um novo produto"
+          model="claude-haiku-4-5 · cerca de 0,002 US$ por execução"
+          intro="Cole a página do fornecedor, a ficha técnica ou as suas notas. O agente escreve a entrada da comparação (em inglês), escolhe a tab e guarda-a como rascunho. Usa apenas factos do texto colado."
+          submit="Criar rascunho"
           disabled={!apiKeySet}
         >
-          <Field label="Section" name="niche">
+          <Field label="Secção" name="niche">
             {(p) => (
               <select {...p}>
-                <option value="B2B_SAAS">B2B software</option>
-                <option value="WOMENS_WELLNESS">Wellness</option>
+                <option value="B2B_SAAS">Software B2B</option>
+                <option value="WOMENS_WELLNESS">Bem-estar</option>
               </select>
             )}
           </Field>
-          <Field label="Source material" name="sourceText" hint="Plain text, up to 20,000 characters.">
+          <Field label="Material de origem" name="sourceText" hint="Texto simples, até 20 000 caracteres.">
             {(p) => <textarea rows={10} required {...p} />}
           </Field>
-          <Field label="Affiliate URL" name="affiliateUrl">
+          <Field label="URL de afiliado" name="affiliateUrl">
             {(p) => <input type="url" required {...p} />}
           </Field>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Network" name="network">
+            <Field label="Rede" name="network">
               {(p) => (
                 <select {...p}>
                   {NETWORKS.map((n) => (
@@ -52,16 +52,16 @@ export function AgentTrigger({ drafts, apiKeySet }: { drafts: Draft[]; apiKeySet
                 </select>
               )}
             </Field>
-            <Field label="Payout method" name="payoutMethod">
+            <Field label="Método de pagamento" name="payoutMethod">
               {(p) => (
                 <select {...p}>
                   <option value="PAYPAL">PayPal</option>
-                  <option value="BANK_TRANSFER">Bank transfer</option>
-                  <option value="OTHER">Other</option>
+                  <option value="BANK_TRANSFER">Transferência bancária</option>
+                  <option value="OTHER">Outro</option>
                 </select>
               )}
             </Field>
-            <Field label="Commission %" name="commissionRate">
+            <Field label="Comissão %" name="commissionRate">
               {(p) => <input type="number" min={0} max={100} step="0.1" defaultValue="0" {...p} />}
             </Field>
           </div>
@@ -69,25 +69,25 @@ export function AgentTrigger({ drafts, apiKeySet }: { drafts: Draft[]; apiKeySet
 
         <AgentCard
           agent="rewrite"
-          title="Rewrite comparison copy"
-          model="claude-sonnet-4-6 · about $0.03 a run"
-          intro="Rewrites the summary, best for, strengths and trade-offs of one unpublished product, measured against the published products in its tab. Specs and links stay as they are."
-          submit="Rewrite copy"
+          title="Reescrever o texto da comparação"
+          model="claude-sonnet-4-6 · cerca de 0,005 US$ por execução"
+          intro="Reescreve o resumo, o ideal para, os pontos fortes e os pontos fracos de um produto não publicado, comparando-o com os produtos publicados da mesma tab. Especificações e links ficam como estão."
+          submit="Reescrever texto"
           disabled={!apiKeySet || drafts.length === 0}
         >
-          <Field label="Product (drafts and paused only)" name="productId">
+          <Field label="Produto (só rascunhos e pausados)" name="productId">
             {(p) => (
               <select required {...p}>
-                <option value="">{drafts.length ? "Choose a product" : "No drafts or paused products"}</option>
+                <option value="">{drafts.length ? "Escolha um produto" : "Não há rascunhos nem produtos pausados"}</option>
                 {drafts.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.title} · {d.section} · {d.status.toLowerCase()}
+                    {d.title} · {d.section} · {d.status === "PAUSED" ? "pausado" : "rascunho"}
                   </option>
                 ))}
               </select>
             )}
           </Field>
-          <Field label="Editor notes (optional)" name="notes" hint="Extra facts or angles, e.g. a pricing change or the audience to stress.">
+          <Field label="Notas do editor (opcional)" name="notes" hint="Factos ou ângulos extra, por exemplo uma mudança de preço ou o público a destacar.">
             {(p) => <textarea rows={5} {...p} />}
           </Field>
         </AgentCard>
@@ -100,8 +100,8 @@ function AgentCard(props: { agent: string; title: string; model: string; intro: 
   const [state, action, pending] = useActionState<AgentFormState, FormData>(runAgent, {});
   return (
     <section aria-labelledby={`agent-${props.agent}`}>
-      <div className="mb-3 border-b-2 border-ink pb-1.5">
-        <h2 id={`agent-${props.agent}`} className="text-lg font-extrabold uppercase [font-stretch:80%]">
+      <div className="mb-3 border-b-2 border-brand pb-1.5">
+        <h2 id={`agent-${props.agent}`} className="text-lg font-extrabold">
           {props.title}
         </h2>
         <p className="text-xs text-ink-soft">{props.model}</p>
@@ -112,17 +112,17 @@ function AgentCard(props: { agent: string; title: string; model: string; intro: 
         <Values.Provider value={state.values}>{props.children}</Values.Provider>
         <div className="flex flex-wrap items-center gap-4">
           <button type="submit" className={btn} disabled={pending || props.disabled}>
-            {pending ? "Running…" : props.submit}
+            {pending ? "A correr…" : props.submit}
           </button>
-          {pending && <span className="text-[13px] text-ink-soft">This can take up to a minute.</span>}
+          {pending && <span className="text-[13px] text-ink-soft">Pode demorar até um minuto.</span>}
         </div>
         <div aria-live="polite">
-          {state.error && !pending && <p className="border-2 border-ink px-3 py-2 text-sm font-semibold">{state.error}</p>}
+          {state.error && !pending && <p className="rounded-xl border border-brand bg-brand-soft px-4 py-2.5 text-brand-darker text-sm font-semibold">{state.error}</p>}
           {state.done && !pending && (
-            <p className="border-2 border-ink px-3 py-2 text-sm">
+            <p className="rounded-xl border border-brand bg-brand-soft px-4 py-2.5 text-brand-darker text-sm">
               <strong>{state.done.title}</strong>: {state.done.text}{" "}
               <Link href={`/admin/products/${state.done.id}`} className="font-semibold underline">
-                Open the product
+                Abrir o produto
               </Link>
             </p>
           )}

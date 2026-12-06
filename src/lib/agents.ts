@@ -14,9 +14,9 @@ const STYLE = `House style for every text field:
 
 /** Parse a structured response and fail loudly (with usage) on refusal, truncation or invalid output. */
 function parsedOrThrow<T>(res: { stop_reason: string | null; parsed_output: T | null; usage: Anthropic.Usage }): T {
-  if (res.stop_reason === "refusal") throw new AgentError("The model declined this request.", res.usage);
-  if (res.stop_reason === "max_tokens") throw new AgentError("Output was cut off (max_tokens).", res.usage);
-  if (!res.parsed_output) throw new AgentError("Output did not match the expected schema.", res.usage);
+  if (res.stop_reason === "refusal") throw new AgentError("O modelo recusou este pedido.", res.usage);
+  if (res.stop_reason === "max_tokens") throw new AgentError("A resposta foi cortada (max_tokens).", res.usage);
+  if (!res.parsed_output) throw new AgentError("A resposta não tem o formato esperado.", res.usage);
   return res.parsed_output;
 }
 
@@ -35,7 +35,7 @@ const Structured = z.object({
 
 export const StructureInput = z.object({
   niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS"]),
-  sourceText: z.string().trim().min(80, "Paste at least a paragraph of source material.").max(20_000),
+  sourceText: z.string().trim().min(80, "Cole pelo menos um parágrafo de material de origem.").max(20_000),
   affiliateUrl: ProductInput.shape.affiliateUrl,
   network: ProductInput.shape.network,
   payoutMethod: ProductInput.shape.payoutMethod,
@@ -44,7 +44,7 @@ export const StructureInput = z.object({
 
 export async function structureProduct(input: z.infer<typeof StructureInput>) {
   const tabs = await prisma.categoryTab.findMany({ where: { niche: input.niche }, select: { id: true, slug: true, name: true } });
-  if (tabs.length === 0) throw new Error("Create at least one tab in this section first.");
+  if (tabs.length === 0) throw new Error("Crie primeiro pelo menos uma tab nesta secção.");
   const model = MODELS.fast;
 
   return recordRun({ agentName: "catalog-structurer", actionType: "structure_product", niche: input.niche, model }, async () => {
@@ -72,11 +72,11 @@ Fields:
     const out = parsedOrThrow(res);
 
     const tab = tabs.find((t) => t.slug === out.tabSlug);
-    if (!tab) throw new AgentError(`Model picked an unknown tab "${out.tabSlug}".`, res.usage);
+    if (!tab) throw new AgentError(`O modelo escolheu uma tab desconhecida: "${out.tabSlug}".`, res.usage);
     const specs = parseSpecs(out.specs.map((s) => `${s.label.replace(/:/g, " ")}: ${s.value}`).join("\n"));
     if (typeof specs === "string") throw new AgentError(specs, res.usage);
     const slug = ProductInput.shape.slug.safeParse(out.slug);
-    if (!slug.success) throw new AgentError(`Invalid slug "${out.slug}".`, res.usage);
+    if (!slug.success) throw new AgentError(`Slug inválido: "${out.slug}".`, res.usage);
 
     const product = await prisma.product.create({
       data: {
@@ -126,15 +126,15 @@ const Rewritten = z.object({
 });
 
 export const RewriteInput = z.object({
-  productId: z.string().min(1, "Pick a product."),
+  productId: z.string().min(1, "Escolha um produto."),
   notes: z.string().trim().max(10_000).default(""),
 });
 
 export async function rewriteComparison(input: z.infer<typeof RewriteInput>) {
   const p = await prisma.product.findUnique({ where: { id: input.productId }, include: { tab: { select: { name: true } } } });
-  if (!p) throw new Error("This product no longer exists.");
+  if (!p) throw new Error("Este produto já não existe.");
   // Published copy is never changed unseen: the agent only edits drafts and paused products.
-  if (p.status === "PUBLISHED") throw new Error("Move the product to draft or pause it before rewriting.");
+  if (p.status === "PUBLISHED") throw new Error("Passe o produto para rascunho ou pause-o antes de reescrever.");
   const peers = await prisma.product.findMany({
     where: { tabId: p.tabId, id: { not: p.id }, status: "PUBLISHED" },
     select: { id: true, title: true, summary: true, bestFor: true, specsJson: true, prosJson: true, consJson: true },
