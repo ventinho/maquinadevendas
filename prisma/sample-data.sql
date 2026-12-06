@@ -1,5 +1,5 @@
 -- SAMPLE DATA FOR LOCAL PREVIEW ONLY. Fictional products, example.com links. Never load in production.
--- Load:   docker compose exec -T db psql -U affiliate_admin -d affiliate_engine < prisma/sample-data.sql
+-- Load:   docker compose -f docker-compose.yml -f docker-compose.local.yml exec -T db psql -U affiliate_admin -d affiliate_engine < prisma/sample-data.sql
 -- Remove: DELETE FROM "Product" WHERE id LIKE 'sample_%'; DELETE FROM "CategoryTab" WHERE id LIKE 'sample_%';
 
 BEGIN;

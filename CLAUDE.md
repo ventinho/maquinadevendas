@@ -62,11 +62,11 @@ Ao pesquisar e selecionar ofertas internacionais para `b2b-saas` e `womens-welln
 
 \## 3. Infraestrutura: PostgreSQL, Docker \& VPS Contabo
 
-\- \*\*Base de Dados:\*\* Sempre \*\*PostgreSQL 16\*\* com Prisma (`prisma/schema.prisma`). Nunca usar SQLite nem armazenar métricas de vendas/cliques em ficheiros JSON estáticos.
+\- \*\*Base de Dados:\*\* PostgreSQL com Prisma (`prisma/schema.prisma`). \*\*Produção: Supabase\*\* (projeto `ucpgebwscnpthkuzborm`, `eu-west-1`) via \*Session pooler\* (IPv4) em `DATABASE_URL`/`DIRECT_URL`; \*\*desenvolvimento local:\*\* `postgres:16-alpine` em Docker. RLS ativo em todas as tabelas (a API REST pública do Supabase fica bloqueada; a app liga-se como dona das tabelas). Nunca usar SQLite nem armazenar métricas de vendas/cliques em ficheiros JSON estáticos.
 
-\- \*\*Docker:\*\* `docker-compose.yml` com serviço `db` (`postgres:16-alpine`, volume persistente `pgdata`, \*healthcheck\*) e serviço `web` (`output: "standalone"`, `127.0.0.1:3000`, dependente de `db` saudável).
+\- \*\*Docker:\*\* `docker-compose.yml` (produção) só com o serviço `web` (`output: "standalone"`, `127.0.0.1:3000`, migrações `prisma migrate deploy` no arranque). `docker-compose.local.yml` acrescenta o serviço `db` local (volume `pgdata`, \*healthcheck\*) para desenvolvimento.
 
-\- \*\*VPS Contabo:\*\* Preparado para correr atrás de \*reverse proxy\* (Caddy/Nginx com TLS), mantendo a porta `5432` fechada ao exterior e lendo todos os segredos exclusivamente de variáveis de ambiente (`.env`).
+\- \*\*VPS Contabo:\*\* Preparado para correr atrás de \*reverse proxy\* (Caddy/Nginx com TLS), sem expor a porta 3000 diretamente e lendo todos os segredos exclusivamente de variáveis de ambiente (`.env`).
 
 \- \*\*Rotas Essenciais de Monetização:\*\*
 
