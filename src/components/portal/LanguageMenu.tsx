@@ -13,8 +13,9 @@ import { Check } from "./icons";
  */
 export function LanguageMenu({ locale, label, path: fallbackPath = "/" }: { locale: Locale; label: string; path?: string }) {
   const pathname = usePathname();
-  // usePathname is the address bar path; "" only in the Suspense fallback, where the caller passes the page path.
-  const path = pathname ? splitLocale(pathname).path : fallbackPath;
+  // "" only in the Suspense fallback, where the caller passes the page path. After hydration English pages
+  // report the proxy's internal /en rewrite, which is never a public URL: strip it.
+  const path = pathname ? splitLocale(pathname.replace(/^\/en(?=\/|$)/, "") || "/").path : fallbackPath;
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
