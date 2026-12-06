@@ -11,7 +11,8 @@ export type Conversion = {
 };
 
 export type PostbackResult =
-  | { kind: "ok"; conversion: Conversion; raw: Record<string, string> }
+  // amount na moeda da rede; a rota converte para USD (commissionUsd) com a taxa do BCE.
+  | { kind: "ok"; conversion: Omit<Conversion, "commissionUsd">; amount: number; currency: string; raw: Record<string, string> }
   | { kind: "ignored"; reason: string }
   | { kind: "error"; error: string };
 
@@ -37,28 +38,47 @@ export function parsePostback(params: URLSearchParams): PostbackResult {
   if (REVERSED.includes(status)) return { kind: "ignored", reason: `status ${status}` };
   if (!CONFIRMED.includes(status) && !PENDING.includes(status)) return { kind: "error", error: "unknown_status" };
 
-  const currency = (q.currency ?? "USD").toUpperCase();
-  if (currency !== "USD") return { kind: "error", error: "currency_not_usd" };
+  const currency = (q.currency || q.cur || "USD").toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) return { kind: "error", error: "invalid_currency" };
 
   const amountText = first(AMOUNT);
   if (!amountText) return { kind: "error", error: "missing_commission" };
   // O último separador é o decimal: "1,234.56" e "1.234,56" dão ambos 1234.56.
   const dec = amountText.lastIndexOf(",") > amountText.lastIndexOf(".") ? "," : ".";
-  const commissionUsd = Number(amountText.split(dec === "," ? "." : ",").join("").replace(dec, "."));
-  if (!Number.isFinite(commissionUsd) || commissionUsd < 0 || commissionUsd > 100_000) return { kind: "error", error: "invalid_commission" };
+  const amount = Number(amountText.split(dec === "," ? "." : ",").join("").replace(dec, "."));
+  if (!Number.isFinite(amount) || amount < 0 || amount > 100_000) return { kind: "error", error: "invalid_commission" };
 
   const payout = (q.payout_method ?? "PAYPAL").toUpperCase();
   const productId = first(PRODUCT);
   return {
     kind: "ok",
     raw: q,
+    amount: Math.round(amount * 100) / 100,
+    currency,
     conversion: {
       externalOrderId,
       productId: productId && productId.length <= 100 && !/[{}]/.test(productId) ? productId : undefined,
       network: (q.network || "postback").slice(0, 50),
-      commissionUsd: Math.round(commissionUsd * 100) / 100,
       payoutMethod: payout === "BANK_TRANSFER" || payout === "OTHER" ? payout : "PAYPAL",
       status: CONFIRMED.includes(status) ? "confirmed" : "pending",
     },
   };
+}
+
+/** Taxas de referência do BCE (base EUR) a partir do XML diário: { USD: 1.08, GBP: 0.83, …, EUR: 1 }. */
+export function parseEcbRates(xml: string): Record<string, number> {
+  const rates: Record<string, number> = { EUR: 1 };
+  for (const m of xml.slice(0, 50_000).matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]{1,12})['"]/g)) {
+    const r = Number(m[2]);
+    if (r > 0) rates[m[1]] = r;
+  }
+  return rates;
+}
+
+/** Valor em USD, arredondado ao cêntimo, ou null se a moeda não está nas taxas. */
+export function toUsd(amount: number, currency: string, rates: Record<string, number>): number | null {
+  if (currency === "USD") return Math.round(amount * 100) / 100;
+  const usd = rates.USD;
+  const cur = rates[currency];
+  return usd && cur ? Math.round((amount * usd / cur) * 100) / 100 : null;
 }

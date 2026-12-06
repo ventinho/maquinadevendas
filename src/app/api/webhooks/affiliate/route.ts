@@ -3,7 +3,8 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { isPlaceholder, safeEqual } from "@/lib/auth";
-import { parsePostback, type Conversion } from "@/lib/postback";
+import { parsePostback, toUsd, type Conversion } from "@/lib/postback";
+import { ecbRates } from "@/lib/fx";
 
 const ConversionSchema = z.object({
   externalOrderId: z.string().trim().min(1).max(200),
@@ -55,7 +56,10 @@ export async function GET(request: Request) {
   const p = parsePostback(params);
   if (p.kind === "error") return NextResponse.json({ error: p.error }, { status: 400 });
   if (p.kind === "ignored") return NextResponse.json({ ok: true, ignored: p.reason }, { status: 200 });
-  return record(p.conversion, p.raw);
+  // Comissões noutra moeda (EUR, GBP…) passam a USD com a taxa de referência do BCE; o valor original fica no rawPayload.
+  const commissionUsd = p.currency === "USD" ? p.amount : toUsd(p.amount, p.currency, (await ecbRates()) ?? {});
+  if (commissionUsd === null) return NextResponse.json({ error: "currency_unavailable" }, { status: 503 });
+  return record({ ...p.conversion, commissionUsd }, p.currency === "USD" ? p.raw : { ...p.raw, converted_usd: String(commissionUsd) });
 }
 
 async function record(c: Conversion, raw: Prisma.InputJsonValue) {
