@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { deriveKpis, parsePeriod, periodRanges, type PeriodKey, type PeriodTotals } from "@/lib/metrics";
+import { deriveKpis, parsePeriod, periodRanges, timeBuckets, type PeriodKey, type PeriodTotals } from "@/lib/metrics";
 import { formatDateTime, formatInt, formatMs, formatPct, formatUsd } from "@/lib/format";
+import { TimeBars } from "@/components/admin/TimeBars";
 import { NICHE_LABEL, PageHead, SectionHead, Segments, StatusMark, TableSkeleton, row, td, tdNum, th, thNum } from "@/components/admin/ui";
 
 type Range = { gte: Date; lt: Date } | undefined;
@@ -68,6 +69,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
       </PageHead>
 
       <KpiLedger columns={columns} />
+      <SalesTrends range={ranges?.current} />
       <ProductPerformance range={ranges?.current} periodLabel={columns[0].label.toLowerCase()} />
       <AgentRuns range={ranges?.current} />
     </>
@@ -126,6 +128,108 @@ function KpiLedger({ columns }: { columns: { label: string; t: PeriodTotals }[] 
   );
 }
 
+// Validado com o script de dataviz (contraste e daltonismo) contra a superfície branca.
+const C_CONFIRMED = "#9a3412"; // brand-darker
+const C_PENDING = "#d97706"; // âmbar escuro
+const C_SINGLE = "var(--color-brand-deep)";
+
+const dayFmt = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", timeZone: "UTC" });
+const fullFmt = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const clean = (s: string) => s.replace(/ de /g, " ").replace(/\./g, "");
+
+async function SalesTrends({ range }: { range: Range }) {
+  const to = range?.lt ?? new Date();
+  let from = range?.gte;
+  if (!from) {
+    const [c, v] = await Promise.all([
+      prisma.clickEvent.findFirst({ orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
+      prisma.conversionWebhook.findFirst({ orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
+    ]);
+    // "Sempre" começa no primeiro evento, com pelo menos 7 dias de gráfico.
+    from = new Date(Math.min(c?.createdAt.getTime() ?? Infinity, v?.createdAt.getTime() ?? Infinity, to.getTime() - 6 * 86_400_000));
+  }
+  const { unit, starts } = timeBuckets(from, to);
+  const [conv, clicks] = await Promise.all([
+    prisma.$queryRaw<{ b: Date; status: string; usd: number }[]>`
+      select date_trunc(${unit}, "createdAt") as b, status, coalesce(sum("commissionUsd"), 0)::float8 as usd
+      from "ConversionWebhook" where "createdAt" >= ${from} and "createdAt" < ${to} group by 1, 2`,
+    prisma.$queryRaw<{ b: Date; n: number }[]>`
+      select date_trunc(${unit}, "createdAt") as b, count(*)::int as n
+      from "ClickEvent" where "createdAt" >= ${from} and "createdAt" < ${to} group by 1`,
+  ]);
+
+  const index = new Map(starts.map((d, i) => [d.getTime(), i]));
+  const confirmed = starts.map(() => 0);
+  const pending = starts.map(() => 0);
+  const clickCounts = starts.map(() => 0);
+  for (const r of conv) {
+    const i = index.get(new Date(r.b).getTime());
+    if (i === undefined) continue;
+    if (r.status === "confirmed") confirmed[i] += r.usd;
+    else if (r.status === "pending") pending[i] += r.usd;
+  }
+  for (const r of clicks) {
+    const i = index.get(new Date(r.b).getTime());
+    if (i !== undefined) clickCounts[i] += r.n;
+  }
+
+  const buckets = starts.map((d) => ({
+    short: clean(dayFmt.format(d)),
+    full: unit === "week" ? `Semana de ${clean(fullFmt.format(d))}` : clean(fullFmt.format(d)),
+  }));
+  const per = unit === "week" ? "semana" : "dia";
+  const empty = clickCounts.every((n) => n === 0) && confirmed.every((n) => n === 0) && pending.every((n) => n === 0);
+
+  return (
+    <>
+      <SectionHead title="Vendas ao longo do tempo" note={`Por ${per}, em UTC. Pendente = ainda não aprovada pela rede.`} />
+      {empty ? (
+        <p className="max-w-[70ch] text-sm text-ink-soft">
+          Ainda sem cliques nem vendas neste período. Os gráficos enchem-se a partir do primeiro clique e da primeira venda recebida pelo postback.
+        </p>
+      ) : (
+        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+          <TimeBars
+            title={`Receita por ${per}`}
+            unit="usd"
+            buckets={buckets}
+            series={[
+              { label: "Confirmada", color: C_CONFIRMED, values: confirmed.map((v) => Math.round(v * 100) / 100) },
+              { label: "Pendente", color: C_PENDING, values: pending.map((v) => Math.round(v * 100) / 100) },
+            ]}
+          />
+          <TimeBars title={`Cliques de saída por ${per}`} unit="int" buckets={buckets} series={[{ label: "Cliques", color: C_SINGLE, values: clickCounts }]} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Ranking horizontal da receita confirmada; o valor fica escrito na ponta de cada barra. */
+function RevenueRanking({ rows }: { rows: { id: string; title: string; revenue: number }[] }) {
+  const top = rows.filter((r) => r.revenue > 0).slice(0, 8);
+  if (top.length === 0) return null;
+  const max = top[0].revenue;
+  return (
+    <figure className="mb-8">
+      <figcaption className="mb-3 text-sm font-bold">Receita confirmada por produto</figcaption>
+      <ol className="space-y-2">
+        {top.map((r) => (
+          <li key={r.id} className="grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-3 text-sm sm:grid-cols-[minmax(0,16rem)_1fr]">
+            <Link href={`/admin/products/${r.id}`} className="truncate no-underline hover:underline" title={r.title}>
+              {r.title}
+            </Link>
+            <span className="flex items-center gap-2">
+              <span className="h-3.5 rounded-r-[4px]" style={{ width: `${Math.max(1, (r.revenue / max) * 80)}%`, background: C_SINGLE }} />
+              <span className="text-xs font-semibold whitespace-nowrap tabular-nums">{formatUsd(r.revenue)}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </figure>
+  );
+}
+
 async function ProductPerformance({ range, periodLabel }: { range: Range; periodLabel: string }) {
   const [clicks, conv] = await Promise.all([
     prisma.clickEvent.groupBy({ by: ["productId"], where: { createdAt: range }, _count: true }),
@@ -160,6 +264,8 @@ async function ProductPerformance({ range, periodLabel }: { range: Range; period
       {rows.length === 0 ? (
         <p className="text-sm text-ink-soft">Sem cliques nem conversões neste período.</p>
       ) : (
+        <>
+        <RevenueRanking rows={rows} />
         <div className="scroll-x overflow-x-auto">
           <table className="w-full min-w-[860px] border-collapse text-sm">
             <thead className="border-b border-rule bg-band">
@@ -196,6 +302,7 @@ async function ProductPerformance({ range, periodLabel }: { range: Range; period
             </tbody>
           </table>
         </div>
+        </>
       )}
     </>
   );

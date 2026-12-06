@@ -34,3 +34,18 @@ export function periodRanges(key: PeriodKey, now: Date) {
   const start = new Date(now.getTime() - ms);
   return { current: { gte: start, lt: now }, previous: { gte: new Date(start.getTime() - ms), lt: start } };
 }
+
+const DAY = 86_400_000;
+
+/**
+ * Inícios dos períodos do gráfico entre from e to (UTC), alinhados como o date_trunc do PostgreSQL:
+ * dias até 92 dias de intervalo, semanas (a começar à segunda-feira) acima disso.
+ */
+export function timeBuckets(from: Date, to: Date): { unit: "day" | "week"; starts: Date[] } {
+  const unit = to.getTime() - from.getTime() > 92 * DAY ? "week" : "day";
+  const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
+  if (unit === "week") d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const starts: Date[] = [];
+  for (let t = d.getTime(); t < to.getTime(); t += (unit === "week" ? 7 : 1) * DAY) starts.push(new Date(t));
+  return { unit, starts };
+}

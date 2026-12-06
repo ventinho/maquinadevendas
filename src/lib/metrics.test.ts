@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deriveKpis, parsePeriod, periodRanges } from "./metrics.ts";
+import { deriveKpis, parsePeriod, periodRanges, timeBuckets } from "./metrics.ts";
 
 const zero = { clicks: 0, conversions: 0, revenueConfirmed: 0, revenuePending: 0, aiCost: 0, agentRuns: 0 };
 
@@ -30,4 +30,14 @@ test("period parsing and ranges", () => {
   assert.equal(r.current.gte.toISOString(), "2026-11-29T00:00:00.000Z");
   assert.equal(r.previous.gte.toISOString(), "2026-11-22T00:00:00.000Z");
   assert.equal(r.previous.lt.getTime(), r.current.gte.getTime());
+});
+
+test("timeBuckets: dias até 92 dias, semanas à segunda-feira acima disso", () => {
+  const days = timeBuckets(new Date("2026-12-01T15:00:00Z"), new Date("2026-12-04T10:00:00Z"));
+  assert.equal(days.unit, "day");
+  assert.deepEqual(days.starts.map((d) => d.toISOString().slice(0, 10)), ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]);
+  const weeks = timeBuckets(new Date("2026-06-03T12:00:00Z"), new Date("2026-12-06T12:00:00Z"));
+  assert.equal(weeks.unit, "week");
+  assert.equal(weeks.starts[0].toISOString().slice(0, 10), "2026-06-01"); // segunda-feira
+  assert.ok(weeks.starts.every((d) => d.getUTCDay() === 1));
 });
