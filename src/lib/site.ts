@@ -28,3 +28,6 @@ export function nicheSlug(niche: Niche): NicheSlug {
 export function isNicheSlug(value: string): value is NicheSlug {
   return Object.hasOwn(NICHES, value);
 }
+
+/** Public origin, no trailing slash. Prerendered pages bake the build-time value, so the fallback is the live domain. */
+export const SITE_URL = (process.env.PUBLIC_BASE_URL?.trim() || "https://plainspect.duckdns.org").replace(/\/+$/, "");

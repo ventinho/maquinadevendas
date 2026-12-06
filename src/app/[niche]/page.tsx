@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { isSampleProduct, scopeLine, specKeys, toComparable } from "@/lib/catalog";
-import { NICHES, isNicheSlug, type NicheSlug } from "@/lib/site";
+import { NICHES, SITE_URL, isNicheSlug, type NicheSlug } from "@/lib/site";
+import { JsonLd, breadcrumbs } from "@/components/portal/JsonLd";
 import { Masthead } from "@/components/portal/Masthead";
 import { Disclosure } from "@/components/portal/Disclosure";
 import { TabsNav } from "@/components/portal/TabsNav";
@@ -18,7 +19,11 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[niche]">): Promise<Metadata> {
   const { niche } = await params;
   if (!isNicheSlug(niche)) return {};
-  return { title: NICHES[niche].title, description: NICHES[niche].scope };
+  return {
+    title: NICHES[niche].title,
+    description: NICHES[niche].scope,
+    openGraph: { url: `/${niche}`, title: NICHES[niche].title, description: NICHES[niche].scope },
+  };
 }
 
 export default async function NichePage({ params, searchParams }: PageProps<"/[niche]">) {
@@ -73,8 +78,20 @@ async function Catalog({ slug, searchParams }: { slug: NicheSlug; searchParams: 
     })
   ).map((p) => ({ ...toComparable(p), href: `/${slug}/${p.slug}` }));
 
+  const pageUrl = `${SITE_URL}/${slug}?tab=${active.slug}`;
   return (
     <>
+      <JsonLd data={breadcrumbs([{ name: "Home", url: SITE_URL }, { name: NICHES[slug].name, url: `${SITE_URL}/${slug}` }, { name: active.name, url: pageUrl }])} />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: `${active.name}, compared`,
+          url: pageUrl,
+          itemListOrder: "https://schema.org/ItemListOrderAscending",
+          itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.title, url: `${SITE_URL}${p.href}` })),
+        }}
+      />
       <div className="mx-auto max-w-[1320px] px-5 pt-8 pb-6 sm:px-10">
         <nav aria-label="Breadcrumb" className="text-[13.5px] text-ink-soft">
           <Link href="/" className="no-underline hover:text-brand-deep hover:underline">Home</Link>

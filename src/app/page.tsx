@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, cache } from "react";
 import { prisma } from "@/lib/prisma";
@@ -65,6 +66,11 @@ const loadHome = cache(async () => {
     total: live.reduce((n, t) => n + t._count.products, 0),
   };
 });
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { url: "/", title: "Side-by-side product comparisons", description: "Objective, side-by-side comparisons of business software and wellness products." },
+};
 
 export default function Home() {
   return (

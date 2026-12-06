@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { isSampleProduct, priceOf, toComparable } from "@/lib/catalog";
-import { NICHES, isNicheSlug, type NicheSlug } from "@/lib/site";
+import { NICHES, SITE_URL, isNicheSlug, type NicheSlug } from "@/lib/site";
+import { JsonLd, breadcrumbs } from "@/components/portal/JsonLd";
 import { Masthead } from "@/components/portal/Masthead";
 import { Disclosure } from "@/components/portal/Disclosure";
 import { Footer } from "@/components/portal/Footer";
@@ -25,7 +26,14 @@ export async function generateMetadata({ params }: PageProps<"/[niche]/[slug]">)
   const { niche, slug } = await params;
   const p = await load(niche, slug);
   if (!p) return {};
-  return { title: `${p.title}: price, specs and trade-offs`, description: p.summary };
+  const url = `/${niche}/${slug}`;
+  const title = `${p.title}: price, specs and trade-offs`;
+  return {
+    title,
+    description: p.summary,
+    alternates: { canonical: url },
+    openGraph: { type: "article", url, title, description: p.summary, ...(p.imageUrl ? { images: [{ url: p.imageUrl, alt: p.title }] } : {}) },
+  };
 }
 
 // Slugs are only known at request time: params are read inside Suspense so the shell still prerenders.
@@ -62,6 +70,14 @@ async function Product({ params }: { params: PageProps<"/[niche]/[slug]">["param
 
   return (
     <div className="mx-auto max-w-[1320px] px-5 pt-8 pb-20 sm:px-10">
+      <JsonLd
+        data={breadcrumbs([
+          { name: "Home", url: SITE_URL },
+          { name: NICHES[niche].name, url: `${SITE_URL}/${niche}` },
+          { name: p.tab.name, url: `${SITE_URL}${comparisonHref}` },
+          { name: p.title, url: `${SITE_URL}/${niche}/${p.slug}` },
+        ])}
+      />
       <nav aria-label="Breadcrumb" className="text-[13.5px] text-ink-soft">
         <Link href="/" className="no-underline hover:text-brand-deep hover:underline">Home</Link>
         <span aria-hidden className="mx-2">/</span>

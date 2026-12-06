@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BRAND, NICHES, type NicheSlug } from "@/lib/site";
 import { Mark } from "./icons";
+import { CookieConsent, CookieSettingsButton } from "./CookieConsent";
 
 export function Footer() {
   return (
@@ -28,7 +29,13 @@ export function Footer() {
           </ul>
         </nav>
       </div>
-      <p className="border-t border-white/10 px-5 py-5 text-center text-xs text-[#cfb29c]">© 2026 {BRAND}</p>
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-white/10 px-5 py-5 text-xs text-[#cfb29c]">
+        <span>© 2026 {BRAND}</span>
+        <Link href="/terms" className="text-[#e6cdb9] no-underline hover:text-white hover:underline">Terms of Service</Link>
+        <Link href="/cookie-policy" className="text-[#e6cdb9] no-underline hover:text-white hover:underline">Cookie Policy</Link>
+        <CookieSettingsButton className="text-[#e6cdb9] hover:text-white hover:underline" />
+      </div>
+      <CookieConsent />
     </footer>
   );
 }
