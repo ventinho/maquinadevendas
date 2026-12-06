@@ -18,6 +18,12 @@ const COOKIES = [
     duration: "6 months",
   },
   {
+    name: "install_prompt",
+    purpose: "Set only when “Not now” is pressed on the install suggestion shown on phones, so it is not shown again.",
+    type: "Strictly necessary",
+    duration: "30 days",
+  },
+  {
     name: "__Host-admin_session",
     purpose: "Keeps the site administrator signed in to the private admin area. Never set for visitors.",
     type: "Strictly necessary",

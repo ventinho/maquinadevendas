@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 const NAME = "cookie_consent";
 const REOPEN = "cookie-settings";
-const CHANGED = "cookie-consent-changed";
+export const CONSENT_CHANGED = "cookie-consent-changed";
 export type Consent = "accepted" | "declined";
 
 /** The visitor's choice, or null before they answer. Optional (analytics/ads) scripts must check for "accepted". */
@@ -18,7 +18,7 @@ export function readConsent(): Consent | null {
 export function CookieConsent() {
   // The server never sees the cookie: "server" keeps the notice hidden until the browser has read it.
   const consent = useSyncExternalStore(
-    (cb) => (window.addEventListener(CHANGED, cb), () => window.removeEventListener(CHANGED, cb)),
+    (cb) => (window.addEventListener(CONSENT_CHANGED, cb), () => window.removeEventListener(CONSENT_CHANGED, cb)),
     readConsent,
     () => "server" as const,
   );
@@ -33,7 +33,7 @@ export function CookieConsent() {
     const secure = location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `${NAME}=${v}; Max-Age=${60 * 60 * 24 * 180}; Path=/; SameSite=Lax${secure}`;
     setReopened(false);
-    window.dispatchEvent(new Event(CHANGED));
+    window.dispatchEvent(new Event(CONSENT_CHANGED));
   };
 
   const open = reopened || consent === null;

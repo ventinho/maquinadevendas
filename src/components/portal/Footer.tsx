@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BRAND, NICHES, type NicheSlug } from "@/lib/site";
 import { Mark } from "./icons";
 import { CookieConsent, CookieSettingsButton } from "./CookieConsent";
+import { InstallPrompt } from "@/components/Pwa";
 
 export function Footer() {
   return (
@@ -36,6 +37,7 @@ export function Footer() {
         <CookieSettingsButton className="text-[#cfc4ef] hover:text-white hover:underline" />
       </div>
       <CookieConsent />
+      <InstallPrompt lang="en" waitForConsent />
     </footer>
   );
 }
