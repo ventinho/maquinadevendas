@@ -29,12 +29,6 @@ export function PhotoBand() {
               Software and wellness products sit side by side in one table per category, with the same facts in every row,
               so the differences are easy to see.
             </p>
-            <p className="mt-4 text-[12px] text-ink-soft">
-              Photo:{" "}
-              <a href="https://unsplash.com/photos/evqxKaGDpfs" target="_blank" rel="noopener noreferrer" className="underline hover:text-brand-deep">
-                Jakub Żerdzicki on Unsplash
-              </a>
-            </p>
           </div>
         </Parallax>
       </div>

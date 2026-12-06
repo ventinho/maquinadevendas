@@ -74,7 +74,7 @@ components:
 
 **North Star: "The Violet Spec Sheet."** Plainspec states the facts, names the trade-off and puts one clear button next to every offer. The world is lavender paper, aubergine ink and one violet family from light (#ede9fe) to deep (#4c1d95), with a near-black violet night (#1a1030) for the footer and the admin sidebar. Violet marks action and emphasis; ink carries the reading. Depth is soft and low.
 
-The home page is the sales surface: affiliate disclosure first, a live featured product, a full-width photo band (Unsplash, credited, never cropped) that drifts against the scroll with its caption card moving the other way, offers with hierarchy, a method band, FAQ and a closing call.
+The home page is the sales surface: affiliate disclosure first, a live featured product, a full-width photo band (Unsplash, credited in src/assets/CREDITS.md, never cropped) that drifts against the scroll with its caption card moving the other way, offers with hierarchy, a method band, FAQ and a closing call.
 
 - Lavender paper, aubergine ink, violet for action. Deep violet method band, violet closing panel, night footer.
 - The admin (Operate) shares the tokens: dark night sidebar with a sliding violet highlight, light content area, dense tables.
