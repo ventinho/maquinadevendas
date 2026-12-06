@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ffmpegArgs, frameDurations, parseRange, totalSeconds, xfadeOffsets, VIDEO_ID } from "./plan.ts";
+import { ffmpegArgs, fitDurations, frameDurations, parseRange, totalSeconds, voiceStarts, xfadeOffsets, VIDEO_ID } from "./plan.ts";
 
 test("duração: 4 cenas dão 7 frames e cerca de 18,9 s", () => {
   const d = frameDurations(4);
@@ -38,4 +38,18 @@ test("ffmpegArgs: um xfade por junção, o último é fade, saída 1080x1920 yuv
   assert.ok(g.includes("transition=fade:duration=0.4:offset=15"));
   assert.ok(g.includes("transition=smoothleft"));
   assert.ok(a.includes("yuv420p") && g.includes("s=1080x1920") && a.at(-1) === "out.mp4");
+});
+
+test("narração: cada frame estica até caber a frase; a voz entra 0,3 s depois do início do frame", () => {
+  const d = fitDurations([3, 3, 3.5], [1.2, 4, null]);
+  assert.deepEqual(d, [3, 4.65, 3.5]);
+  assert.deepEqual(voiceStarts(d), [0.3, 3.3, 7.95]);
+});
+
+test("ffmpegArgs com voz e música: atrasa cada frase, baixa a música sob a voz", () => {
+  const d = frameDurations(4);
+  const a = ffmpegArgs(d.map((_, i) => `f${i}.png`), d, "out.mp4", { music: "m.wav", voices: [{ file: "n0.wav", at: 0.3 }, { file: "n1.wav", at: 3.3 }] });
+  const g = a[a.indexOf("-filter_complex") + 1];
+  assert.ok(g.includes("adelay=300:all=1") && g.includes("adelay=3300:all=1"));
+  assert.ok(g.includes("sidechaincompress") && a.includes("[aout]") && !a.join(" ").includes("anullsrc"));
 });

@@ -6,7 +6,9 @@ import { ImageResponse } from "next/og";
 import type { ReactElement } from "react";
 import { BRAND } from "@/lib/site";
 import { CtaFrame, HookFrame, SceneFrame } from "./frames";
-import { VIDEO, ffmpegArgs, frameDurations, totalSeconds } from "./plan";
+import { VIDEO, ffmpegArgs, fitDurations, frameDurations, totalSeconds, voiceStarts } from "./plan";
+import { musicWav, narrationLines } from "./audio";
+import { speak, ttsConfigured } from "./tts";
 import { fetchImageDataUri } from "./safe-fetch";
 import { videoDir, videoPath } from "./storage";
 import type { VideoScript } from "./script";
@@ -67,8 +69,8 @@ export type RenderInput = {
   script: VideoScript;
 };
 
-/** Renders the script to <VIDEO_DIR>/<id>.mp4 (1080x1920, H.264, 30 fps, silent AAC). Temp files are always removed. */
-export async function renderVideo(input: RenderInput): Promise<{ fileName: string; durationSec: number }> {
+/** Renders the script to <VIDEO_DIR>/<id>.mp4 (1080x1920, H.264, 30 fps, AAC: narration when Piper is set up + generated music). Temp files are always removed. */
+export async function renderVideo(input: RenderInput): Promise<{ fileName: string; durationSec: number; voice: boolean }> {
   const { script } = input;
   const dir = await mkdtemp(path.join(tmpdir(), "mdv-video-"));
   try {
@@ -95,10 +97,19 @@ export async function renderVideo(input: RenderInput): Promise<{ fileName: strin
       files.push(f);
     }
 
-    const durations = frameDurations(script.scenes.length);
+    // Narration first: each frame is stretched to fit its line, then the music is made to the final length.
+    const voice = ttsConfigured();
+    const lines = voice ? narrationLines(script) : [];
+    const speech: number[] = [];
+    for (const [i, text] of lines.entries()) speech.push(await speak(text, path.join(dir, `n${i}.wav`)));
+    const durations = fitDurations(frameDurations(script.scenes.length), speech);
     const duration = totalSeconds(durations);
+    const music = path.join(dir, "music.wav");
+    await writeFile(music, musicWav(duration, input.videoId));
+    const starts = voiceStarts(durations);
+    const voices = lines.map((_, i) => ({ file: path.join(dir, `n${i}.wav`), at: starts[i] }));
     const tmpOut = path.join(dir, "out.mp4");
-    await run(ffmpegArgs(files, durations, tmpOut));
+    await run(ffmpegArgs(files, durations, tmpOut, { music, voices }));
 
     await mkdir(videoDir(), { recursive: true });
     const dest = videoPath(input.videoId);
@@ -107,7 +118,7 @@ export async function renderVideo(input: RenderInput): Promise<{ fileName: strin
       await writeFile(dest, await readFile(tmpOut));
     });
     if ((await stat(dest)).size === 0) throw new Error("O ficheiro de vídeo ficou vazio.");
-    return { fileName: `${input.videoId}.mp4`, durationSec: duration };
+    return { fileName: `${input.videoId}.mp4`, durationSec: duration, voice };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

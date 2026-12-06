@@ -29,7 +29,8 @@ export async function generateProductVideo(productId: string): Promise<{ id: str
     await prisma.productVideo.create({
       data: { id, productId: p.id, status: "RENDERED", scriptJson: meta, caption: run.caption, fileName: out.fileName, durationSec: out.durationSec },
     });
-    return { id, ok: true, message: `Vídeo gerado para "${p.title}" (${out.durationSec.toFixed(1).replace(".", ",")} s).` };
+    const audio = out.voice ? "com voz em inglês e música" : "só com música: a voz precisa de PIPER_PATH e PIPER_VOICE no .env";
+    return { id, ok: true, message: `Vídeo gerado para "${p.title}" (${out.durationSec.toFixed(1).replace(".", ",")} s, ${audio}).` };
   } catch (e) {
     await rm(videoPath(id), { force: true }).catch(() => {});
     const errorMessage = (e instanceof Error ? e.message : "Falha ao compor o vídeo.").slice(0, 500);

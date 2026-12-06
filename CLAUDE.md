@@ -109,7 +109,7 @@ Sempre que executares tarefas complexas ou modulares, orquestra os subagentes es
 ## 8. Vídeos para Instagram & TikTok
 
 - **Guião:** `claude-sonnet-4-6` escreve gancho, 4–6 cenas (o que o produto faz e as vantagens), CTA ("link in bio"), legenda com aviso `#ad` e hashtags — só com factos dos dados do produto.
-- **Montagem:** cenas renderizadas como imagens (`next/og`) nas cores da marca + imagem do produto, compostas com `ffmpeg` num MP4 vertical 1080×1920 H.264, 30 fps, faixa de áudio silenciosa (sem música com direitos). Ficheiros em `VIDEO_DIR` (volume Docker `videos`), modelo `ProductVideo`.
+- **Montagem:** cenas renderizadas como imagens (`next/og`) nas cores da marca + imagem do produto, compostas com `ffmpeg` num MP4 vertical 1080×1920 H.264, 30 fps. **Áudio:** narração em inglês por voz sintética (Piper, *offline*, sem pessoa nem voz pessoal; lê o gancho, uma frase por cena e o CTA, e cada cena estica até caber a frase) + música leve de fundo gerada no código (`src/lib/video/audio.ts`, sem amostras nem faixas de terceiros, portanto sem direitos de autor), baixada automaticamente quando a voz fala. Sem `PIPER_PATH`/`PIPER_VOICE` o vídeo sai só com música. Ficheiros em `VIDEO_DIR` (volume Docker `videos`), modelo `ProductVideo`.
 - **Publicação (só com clique de confirmação no admin):**
   - **Instagram:** API oficial de publicação de Reels; requer conta profissional (Business/Creator), app da Meta com permissão de publicação, `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN` (token de longa duração, renovar) e `PUBLIC_BASE_URL`.
   - **TikTok:** Content Posting API; requer app de programador, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` (o token renovado fica em `AppState`). Apps sem auditoria da TikTok só publicam como privado (`SELF_ONLY`).
@@ -119,7 +119,7 @@ Sempre que executares tarefas complexas ou modulares, orquestra os subagentes es
 
 ## 9. Variáveis de Ambiente (`.env`, ver `.env.example`)
 
-`DATABASE_URL`, `DIRECT_URL`, `ANTHROPIC_API_KEY`, `SESSION_SECRET` (32+), `ADMIN_SETUP_TOKEN` (32+, só para o primeiro registo), `WEBHOOK_SECRET` (32+), `IP_HASH_SALT`, `PUBLIC_BASE_URL`, `VIDEO_DIR`, `FFMPEG_PATH` (opcional), `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`; `POSTGRES_*` só para desenvolvimento local.
+`DATABASE_URL`, `DIRECT_URL`, `ANTHROPIC_API_KEY`, `SESSION_SECRET` (32+), `ADMIN_SETUP_TOKEN` (32+, só para o primeiro registo), `WEBHOOK_SECRET` (32+), `IP_HASH_SALT`, `PUBLIC_BASE_URL`, `VIDEO_DIR`, `FFMPEG_PATH` (opcional), `PIPER_PATH` e `PIPER_VOICE` (voz dos vídeos), `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`; `POSTGRES_*` só para desenvolvimento local.
 
 ---
 
