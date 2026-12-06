@@ -91,6 +91,17 @@ export type LoginResult = { ok: true; userId: string } | { ok: false };
 
 /** Never says which factor failed. Per-IP limiting is done by the caller before this runs. */
 export async function attemptLogin(input: { username: string; password: string; code: string }): Promise<LoginResult> {
+  const start = Date.now();
+  const r = await checkLogin(input);
+  // Every failure answers after the same floor (above the slowest path: scrypt + a few DB round trips),
+  // so timing reveals neither the username nor a correct password.
+  if (!r.ok) await new Promise((done) => setTimeout(done, Math.max(0, FAIL_FLOOR_MS - (Date.now() - start))));
+  return r;
+}
+
+const FAIL_FLOOR_MS = 2000;
+
+async function checkLogin(input: { username: string; password: string; code: string }): Promise<LoginResult> {
   // Both reads up front and failures recorded without awaiting: the response time does not reveal
   // whether the username exists or the password was right.
   const [user, stepRow, factorRow] = await Promise.all([
