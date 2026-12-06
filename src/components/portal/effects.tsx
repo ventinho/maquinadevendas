@@ -14,14 +14,14 @@ export function StickyHeader({ children }: { children: ReactNode }) {
   return (
     <header
       data-scrolled={scrolled}
-      className="sticky top-0 z-40 border-b border-transparent bg-paper transition-[box-shadow,border-color] duration-300 data-[scrolled=true]:border-rule data-[scrolled=true]:shadow-soft"
+      className="sticky top-0 z-40 border-b border-transparent bg-paper/80 backdrop-blur-md backdrop-saturate-150 transition-[box-shadow,border-color,background-color] duration-300 data-[scrolled=true]:border-rule data-[scrolled=true]:bg-paper/90 data-[scrolled=true]:shadow-soft"
     >
       {children}
     </header>
   );
 }
 
-/** Warm light that follows the pointer across the hero. Static glow when motion is reduced or on touch. */
+/** Violet light that follows the pointer across the hero. Static glow when motion is reduced or on touch. */
 export function Spotlight({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -48,7 +48,7 @@ export function Spotlight({ children, className = "" }: { children: ReactNode; c
       className={`relative isolate overflow-hidden [--x:70%] [--y:30%] ${className}`}
       style={{
         backgroundImage:
-          "radial-gradient(520px circle at var(--x) var(--y), rgb(251 146 60 / 0.30), transparent 65%), radial-gradient(900px circle at 100% 0%, rgb(255 226 204 / 0.9), transparent 60%)",
+          "radial-gradient(520px circle at var(--x) var(--y), rgb(167 139 250 / 0.30), transparent 65%), radial-gradient(900px circle at 100% 0%, rgb(237 233 254 / 0.95), transparent 60%), radial-gradient(700px circle at 0% 100%, rgb(243 238 253 / 0.9), transparent 60%)",
       }}
     >
       {children}
@@ -77,6 +77,46 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
   }, []);
   return (
     <div ref={ref} data-reveal="" style={{ transitionDelay: `${delay}ms` }} className={className}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Scroll-linked depth: the layer drifts against the scroll by up to `shift` px each way while its section crosses the
+ * viewport. Transform only (no background-attachment: fixed, which iOS ignores), so it runs the same on desktop and
+ * touch; static when motion is reduced.
+ */
+export function Parallax({ children, shift = 40, className = "" }: { children: ReactNode; shift?: number; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const anchor = el.parentElement ?? el;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const r = anchor.getBoundingClientRect();
+      const vh = window.innerHeight;
+      if (r.bottom < -vh || r.top > 2 * vh) return;
+      // -1 when the section enters at the bottom, 0 centred, 1 when it leaves at the top.
+      const p = Math.max(-1, Math.min(1, (vh / 2 - (r.top + r.height / 2)) / ((vh + r.height) / 2)));
+      el.style.transform = `translate3d(0, ${(p * -shift).toFixed(1)}px, 0)`;
+    };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    return () => {
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+      cancelAnimationFrame(frame);
+    };
+  }, [shift]);
+  return (
+    <div ref={ref} className={`will-change-transform ${className}`}>
       {children}
     </div>
   );

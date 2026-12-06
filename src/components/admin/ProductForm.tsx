@@ -69,7 +69,7 @@ export function ProductForm({ id, tabs, initial }: { id?: string; tabs: Tab[]; i
             </select>
           ))}
           {field("tabId", "Tab", (p) => (
-            <select {...p} key={niche}>
+            <select key={niche} {...p}>
               <option value="">Escolha uma tab</option>
               {nicheTabs.map((t) => (
                 <option key={t.id} value={t.id}>

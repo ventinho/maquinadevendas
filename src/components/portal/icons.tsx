@@ -40,10 +40,10 @@ export const ExternalLink = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-/** Brand mark: two offset bars, one orange, read as "side by side". */
+/** Brand mark: two offset bars, one violet and one in the text colour, read as "side by side". */
 export const Mark = (p: SVGProps<SVGSVGElement>) => (
   <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden {...p}>
     <rect x="2" y="4" width="10" height="20" rx="3" fill="var(--color-brand)" />
-    <rect x="15" y="8" width="10" height="16" rx="3" fill="var(--color-ink)" />
+    <rect x="15" y="8" width="10" height="16" rx="3" fill="currentColor" />
   </svg>
 );

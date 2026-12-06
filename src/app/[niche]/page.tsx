@@ -12,6 +12,9 @@ import { TabsNav } from "@/components/portal/TabsNav";
 import { ComparisonTable } from "@/components/portal/ComparisonTable";
 import { Footer } from "@/components/portal/Footer";
 
+// Blocking on purpose: params are awaited outside <Suspense> so an unknown niche gets a real 404 status.
+export const instant = false;
+
 export function generateStaticParams() {
   return Object.keys(NICHES).map((niche) => ({ niche }));
 }

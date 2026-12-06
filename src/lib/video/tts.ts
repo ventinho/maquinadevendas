@@ -13,7 +13,7 @@ export async function speak(text: string, outFile: string): Promise<number> {
   // 0.95 = slightly brisker than the voice's default, closer to social-video pacing.
   const args = ["--model", process.env.PIPER_VOICE!.trim(), "--output_file", outFile, "--length_scale", process.env.PIPER_LENGTH_SCALE?.trim() || "0.95", "--sentence_silence", "0.15"];
   await new Promise<void>((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: ["pipe", "ignore", "pipe"] });
+    const child = spawn(/*turbopackIgnore: true*/ bin, args, { stdio: ["pipe", "ignore", "pipe"] });
     let err = "";
     child.stderr.on("data", (d) => (err = (err + d).slice(-1500)));
     const timer = setTimeout(() => child.kill("SIGKILL"), 60_000);

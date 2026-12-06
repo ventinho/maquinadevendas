@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -46,6 +47,7 @@ export default function Overview({ searchParams }: PageProps<"/admin">) {
 
 async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   const period = parsePeriod((await searchParams).days);
+  await connection(); // request time: the period ends "now"
   const ranges = periodRanges(period, new Date());
   const [current, previous, allTime] = await Promise.all([
     totals(ranges?.current),
@@ -129,8 +131,9 @@ function KpiLedger({ columns }: { columns: { label: string; t: PeriodTotals }[] 
 }
 
 // Validado com o script de dataviz (contraste e daltonismo) contra a superfície branca.
-const C_CONFIRMED = "#9a3412"; // brand-darker
-const C_PENDING = "#d97706"; // âmbar escuro
+const C_CONFIRMED = "#5b21b6"; // violeta escuro
+// Violeta claro: contraste 2,7:1 com o branco, compensado pela legenda e pela tabela de dados (aviso do validador).
+const C_PENDING = "#a78bfa";
 const C_SINGLE = "var(--color-brand-deep)";
 
 const dayFmt = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", timeZone: "UTC" });

@@ -5,13 +5,13 @@ import { CookieConsent, CookieSettingsButton } from "./CookieConsent";
 
 export function Footer() {
   return (
-    <footer className="mt-auto bg-ink text-[#f6e7da]">
+    <footer className="mt-auto bg-night text-[#ebe5fb]">
       <div className="mx-auto grid max-w-[1320px] gap-10 px-5 py-12 sm:px-10 md:grid-cols-[1.4fr_1fr]">
         <div>
           <p className="flex items-center gap-2.5 text-xl font-extrabold text-white">
             <Mark /> {BRAND}
           </p>
-          <p className="mt-4 max-w-[58ch] text-sm leading-relaxed text-[#e6cdb9]">
+          <p className="mt-4 max-w-[58ch] text-sm leading-relaxed text-[#cfc4ef]">
             Side-by-side comparisons built from published specifications. Products are listed alphabetically; placement is
             never sold. Some links are affiliate links, which may earn a commission at no extra cost to the buyer.
           </p>
@@ -21,7 +21,7 @@ export function Footer() {
           <ul className="mt-3 space-y-2 text-sm">
             {(Object.keys(NICHES) as NicheSlug[]).map((slug) => (
               <li key={slug}>
-                <Link href={`/${slug}`} className="text-[#e6cdb9] no-underline hover:text-white hover:underline">
+                <Link href={`/${slug}`} className="text-[#cfc4ef] no-underline hover:text-white hover:underline">
                   {NICHES[slug].name}
                 </Link>
               </li>
@@ -29,11 +29,11 @@ export function Footer() {
           </ul>
         </nav>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-white/10 px-5 py-5 text-xs text-[#cfb29c]">
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-white/10 px-5 py-5 text-xs text-[#ab9fd3]">
         <span>© 2026 {BRAND}</span>
-        <Link href="/terms" className="text-[#e6cdb9] no-underline hover:text-white hover:underline">Terms of Service</Link>
-        <Link href="/cookie-policy" className="text-[#e6cdb9] no-underline hover:text-white hover:underline">Cookie Policy</Link>
-        <CookieSettingsButton className="text-[#e6cdb9] hover:text-white hover:underline" />
+        <Link href="/terms" className="text-[#cfc4ef] no-underline hover:text-white hover:underline">Terms of Service</Link>
+        <Link href="/cookie-policy" className="text-[#cfc4ef] no-underline hover:text-white hover:underline">Cookie Policy</Link>
+        <CookieSettingsButton className="text-[#cfc4ef] hover:text-white hover:underline" />
       </div>
       <CookieConsent />
     </footer>

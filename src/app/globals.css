@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
-/* Warm orange world: cream paper, brown ink, one orange family for action and emphasis. */
+/* Violet world: lavender paper, aubergine ink, one violet family (light to deep) for action and emphasis. */
 @theme inline {
-  --color-paper: #fffaf5;
+  --color-paper: #faf7ff;
   --color-surface: #ffffff;
-  --color-ink: #2a1a10;
-  --color-ink-soft: #6b5446;
-  --color-rule: #f0dccb;
-  --color-band: #fff0e3;
-  --color-brand: #ea580c;
-  --color-brand-deep: #c2410c;
-  --color-brand-darker: #9a3412;
-  --color-brand-soft: #ffe2cc;
-  --color-amber: #fbbf24;
+  --color-ink: #1d1433;
+  --color-ink-soft: #5d5378;
+  --color-rule: #e7e0f6;
+  --color-band: #f3eefd;
+  --color-brand: #7c3aed;
+  --color-brand-deep: #6d28d9;
+  --color-brand-darker: #4c1d95;
+  --color-brand-soft: #ede9fe;
+  --color-lilac: #c4b5fd;
+  --color-night: #1a1030;
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --shadow-lift: 0 12px 32px -14px rgb(154 52 18 / 0.28), 0 2px 6px -2px rgb(42 26 16 / 0.08);
-  --shadow-soft: 0 6px 18px -10px rgb(154 52 18 / 0.25);
+  --shadow-lift: 0 14px 34px -14px rgb(76 29 149 / 0.32), 0 2px 6px -2px rgb(29 20 51 / 0.08);
+  --shadow-soft: 0 6px 18px -10px rgb(76 29 149 / 0.28);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -41,13 +42,20 @@ body {
   outline: 2px solid var(--color-brand-deep);
   outline-offset: 2px;
 }
+/* On the dark night surfaces (admin sidebar, footer) the deep violet ring is under 3:1; lilac is not. */
+.bg-night :focus-visible {
+  outline-color: var(--color-lilac);
+}
 
 a {
   text-underline-offset: 0.2em;
   text-decoration-thickness: 1px;
 }
 
+/* position: relative makes the scroller the containing block, so absolutely positioned
+   descendants (e.g. sr-only text in table cells) are clipped instead of widening the page. */
 .scroll-x {
+  position: relative;
   scrollbar-color: var(--color-brand) var(--color-band);
   scrollbar-width: thin;
 }
@@ -90,11 +98,25 @@ a {
   }
 }
 .pop {
-  animation: pop 0.5s var(--ease-out-expo) both;
+  animation: pop 0.5s var(--ease-out-expo) backwards; /* no lingering transform once done */
+}
+
+/* Admin charts: bars grow from the baseline once, left to right. */
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.bar-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow 0.7s var(--ease-out-expo) both;
+  animation-delay: calc(min(var(--i), 40) * 14ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rise > span,
+  .bar-grow,
   .pop {
     animation: none;
   }

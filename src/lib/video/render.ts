@@ -37,7 +37,8 @@ function ffmpegBin() {
 
 function run(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(ffmpegBin(), args, { stdio: ["ignore", "ignore", "pipe"] });
+    // ffmpeg is a system binary (FFMPEG_PATH or PATH), not a project file: keep it out of output tracing.
+    const child = spawn(/*turbopackIgnore: true*/ ffmpegBin(), args, { stdio: ["ignore", "ignore", "pipe"] });
     let err = "";
     child.stderr.on("data", (d) => (err = (err + d).slice(-2000)));
     const timer = setTimeout(() => child.kill("SIGKILL"), 240_000);

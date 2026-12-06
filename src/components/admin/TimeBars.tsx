@@ -108,7 +108,7 @@ export function TimeBars({ title, buckets, series, unit }: { title: string; buck
                   const y0 = y(base + v);
                   const h = Math.max(1, y(base) - y0 - gap);
                   base += v;
-                  return <path key={s.label} d={bar(x, y0, bw, h, si === top)} fill={s.color} />;
+                  return <path key={s.label} d={bar(x, y0, bw, h, si === top)} fill={s.color} className="bar-grow" style={{ "--i": i } as React.CSSProperties} />;
                 })}
                 {i % labelEvery === 0 && (
                   <text x={x + bw / 2} y={H - 8} textAnchor="middle" className="fill-ink-soft text-[11px]">

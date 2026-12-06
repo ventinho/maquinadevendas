@@ -7,6 +7,7 @@ import { isSampleProduct, priceOf, toComparable } from "@/lib/catalog";
 import { Masthead } from "@/components/portal/Masthead";
 import { Footer } from "@/components/portal/Footer";
 import { Disclosure } from "@/components/portal/Disclosure";
+import { PhotoBand } from "@/components/portal/PhotoBand";
 import { Reveal, Spotlight } from "@/components/portal/effects";
 import { ArrowRight, Check } from "@/components/portal/icons";
 import {
@@ -121,6 +122,8 @@ export default function Home() {
           </div>
         </Spotlight>
 
+        <PhotoBand />
+
         <section id="offers" aria-labelledby="offers-title" className="mx-auto max-w-[1320px] scroll-mt-20 px-5 pt-16 sm:px-10 md:pt-24">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="offers-title" className="max-w-[20ch] text-[clamp(1.9rem,3.8vw,2.9rem)] leading-[1.05] font-extrabold tracking-[-0.03em] text-balance">
@@ -163,7 +166,7 @@ export default function Home() {
               ].map(([title, text], i) => (
                 <li key={title}>
                   <Reveal delay={i * 80} className="flex gap-4 py-6">
-                    <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-amber text-ink">
+                    <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-lilac text-brand-darker">
                       <Check width={18} height={18} />
                     </span>
                     <span>

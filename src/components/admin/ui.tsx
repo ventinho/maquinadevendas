@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-// Operate register of the orange world: same tokens as the portal, denser rows, quieter radii.
+// Operate register of the violet world: same tokens as the portal, denser rows, quieter radii.
 export const th = "px-3 py-2 text-left text-[11px] font-bold uppercase tracking-[0.04em] whitespace-nowrap";
 export const thNum = `${th} text-right`;
 export const td = "px-3 py-2 align-top";

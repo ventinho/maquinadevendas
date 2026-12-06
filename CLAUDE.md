@@ -11,7 +11,7 @@ Objetivos centrais:
 - **Dois nichos isolados:**
   - `b2b-saas`: Software B2B, IA, produtividade, alojamento, contabilidade e automação.
   - `womens-wellness`: Skincare por ingredientes, bem-estar feminino, maternidade prática, beleza e organização (nunca alegações médicas ou curativas).
-- **Página inicial de vendas (`/`):** página de vendas profissional em tons de laranja com efeitos em JavaScript (montra por nicho, filtro de ofertas por categoria, contadores, cartões com inclinação, barra de progresso, CTA fixo no telemóvel), produtos com imagem e preço que levam à página de cada produto (`/[niche]/[slug]`). Todos os números vêm da base de dados; nunca inventar avaliações, testemunhos, contagens de utilizadores, descontos ou escassez.
+- **Página inicial de vendas (`/`):** página de vendas profissional em tons de violeta (claros e escuros) com efeitos em JavaScript (montra por nicho, faixa de fotografia do Unsplash em `src/assets/` com paralaxe, filtro de ofertas por categoria, contadores, cartões com inclinação, barra de progresso, CTA fixo no telemóvel), produtos com imagem e preço que levam à página de cada produto (`/[niche]/[slug]`). Todos os números vêm da base de dados; nunca inventar avaliações, testemunhos, contagens de utilizadores, descontos ou escassez.
 - **SEO & legal:** `robots.ts` (bloqueia `/admin` e `/api/`), `sitemap.ts` (pedido a pedido, com produtos e tabs publicados), `metadataBase`/canónicos/Open Graph, JSON-LD `BreadcrumbList` e `ItemList`; `X-Robots-Tag: noindex` no admin e na API (`next.config.ts`). Páginas `/terms` e `/cookie-policy` e aviso de cookies Aceitar/Recusar no rodapé (`cookie_consent`); scripts opcionais só com `readConsent() === "accepted"`.
 - **Portal Público por Tabs (`/[niche]`):** navegação por **Tabs** de categoria (sincronizada com `?tab=slug`), tabelas comparativas, prós/contras, *disclosure* obrigatório de afiliado antes de qualquer oferta e redirecionamento rastreado em `/api/outbound/[id]`.
 - **Área de Administração (`/admin`), toda em português de Portugal:** dashboard privado com estatísticas reais de vendas, cliques outbound, receita, EPC, histórico/custos dos agentes da API da Anthropic, gestão de tabs/produtos, disparo de agentes, geração e publicação de vídeos e gestão da conta.
@@ -67,9 +67,9 @@ Seguir sempre as normas em vigor (OWASP ASVS nível 2, OWASP Cheat Sheets, NIST 
 
 ## 5. Design & Experiência — Claude Design + Skill `impeccable`
 
-Aplicar obrigatoriamente a skill `impeccable` em todas as interfaces (o sistema visual atual está em `DESIGN.md`: paleta laranja `brand #ea580c`, `brand-deep`, `brand-darker`, `brand-soft`, `amber`):
+Aplicar obrigatoriamente a skill `impeccable` em todas as interfaces (o sistema visual atual está em `DESIGN.md`: paleta violeta `brand #7c3aed`, `brand-deep`, `brand-darker`, `brand-soft`, `lilac`, `night`; imagens descarregadas para `src/assets/` com créditos em `CREDITS.md`):
 
-- **Anti-Genérico:** proibido usar gradientes roxos/néon genéricos, sombras pesadas artificiais, *emojis* excessivos ou cartões repetitivos sem hierarquia.
+- **Anti-Genérico:** proibido usar gradientes néon/arco-íris genéricos (o violeta é a família da marca, em tons sólidos), sombras pesadas artificiais, *emojis* excessivos ou cartões repetitivos sem hierarquia.
 - **Números Tabulares:** usar `tabular-nums` em preços, comissões, taxas de conversão, EPC, cliques, tokens, custos em USD e durações.
 - **Interatividade com responsabilidade:** efeitos em JavaScript respeitam `prefers-reduced-motion` e funcionam com teclado.
 - **Responsividade:** página pública e admin verificadas a 390 px (telemóvel), 768 px e 1440 px; tabelas largas com *scroll* horizontal.
@@ -152,7 +152,7 @@ Sempre que executares tarefas complexas ou modulares, orquestra os subagentes es
 │   │       ├── videos/[id]/         # MP4 dos vídeos
 │   │       └── admin/               # Endpoints protegidos
 │   ├── components/
-│   │   ├── portal/            # Masthead, Disclosure, ProductCard, ComparisonTable, TabsNav, HomeInteractive, effects
+│   │   ├── portal/            # Masthead, Disclosure, PhotoBand, ComparisonTable, TabsNav, HomeInteractive, effects
 │   │   └── admin/             # ui, AdminNav, AgentTrigger, ProductForm, TabEditor, vídeos
 │   ├── lib/
 │   │   ├── prisma.ts          # Singleton PrismaClient
