@@ -25,7 +25,3 @@ plainspect.duckdns.org {
 	reverse_proxy web:3000
 }
 
-# Domínio antigo: redireciona para o novo.
-maquinadevendas.duckdns.org {
-	redir https://plainspect.duckdns.org{uri} permanent
-}
