@@ -1,0 +1,25 @@
+# VPS Contabo: docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build
+# O web deixa de publicar portas; só o Caddy (rede edge-router) chega até ele.
+services:
+  web:
+    ports: !reset []
+    networks: [internal]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal, edge-router]
+
+networks:
+  internal: {}
+  edge-router:
+    external: true
+    name: edge-router
+
+volumes:
+  caddy_data:
+  caddy_config:

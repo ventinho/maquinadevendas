@@ -1,0 +1,26 @@
+# Caddy do maquinadevendas, atrás do porteiro da VPS (HAProxy, ~/edge-router).
+# 443: HAProxy passa a ligação TLS sem a abrir, com o IP real do cliente (PROXY protocol v2).
+# 80: HAProxy encaminha por Host (validação Let's Encrypt e redirecionamento para https).
+{
+	servers :443 {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 5s
+				allow 172.30.250.0/24
+			}
+			tls
+		}
+	}
+}
+
+maquinadevendas.duckdns.org {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	reverse_proxy web:3000
+}
