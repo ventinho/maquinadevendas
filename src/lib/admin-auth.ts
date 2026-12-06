@@ -115,15 +115,17 @@ export async function attemptLogin(input: { username: string; password: string; 
   };
   if (!(await verifyPassword(input.password, user.passwordHash))) return fail("password");
   if (factor.until > Date.now()) return fail("second-factor-locked");
-  if (!(await consumeSecondFactor(user, input.code, true, stepRow))) {
-    const n = factor.n + 1;
-    const value = JSON.stringify({ n, until: Date.now() + lockMs(n) });
-    void prisma.appState
-      .upsert({ where: { key: FACTOR_LOCK_KEY }, create: { key: FACTOR_LOCK_KEY, value }, update: { value } })
-      .catch((e) => console.error("[auth] factor lock", e));
-    return fail("second-factor");
-  }
-  if (factorRow) await prisma.appState.delete({ where: { key: FACTOR_LOCK_KEY } }).catch(() => {});
+  // Reserve the attempt before checking the code (compare-and-swap on the row read above): parallel guesses
+  // made from the same stale read lose the swap, so each code tried costs one counted attempt.
+  const n = factor.n + 1;
+  const reserved = JSON.stringify({ n, until: Date.now() + lockMs(n) });
+  const won = factorRow
+    ? (await prisma.appState.updateMany({ where: { key: FACTOR_LOCK_KEY, value: factorRow.value }, data: { value: reserved } })).count === 1
+    : await prisma.appState.create({ data: { key: FACTOR_LOCK_KEY, value: reserved } }).then(() => true, () => false);
+  if (!won) return fail("second-factor-race");
+  if (!(await consumeSecondFactor(user, input.code, true, stepRow))) return fail("second-factor");
+  // Compare-and-delete: only clears the reservation this request made.
+  await prisma.appState.deleteMany({ where: { key: FACTOR_LOCK_KEY, value: reserved } });
   await prisma.adminUser.update({
     where: { id: user.id },
     data: {
