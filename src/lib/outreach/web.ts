@@ -1,10 +1,30 @@
+import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import http from "node:http";
+import https from "node:https";
+import { isIP, type LookupFunction } from "node:net";
 import { isBlockedIp } from "@/lib/video/safe-fetch";
 
 // Server-side fetch of third-party pages: http(s) on default ports only, every hop re-checked to resolve to public
-// addresses (no SSRF into the VPS network), bounded time and size.
-// shortcut: DNS rebinding between lookup() and connect is not prevented; acceptable for read-only GETs of public sites.
+// addresses (no SSRF into the VPS network), bounded time and size. The address is checked again inside the socket's
+// own DNS lookup, so a rebinding domain cannot swap in a private IP between the check and the connection.
+
+const safeLookup = ((host: string, opts: { all?: boolean }, cb: (err: Error | null, a: string | LookupAddress[], f?: number) => void) =>
+  dnsLookup(host, { ...opts, all: true }, (err, list) => {
+    if (err) return cb(err, "", 4);
+    if (!list.length || list.some((a) => isBlockedIp(a.address))) return cb(new Error("blocked address"), "", 4);
+    return opts.all ? cb(null, list) : cb(null, list[0].address, list[0].family);
+  })) as unknown as LookupFunction;
+
+const HEADERS = { "user-agent": "Mozilla/5.0 (compatible; PlainspecBot/1.0; +comparison site)", accept: "text/html,application/xhtml+xml,*/*;q=0.8" };
+
+function get(u: URL, signal: AbortSignal): Promise<http.IncomingMessage> {
+  return new Promise((resolve, reject) => {
+    const req = (u.protocol === "https:" ? https : http).request(u, { method: "GET", signal, lookup: safeLookup, headers: HEADERS }, resolve);
+    req.on("error", reject);
+    req.end();
+  });
+}
 
 export type Fetched = { status: number; finalUrl: string; contentType: string; body: string };
 
@@ -27,30 +47,28 @@ export async function publicFetch(url: string, opts: { maxBytes?: number; timeou
     let u = new URL(url);
     for (let hop = 0; hop <= maxHops; hop++) {
       if (!(await isPublicUrl(u))) return null;
-      const res = await fetch(u, {
-        redirect: "manual",
-        signal,
-        headers: { "user-agent": "Mozilla/5.0 (compatible; PlainspecBot/1.0; +comparison site)", accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
-      });
-      const loc = res.headers.get("location");
-      if (res.status >= 300 && res.status < 400 && loc) {
-        await res.body?.cancel();
+      const res = await get(u, signal);
+      const status = res.statusCode ?? 0;
+      const loc = res.headers.location;
+      if (status >= 300 && status < 400 && loc) {
+        res.destroy();
         u = new URL(loc, u);
         continue;
       }
-      const contentType = res.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+      const contentType = res.headers["content-type"]?.split(";")[0].trim().toLowerCase() ?? "";
       let body = "";
-      if (maxBytes > 0 && res.body) {
-        const chunks: Uint8Array[] = [];
+      if (maxBytes > 0) {
+        const chunks: Buffer[] = [];
         let total = 0;
-        for await (const c of res.body as unknown as AsyncIterable<Uint8Array>) {
+        for await (const c of res as AsyncIterable<Buffer>) {
           total += c.length;
           chunks.push(c);
           if (total >= maxBytes) break;
         }
         body = Buffer.concat(chunks).subarray(0, maxBytes).toString("utf8");
-      } else await res.body?.cancel();
-      return { status: res.status, finalUrl: u.toString(), contentType, body };
+      }
+      res.destroy();
+      return { status, finalUrl: u.toString(), contentType, body };
     }
   } catch {
     // network error, timeout, bad URL
