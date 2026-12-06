@@ -13,7 +13,7 @@
 	}
 }
 
-maquinadevendas.duckdns.org {
+plainspect.duckdns.org {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"
@@ -23,4 +23,9 @@ maquinadevendas.duckdns.org {
 		-Server
 	}
 	reverse_proxy web:3000
+}
+
+# Domínio antigo: redireciona para o novo.
+maquinadevendas.duckdns.org {
+	redir https://plainspect.duckdns.org{uri} permanent
 }
