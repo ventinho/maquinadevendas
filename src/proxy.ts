@@ -7,6 +7,8 @@ import { NICHES, isNicheSlug } from "@/lib/site";
 
 // Any path that matches no route: Next renders app/not-found with a real 404 status.
 const NOT_FOUND = "/_404/not/found";
+// Single-segment routes that are not niches; anything else at /<x> is an unknown niche.
+const TOP_LEVEL = new Set(["terms", "cookie-policy"]);
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -14,6 +16,10 @@ export async function proxy(request: NextRequest) {
 
   // /[niche]/[slug]: the page streams notFound() inside Suspense (HTTP 200), so the status is decided here.
   const [, niche, slug] = pathname.split("/");
+  // /[niche]: an unknown niche would also stream a 200 on its first (uncached) render.
+  if (slug === undefined) {
+    return isNicheSlug(niche) || TOP_LEVEL.has(niche) ? NextResponse.next() : NextResponse.rewrite(new URL(NOT_FOUND, request.url));
+  }
   // Slugs are ASCII [a-z0-9-]; anything else (incl. malformed %-escapes) can never match.
   const found =
     isNicheSlug(niche) &&
@@ -64,5 +70,7 @@ export const config = {
     "/api/admin/:path*",
     // Exactly two segments, first not a reserved prefix: product pages and any /<unknown>/<x>.
     "/((?!admin/|api/|_next/|_404/)[^/]+)/([^/]+)",
+    // Exactly one segment without a dot (files such as robots.txt or favicon.ico never match).
+    "/([^/.]+)",
   ],
 };
