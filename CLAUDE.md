@@ -63,6 +63,7 @@ Seguir sempre as normas em vigor (OWASP ASVS nível 2, OWASP Cheat Sheets, NIST 
 - **Sessões no servidor (`AdminSession`):** token aleatório de 32 bytes no cookie `__Host-admin_session` (Secure, HttpOnly, SameSite=Strict), só o SHA-256 é guardado; expira após 30 min sem uso e 12 h no máximo; novo ID a cada login; sair apaga a sessão; mudar a palavra-passe termina todas as sessões. A página `/admin/conta` gere palavra-passe, códigos de recuperação e sessões.
 - **Defesa em profundidade:** `src/proxy.ts` protege `/admin/**` e `/api/admin/**`, e `requireAdmin()` volta a validar em cada página e *server action*.
 - **Cabeçalhos:** CSP, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` em `next.config.ts` (HSTS no Caddy).
+- **TLS:** o Caddy aceita só TLS 1.3 (`protocols tls1.3`), com troca de chaves híbrida pós-quântica X25519MLKEM768 por omissão; o certificado da Let's Encrypt é ECDSA P-256 (Ed25519/ML-DSA ainda não são aceites pelos browsers nem emitidos por CAs públicas).
 - **Segredos:** a app recusa valores de exemplo (`change_me…`) e segredos curtos; nada de segredos com prefixo `NEXT_PUBLIC_`; nunca registar tokens nem palavras-passe em logs.
 
 ---
