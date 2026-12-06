@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { clientIp } from "./rate-limit.ts";
 
 type UtmFields = { affiliateUrl: string; utmSource: string; utmMedium: string; utmCampaign: string };
 
@@ -20,7 +21,7 @@ export function buildAffiliateUrl(p: UtmFields): URL | null {
 /** IP do visitante (atrás do Caddy/Nginx) como HMAC: nunca guardamos o IP em claro. Sem IP_HASH_SALT não guarda nada. */
 export function hashIp(headers: Headers): string | null {
   const salt = process.env.IP_HASH_SALT;
-  const ip = headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip");
+  const ip = clientIp(headers);
   if (!salt || !ip) return null;
   return createHmac("sha256", salt).update(ip).digest("hex");
 }
