@@ -1,0 +1,81 @@
+import { z } from "zod";
+import type { SpecValue } from "./catalog.ts";
+
+export const NETWORKS = ["Impact", "PartnerStack", "ClickBank", "Digistore24", "Rakuten", "CJ", "Awin", "Direct", "Other"] as const;
+
+const lines = (s: string) =>
+  s
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+/** "Free plan: yes" lines → list-form specs; yes/no become booleans, plain numbers become numbers. */
+export function parseSpecs(text: string): { label: string; value: SpecValue }[] | string {
+  const out: { label: string; value: SpecValue }[] = [];
+  for (const line of lines(text)) {
+    const i = line.indexOf(":");
+    if (i < 1) return `Spec line "${line}" needs the form "Label: value".`;
+    const label = line.slice(0, i).trim();
+    const raw = line.slice(i + 1).trim();
+    if (!raw) return `Spec "${label}" has no value.`;
+    const lower = raw.toLowerCase();
+    const value: SpecValue = lower === "yes" ? true : lower === "no" ? false : /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw;
+    out.push({ label, value });
+  }
+  return out;
+}
+
+export function specsToText(specs: { label: string; value: SpecValue }[]): string {
+  return specs.map((s) => `${s.label}: ${s.value === true ? "yes" : s.value === false ? "no" : s.value}`).join("\n");
+}
+
+const text = (max: number) => z.string().trim().min(1, "Required.").max(max, `At most ${max} characters.`);
+const utm = z
+  .string()
+  .trim()
+  .min(1, "Required.")
+  .max(80)
+  .regex(/^[a-z0-9_-]+$/i, "Letters, digits, - and _ only.");
+
+export const ProductInput = z.object({
+  niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS"]),
+  tabId: z.string().min(1, "Pick a tab."),
+  slug: z
+    .string()
+    .trim()
+    .max(80)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Lower-case words joined by hyphens."),
+  title: text(120),
+  summary: text(400),
+  bestFor: text(160),
+  specs: z.string().max(4000),
+  pros: z.string().max(2000),
+  cons: z.string().max(2000),
+  affiliateUrl: z
+    .string()
+    .trim()
+    .url("Must be a full URL.")
+    .refine((u) => /^https?:\/\//i.test(u), "Must start with http:// or https://."),
+  network: z.enum(NETWORKS),
+  payoutMethod: z.enum(["PAYPAL", "BANK_TRANSFER", "OTHER"]),
+  utmSource: utm,
+  utmMedium: utm,
+  utmCampaign: utm,
+  commissionRate: z.coerce.number().min(0, "0–100.").max(100, "0–100."),
+  status: z.enum(["DRAFT", "PUBLISHED", "PAUSED"]),
+});
+
+export type ProductFormState = { errors?: Record<string, string>; message?: string; values?: Record<string, string> };
+
+/** Validates raw form data into Prisma-ready fields, or field errors keyed by input name. */
+export function parseProductForm(form: FormData) {
+  const values = Object.fromEntries([...form.entries()].map(([k, v]) => [k, typeof v === "string" ? v : ""]));
+  const parsed = ProductInput.safeParse(values);
+  const errors: Record<string, string> = {};
+  if (!parsed.success) for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
+  const specs = parseSpecs(values.specs ?? "");
+  if (typeof specs === "string") errors.specs = specs;
+  if (!parsed.success || typeof specs === "string") return { ok: false as const, errors, values };
+  const { specs: _s, pros, cons, ...rest } = parsed.data;
+  return { ok: true as const, data: { ...rest, specsJson: specs, prosJson: lines(pros), consJson: lines(cons) }, values };
+}

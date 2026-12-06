@@ -1,0 +1,40 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseProductForm, parseSpecs, specsToText } from "./product-input.ts";
+
+test("specs parse to typed list form and round-trip", () => {
+  const specs = parseSpecs("Free plan: yes\nSeats: 10\nSSO: no\nPrice: from $8/mo");
+  assert.deepEqual(specs, [
+    { label: "Free plan", value: true },
+    { label: "Seats", value: 10 },
+    { label: "SSO", value: false },
+    { label: "Price", value: "from $8/mo" },
+  ]);
+  assert.equal(specsToText(specs as never), "Free plan: yes\nSeats: 10\nSSO: no\nPrice: from $8/mo");
+  assert.match(parseSpecs("no colon here") as string, /Label: value/);
+});
+
+const valid = {
+  niche: "B2B_SAAS", tabId: "t1", slug: "acme-crm", title: "Acme CRM", summary: "A CRM.", bestFor: "Small teams",
+  specs: "Free plan: yes", pros: "Fast\n\n Cheap ", cons: "No API", affiliateUrl: "https://acme.example/r?x=1",
+  network: "PartnerStack", payoutMethod: "PAYPAL", utmSource: "plainspec", utmMedium: "tab_comparison",
+  utmCampaign: "crm", commissionRate: "20", status: "DRAFT",
+};
+const form = (o: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(o)) f.set(k, v);
+  return f;
+};
+
+test("valid form becomes Prisma fields", () => {
+  const r = parseProductForm(form(valid));
+  assert.ok(r.ok);
+  assert.deepEqual(r.data.prosJson, ["Fast", "Cheap"]);
+  assert.equal(r.data.commissionRate, 20);
+});
+
+test("rejects javascript: URLs, bad slugs and bad UTMs", () => {
+  const r = parseProductForm(form({ ...valid, affiliateUrl: "javascript:alert(1)", slug: "Acme CRM", utmSource: "a b" }));
+  assert.ok(!r.ok);
+  assert.ok(r.errors.affiliateUrl && r.errors.slug && r.errors.utmSource);
+});

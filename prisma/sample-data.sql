@@ -1,8 +1,11 @@
 -- SAMPLE DATA FOR LOCAL PREVIEW ONLY. Fictional products, example.com links. Never load in production.
 -- Load:   docker compose -f docker-compose.yml -f docker-compose.local.yml exec -T db psql -U affiliate_admin -d affiliate_engine < prisma/sample-data.sql
--- Remove: DELETE FROM "Product" WHERE id LIKE 'sample_%'; DELETE FROM "CategoryTab" WHERE id LIKE 'sample_%';
+-- Remove: DELETE FROM "AgentRun" WHERE id LIKE 'sample_%'; DELETE FROM "ConversionWebhook" WHERE "externalOrderId" LIKE 'sample_%';
+--         DELETE FROM "Product" WHERE id LIKE 'sample_%'; DELETE FROM "CategoryTab" WHERE id LIKE 'sample_%';
 
 BEGIN;
+DELETE FROM "AgentRun" WHERE id LIKE 'sample_%';
+DELETE FROM "ConversionWebhook" WHERE "externalOrderId" LIKE 'sample_%';
 DELETE FROM "Product" WHERE id LIKE 'sample_%';
 DELETE FROM "CategoryTab" WHERE id LIKE 'sample_%';
 
@@ -76,4 +79,38 @@ INSERT INTO "Product" (id, niche, "tabId", slug, title, summary, "bestFor", "spe
 ('sample_p18','WOMENS_WELLNESS','sample_t_carry','airloop-mesh','Airloop Mesh','A lightweight mesh carrier designed for warm climates.','Parents in hot climates or summer use',
  '[{"label": "Weight range", "value": "3.2–15 kg"}, {"label": "Carry positions", "value": "3"}, {"label": "Newborn insert needed", "value": true}, {"label": "Machine washable", "value": true}]',
  '["Breathable mesh panels","Folds small"]','["Separate insert needed for newborns","Lower weight limit"]','https://example.com/airloop','CJ','plainspec','carriers','PUBLISHED',now(),now());
+-- Fictional activity over the last 120 days so the /admin dashboard has figures to show.
+INSERT INTO "ClickEvent" (id, "productId", niche, "tabSlug", "createdAt")
+SELECT 'sample_c' || p.id || '_' || g, p.id, p.niche, t.slug, now() - (random() * interval '120 days')
+FROM "Product" p JOIN "CategoryTab" t ON t.id = p."tabId", generate_series(1, 40 + (abs(hashtext(p.id)) % 160)) g
+WHERE p.id LIKE 'sample_%';
+
+INSERT INTO "ConversionWebhook" (id, "productId", network, "externalOrderId", "rawPayload", "commissionUsd", status, "createdAt")
+SELECT 'sample_w' || c.id, c."productId", p.network, 'sample_' || c.id, '{"sample": true}', round((8 + random() * 60)::numeric, 2),
+       CASE WHEN c."createdAt" > now() - interval '14 days' THEN 'pending' ELSE 'confirmed' END, c."createdAt" + interval '2 hours'
+FROM "ClickEvent" c JOIN "Product" p ON p.id = c."productId"
+WHERE c.id LIKE 'sample_c%' AND random() < 0.035;
+
+UPDATE "Product" p SET
+  "clicksCount" = (SELECT count(*) FROM "ClickEvent" c WHERE c."productId" = p.id),
+  "conversionsCount" = (SELECT count(*) FROM "ConversionWebhook" w WHERE w."productId" = p.id),
+  "revenueUsd" = coalesce((SELECT sum("commissionUsd") FROM "ConversionWebhook" w WHERE w."productId" = p.id), 0)
+WHERE p.id LIKE 'sample_%';
+
+INSERT INTO "AgentRun" (id, "agentName", niche, "actionType", "productId", "modelUsed", "inputTokens", "outputTokens", "estimatedCostUsd", "durationMs", status, "logSummary", "errorMessage", "createdAt")
+SELECT 'sample_r' || g,
+       (ARRAY['catalog-enricher','tab-classifier','comparison-writer'])[1 + g % 3],
+       (ARRAY['B2B_SAAS','WOMENS_WELLNESS'])[1 + g % 2]::"Niche",
+       (ARRAY['enrich_product','assign_tab','write_comparison'])[1 + g % 3],
+       'sample_p' || (1 + g % 18),
+       CASE WHEN g % 3 = 2 THEN 'claude-sonnet-4-6' ELSE 'claude-haiku-4-5' END,
+       900 + (g * 137) % 4000, 200 + (g * 89) % 1800,
+       CASE WHEN g % 3 = 2 THEN round(((900 + (g * 137) % 4000) * 3 + (200 + (g * 89) % 1800) * 15) / 1e6, 6)
+            ELSE round(((900 + (g * 137) % 4000) * 1 + (200 + (g * 89) % 1800) * 5) / 1e6, 6) END,
+       800 + (g * 211) % 9000,
+       CASE WHEN g % 17 = 0 THEN 'FAILED' ELSE 'SUCCESS' END::"RunStatus",
+       'Sample run: structured fields for sample product ' || (1 + g % 18),
+       CASE WHEN g % 17 = 0 THEN 'Output failed zod validation: specs[2].value missing' END,
+       now() - (g * interval '19 hours')
+FROM generate_series(1, 140) g;
 COMMIT;

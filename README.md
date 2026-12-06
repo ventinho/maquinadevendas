@@ -13,6 +13,16 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml exec -T db psql
 
 Abrir http://127.0.0.1:3000/b2b-saas e http://127.0.0.1:3000/admin.
 
+> Passwords com caracteres especiais (`"`, `<`, `@`, `#`…) partem o `.env` e o URL: dentro de `DATABASE_URL`/`DIRECT_URL` codificar em percentagem (`"` → `%22`, `<` → `%3C`, `@` → `%40`) ou usar uma password só com letras e números.
+
+## Área /admin
+
+- **Overview** (`/admin?days=7|30|90|all`): cliques outbound, conversões, receita confirmada/pendente, EPC, custo IA, rácio custo IA/receita e líquido, comparados com o período anterior e o total; produtos por receita; custo e execuções dos agentes (`AgentRun`).
+- **Products**: filtros por secção/estado, publicar/pausar/rascunho numa linha, criar e editar (URL de afiliado, rede, PayPal, comissão, UTMs, specs `Rótulo: valor`).
+- **Tabs**: criar, renomear, ordenar e apagar tabs vazias.
+
+Todas as ações de servidor voltam a validar a sessão (`requireAdmin`) além do `src/proxy.ts`.
+
 ## Produção (Contabo + Supabase)
 
 1. No `.env` da VPS, colar em `DATABASE_URL` e `DIRECT_URL` a ligação **Session pooler** do botão *Connect* do Supabase (com a password da base de dados).
