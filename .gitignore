@@ -47,3 +47,4 @@ next-env.d.ts
 # impeccable runtime cache
 .impeccable/hook.cache.json
 screenshots/
+.playwright-mcp/

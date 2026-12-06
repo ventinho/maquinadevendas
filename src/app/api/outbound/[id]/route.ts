@@ -22,8 +22,12 @@ export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id
   const target = buildAffiliateUrl(product);
   if (!target) return NextResponse.json({ error: "invalid_affiliate_url" }, { status: 500 });
 
+  // Bots e pré-visualizações de links seguem o redirect mas não contam como clique (estragariam o EPC).
+  const userAgent = request.headers.get("user-agent") ?? "";
+  const isBot = !userAgent || /bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|headless/i.test(userAgent);
+
   // Falha no registo não pode custar a venda: regista o erro e redireciona na mesma.
-  try {
+  if (!isBot) try {
     await prisma.$transaction([
       prisma.clickEvent.create({
         data: {
@@ -31,7 +35,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id
           niche: product.niche,
           tabSlug: product.tab.slug,
           referrer: request.headers.get("referer")?.slice(0, 500),
-          userAgent: request.headers.get("user-agent")?.slice(0, 500),
+          userAgent: userAgent.slice(0, 500),
           ipHash: hashIp(request.headers),
         },
       }),
@@ -41,7 +45,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id
     console.error("outbound: falha ao registar clique", product.id, err);
   }
 
-  // shortcut: bots/crawlers também contam como clique; filtrar por user-agent quando o EPC começar a importar.
   const res = NextResponse.redirect(target, 302);
   res.headers.set("Cache-Control", "no-store");
   res.headers.set("X-Robots-Tag", "noindex, nofollow");

@@ -6,7 +6,8 @@ import { LOGIN_LIMITS, clearFailures, clientIp, isLimited, recordFailure } from 
 const seeOther = (path: string) => new NextResponse(null, { status: 303, headers: { Location: path } });
 
 export async function POST(request: Request) {
-  const form = await request.formData();
+  const form = await request.formData().catch(() => null);
+  if (!form) return seeOther("/admin/login?error=1");
   const password = form.get("password");
   // Sem limite global de propósito (permitiria bloquear o admin). O IP por chave é de confiança porque o `web`
   // só escuta em 127.0.0.1 e o Caddy/Nginx acrescenta o IP real; nunca expor a porta 3000 diretamente.

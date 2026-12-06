@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type Anthropic from "@anthropic-ai/sdk";
+import type { ZodType } from "zod";
 import type { Niche, PayoutMethod } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AgentError, MODELS, anthropic, recordRun } from "@/lib/anthropic";
@@ -12,12 +13,75 @@ const STYLE = `House style for every text field:
 - Use only facts stated in the material provided. If something is not stated, leave it out; never guess prices, numbers or features.
 - Strengths and trade-offs are short phrases (max ~8 words each), concrete and checkable.`;
 
-/** Parse a structured response and fail loudly (with usage) on refusal, truncation or invalid output. */
-function parsedOrThrow<T>(res: { stop_reason: string | null; parsed_output: T | null; usage: Anthropic.Usage }): T {
-  if (res.stop_reason === "refusal") throw new AgentError("O modelo recusou este pedido.", res.usage);
-  if (res.stop_reason === "max_tokens") throw new AgentError("A resposta foi cortada (max_tokens).", res.usage);
-  if (!res.parsed_output) throw new AgentError("A resposta não tem o formato esperado.", res.usage);
-  return res.parsed_output;
+/**
+ * One structured call. The SDK's parse() throws its own error (losing usage) on refusal, truncation or bad JSON,
+ * so the response is checked here and every failure becomes an AgentError that still carries the tokens spent.
+ */
+async function callStructured<T>(
+  schema: ZodType<T>,
+  params: Omit<Anthropic.MessageCreateParamsNonStreaming, "output_config"> & {
+    output_config?: { effort?: "low" | "medium" | "high" };
+  },
+): Promise<{ out: T; usage: Anthropic.Usage }> {
+  const res = await anthropic().messages.create({
+    ...params,
+    output_config: { ...params.output_config, format: zodOutputFormat(schema) },
+  } as Anthropic.MessageCreateParamsNonStreaming);
+  if (res.stop_reason === "refusal")
+    throw new AgentError("O modelo recusou este pedido.", res.usage);
+  if (res.stop_reason === "max_tokens")
+    throw new AgentError(
+      "A resposta foi cortada por ser demasiado longa. Tente com menos texto.",
+      res.usage,
+    );
+  const text = res.content
+    .flatMap((b) => (b.type === "text" ? [b.text] : []))
+    .join("");
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new AgentError(
+      "A resposta do modelo não veio no formato esperado.",
+      res.usage,
+    );
+  }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success)
+    throw new AgentError(
+      "A resposta do modelo não veio no formato esperado.",
+      res.usage,
+    );
+  return { out: parsed.data, usage: res.usage };
+}
+
+/** Anything that fails after the API call (DB, validation) is still logged with the tokens already paid for. */
+async function afterCall<T>(
+  usage: Anthropic.Usage,
+  step: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await step();
+  } catch (e) {
+    if (e instanceof AgentError) throw e;
+    console.error("agent: falha depois da chamada à API", e);
+    throw new AgentError(
+      "A resposta chegou mas não foi possível gravá-la. Tente outra vez.",
+      usage,
+    );
+  }
+}
+
+/** Any text -> a valid slug (lower-case words joined by hyphens), leaving room for a -N suffix. */
+function toSlug(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 70)
+    .replace(/-+$/, "");
 }
 
 // ---------- catalog-structurer: raw source notes -> new DRAFT product ----------
@@ -37,25 +101,40 @@ const Structured = z.object({
 
 export const StructureInput = z.object({
   niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS"]),
-  sourceText: z.string().trim().min(80, "Cole pelo menos um parágrafo de material de origem.").max(20_000),
+  sourceText: z
+    .string()
+    .trim()
+    .min(80, "Cole pelo menos um parágrafo de material de origem.")
+    .max(20_000),
   affiliateUrl: ProductInput.shape.affiliateUrl,
   network: ProductInput.shape.network,
   payoutMethod: ProductInput.shape.payoutMethod,
   commissionRate: ProductInput.shape.commissionRate,
-  imageUrl: ProductInput.shape.imageUrl.default(""),
+  imageUrl: ProductInput.shape.imageUrl.optional(),
   publish: z.preprocess((v) => v === "on" || v === true, z.boolean()),
 });
 
 export async function structureProduct(input: z.infer<typeof StructureInput>) {
-  const tabs = await prisma.categoryTab.findMany({ where: { niche: input.niche }, select: { id: true, slug: true, name: true } });
-  if (tabs.length === 0) throw new Error("Crie primeiro pelo menos uma tab nesta secção.");
+  const tabs = await prisma.categoryTab.findMany({
+    where: { niche: input.niche },
+    select: { id: true, slug: true, name: true },
+  });
+  if (tabs.length === 0)
+    throw new Error("Crie primeiro pelo menos uma tab nesta secção.");
   const model = MODELS.fast;
 
-  return recordRun({ agentName: "catalog-structurer", actionType: "structure_product", niche: input.niche, model }, async () => {
-    const res = await anthropic().messages.parse({
+  return recordRun(
+    {
+      agentName: "catalog-structurer",
+      actionType: "structure_product",
+      niche: input.niche,
       model,
-      max_tokens: 4000,
-      system: `You turn raw product material (vendor pages, spec sheets, notes) into one comparison-table entry for an anonymous comparison site.
+    },
+    async () => {
+      const { out, usage } = await callStructured(Structured, {
+        model,
+        max_tokens: 4000,
+        system: `You turn raw product material (vendor pages, spec sheets, notes) into one comparison-table entry for an anonymous comparison site.
 ${STYLE}
 Fields:
 - title: the product's name as the vendor writes it.
@@ -67,67 +146,95 @@ Fields:
 - tabSlug: exactly one of the allowed tab slugs.
 - specs: 3 to 8 comparable facts as label/value. Use "yes" or "no" for features that are or are not included. Short labels in sentence case.
 - pros, cons: 2 to 4 each.`,
-      messages: [
-        {
-          role: "user",
-          content: `Allowed tabs (slug: name):\n${tabs.map((t) => `${t.slug}: ${t.name}`).join("\n")}\n\n<source>\n${input.sourceText}\n</source>`,
-        },
-      ],
-      output_config: { format: zodOutputFormat(Structured) },
-    });
-    const out = parsedOrThrow(res);
+        messages: [
+          {
+            role: "user",
+            content: `Allowed tabs (slug: name):\n${tabs.map((t) => `${t.slug}: ${t.name}`).join("\n")}\n\n<source>\n${input.sourceText}\n</source>`,
+          },
+        ],
+      });
 
-    const tab = tabs.find((t) => t.slug === out.tabSlug);
-    if (!tab) throw new AgentError(`O modelo escolheu uma tab desconhecida: "${out.tabSlug}".`, res.usage);
-    const specs = parseSpecs(out.specs.map((s) => `${s.label.replace(/:/g, " ")}: ${s.value}`).join("\n"));
-    if (typeof specs === "string") throw new AgentError(specs, res.usage);
-    const slug = ProductInput.shape.slug.safeParse(out.slug);
-    if (!slug.success) throw new AgentError(`Slug inválido: "${out.slug}".`, res.usage);
+      return afterCall(usage, async () => {
+        const tab = tabs.find((t) => t.slug === out.tabSlug);
+        if (!tab)
+          throw new AgentError(
+            `O modelo escolheu uma tab desconhecida: "${out.tabSlug}".`,
+            usage,
+          );
+        const clean = (v: string) => v.replace(/[\r\n]+/g, " ").trim();
+        const specs = parseSpecs(
+          out.specs
+            .filter((s) => clean(s.label) && clean(s.value))
+            .map(
+              (s) => `${clean(s.label).replace(/:/g, " ")}: ${clean(s.value)}`,
+            )
+            .join("\n"),
+        );
+        if (typeof specs === "string") throw new AgentError(specs, usage);
+        const slug = toSlug(out.slug) || toSlug(out.title);
+        if (!slug)
+          throw new AgentError(
+            `Não foi possível criar um slug a partir de "${out.title}".`,
+            usage,
+          );
 
-    // A pasted image URL wins; the model may only copy one that appears in the source text.
-    const found = out.imageUrl.trim();
-    const imageUrl = input.imageUrl ?? (/^https:\/\/\S+$/i.test(found) && input.sourceText.includes(found) ? found : null);
-    const status = input.publish ? "PUBLISHED" : "DRAFT";
+        // A pasted image URL wins; the model may only copy one that appears in the source text.
+        const found = out.imageUrl.trim();
+        const imageUrl =
+          input.imageUrl ||
+          (/^https:\/\/\S+$/i.test(found) && input.sourceText.includes(found)
+            ? found
+            : null);
+        const status = input.publish ? "PUBLISHED" : "DRAFT";
 
-    const product = await prisma.product.create({
-      data: {
-        niche: input.niche as Niche,
-        tabId: tab.id,
-        slug: await freeSlug(input.niche, slug.data),
-        title: out.title.slice(0, 120),
-        summary: out.summary.slice(0, 400),
-        bestFor: out.bestFor.slice(0, 160),
-        priceLabel: out.priceLabel.trim().slice(0, 60) || null,
-        imageUrl,
-        specsJson: specs,
-        prosJson: out.pros,
-        consJson: out.cons,
-        affiliateUrl: input.affiliateUrl,
-        network: input.network,
-        payoutMethod: input.payoutMethod as PayoutMethod,
-        commissionRate: input.commissionRate,
-        utmSource: "plainspec",
-        utmCampaign: tab.slug,
-        status,
-        publishedAt: input.publish ? new Date() : null,
-      },
-      select: { id: true, title: true },
-    });
-    return {
-      usage: res.usage,
-      productId: product.id,
-      summary: `Created ${status === "PUBLISHED" ? "and published" : "draft"} "${product.title}" in ${tab.name} with ${specs.length} specs.`,
-      result: product,
-    };
-  });
+        const product = await prisma.product.create({
+          data: {
+            niche: input.niche as Niche,
+            tabId: tab.id,
+            slug: await freeSlug(input.niche, slug),
+            title: out.title.slice(0, 120),
+            summary: out.summary.slice(0, 400),
+            bestFor: out.bestFor.slice(0, 160),
+            priceLabel: out.priceLabel.trim().slice(0, 60) || null,
+            imageUrl,
+            specsJson: specs,
+            prosJson: out.pros,
+            consJson: out.cons,
+            affiliateUrl: input.affiliateUrl,
+            network: input.network,
+            payoutMethod: input.payoutMethod as PayoutMethod,
+            commissionRate: input.commissionRate,
+            utmSource: "plainspec",
+            utmCampaign: tab.slug,
+            status,
+            publishedAt: input.publish ? new Date() : null,
+          },
+          select: { id: true, title: true },
+        });
+        return {
+          usage,
+          productId: product.id,
+          summary: `${status === "PUBLISHED" ? "Publicado" : "Rascunho criado:"} "${product.title}" em ${tab.name}, com ${specs.length} especificações.`,
+          result: product,
+        };
+      });
+    },
+  );
 }
 
 /** Agents never overwrite: a taken slug gets -2, -3… */
 async function freeSlug(niche: Niche, slug: string) {
-  for (let n = 1; ; n++) {
+  for (let n = 1; n < 100; n++) {
     const candidate = n === 1 ? slug : `${slug}-${n}`;
-    if (!(await prisma.product.findUnique({ where: { niche_slug: { niche, slug: candidate } }, select: { id: true } }))) return candidate;
+    if (
+      !(await prisma.product.findUnique({
+        where: { niche_slug: { niche, slug: candidate } },
+        select: { id: true },
+      }))
+    )
+      return candidate;
   }
+  throw new Error("Há demasiados produtos com este slug.");
 }
 
 // ---------- comparison-writer: rewrite the copy of an unpublished product ----------
@@ -145,31 +252,53 @@ export const RewriteInput = z.object({
 });
 
 export async function rewriteComparison(input: z.infer<typeof RewriteInput>) {
-  const p = await prisma.product.findUnique({ where: { id: input.productId }, include: { tab: { select: { name: true } } } });
+  const p = await prisma.product.findUnique({
+    where: { id: input.productId },
+    include: { tab: { select: { name: true } } },
+  });
   if (!p) throw new Error("Este produto já não existe.");
   // Published copy is never changed unseen: the agent only edits drafts and paused products.
-  if (p.status === "PUBLISHED") throw new Error("Passe o produto para rascunho ou pause-o antes de reescrever.");
+  if (p.status === "PUBLISHED")
+    throw new Error(
+      "Passe o produto para rascunho ou pause-o antes de reescrever.",
+    );
   const peers = await prisma.product.findMany({
     where: { tabId: p.tabId, id: { not: p.id }, status: "PUBLISHED" },
-    select: { id: true, title: true, summary: true, bestFor: true, specsJson: true, prosJson: true, consJson: true },
+    select: {
+      id: true,
+      title: true,
+      summary: true,
+      bestFor: true,
+      specsJson: true,
+      prosJson: true,
+      consJson: true,
+    },
     take: 8,
   });
   const c = toComparable(p);
   const model = MODELS.deep;
 
-  return recordRun({ agentName: "comparison-writer", actionType: "rewrite_comparison", niche: p.niche, productId: p.id, model }, async () => {
-    const res = await anthropic().messages.parse({
+  return recordRun(
+    {
+      agentName: "comparison-writer",
+      actionType: "rewrite_comparison",
+      niche: p.niche,
+      productId: p.id,
       model,
-      max_tokens: 8000,
-      thinking: { type: "adaptive" },
-      output_config: { effort: "medium", format: zodOutputFormat(Rewritten) },
-      system: `You edit one entry of a side-by-side comparison table so a reader can see how it differs from the other products in the same category.
+    },
+    async () => {
+      const { out, usage } = await callStructured(Rewritten, {
+        model,
+        max_tokens: 16000,
+        thinking: { type: "adaptive" },
+        output_config: { effort: "medium" },
+        system: `You edit one entry of a side-by-side comparison table so a reader can see how it differs from the other products in the same category.
 ${STYLE}
 Return: summary (1-2 sentences), bestFor (short phrase naming who it suits, distinct from the competitors' bestFor), 2-4 pros and 2-4 cons that are true trade-offs relative to the competitors listed.`,
-      messages: [
-        {
-          role: "user",
-          content: `Category: ${p.tab.name}
+        messages: [
+          {
+            role: "user",
+            content: `Category: ${p.tab.name}
 
 <product>
 Name: ${p.title}
@@ -182,25 +311,42 @@ Current trade-offs: ${c.cons.join("; ")}
 </product>
 
 <competitors>
-${peers
-  .map(toComparable)
-  .map((q) => `- ${q.title}: ${q.summary} Best for: ${q.bestFor}. Specs: ${q.specOrder.map((l) => `${l}=${q.specs[l]}`).join(", ")}`)
-  .join("\n") || "(none published yet)"}
+${
+  peers
+    .map(toComparable)
+    .map(
+      (q) =>
+        `- ${q.title}: ${q.summary} Best for: ${q.bestFor}. Specs: ${q.specOrder.map((l) => `${l}=${q.specs[l]}`).join(", ")}`,
+    )
+    .join("\n") || "(none published yet)"
+}
 </competitors>
 ${input.notes ? `\n<editor_notes>\n${input.notes}\n</editor_notes>` : ""}`,
-        },
-      ],
-    });
-    const out = parsedOrThrow(res);
-    await prisma.product.update({
-      where: { id: p.id },
-      data: {
-        summary: out.summary.slice(0, 400),
-        bestFor: out.bestFor.slice(0, 160),
-        prosJson: out.pros,
-        consJson: out.cons,
-      },
-    });
-    return { usage: res.usage, summary: `Rewrote copy for "${p.title}" against ${peers.length} competitors.`, result: { id: p.id, title: p.title } };
-  });
+          },
+        ],
+      });
+      return afterCall(usage, async () => {
+        // Re-checked at save time: the admin may have published it during the 10-60 s call.
+        const { count } = await prisma.product.updateMany({
+          where: { id: p.id, status: { not: "PUBLISHED" } },
+          data: {
+            summary: out.summary.slice(0, 400),
+            bestFor: out.bestFor.slice(0, 160),
+            prosJson: out.pros,
+            consJson: out.cons,
+          },
+        });
+        if (count === 0)
+          throw new AgentError(
+            "O produto foi publicado ou apagado durante a execução; o texto não foi alterado.",
+            usage,
+          );
+        return {
+          usage,
+          summary: `Texto reescrito para "${p.title}", comparado com ${peers.length} concorrentes.`,
+          result: { id: p.id, title: p.title },
+        };
+      });
+    },
+  );
 }

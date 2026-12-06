@@ -69,9 +69,9 @@ export async function setProductStatus(form: FormData) {
 const TabInput = z.object({
   id: z.string().optional(),
   niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS"]),
-  slug: z.string().trim().max(60).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug: palavras em minúsculas ligadas por hífenes."),
-  name: z.string().trim().min(1, "O nome é obrigatório.").max(60),
-  sortOrder: z.coerce.number().int().min(0).max(999),
+  slug: z.string().trim().max(60, "Slug: no máximo 60 caracteres.").regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug: palavras em minúsculas ligadas por hífenes."),
+  name: z.string().trim().min(1, "O nome é obrigatório.").max(60, "Nome: no máximo 60 caracteres."),
+  sortOrder: z.coerce.number({ error: "A ordem tem de ser um número." }).int("A ordem tem de ser um número inteiro.").min(0, "A ordem vai de 0 a 999.").max(999, "A ordem vai de 0 a 999."),
 });
 
 export type TabFormState = { error?: string; ok?: boolean; at?: number };

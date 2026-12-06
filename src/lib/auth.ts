@@ -3,9 +3,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const ADMIN_COOKIE = "admin_session";
 export const SESSION_MAX_AGE = 60 * 60 * 12; // 12h
 
+/** Os valores de exemplo do .env.example são públicos: recusá-los evita arrancar produção com segredos conhecidos. */
+export function isPlaceholder(value: string): boolean {
+  return value.startsWith("change_me");
+}
+
 function adminPassword(): string {
   const pw = process.env.ADMIN_PASSWORD;
-  if (!pw || pw.length < 12) throw new Error("ADMIN_PASSWORD em falta ou com menos de 12 caracteres");
+  if (!pw || pw.length < 12 || isPlaceholder(pw)) throw new Error("ADMIN_PASSWORD em falta, de exemplo ou com menos de 12 caracteres");
   return pw;
 }
 
@@ -18,7 +23,7 @@ export function safeEqual(a: string, b: string): boolean {
 /** Chave das sessões: segredo aleatório próprio, derivado também da password para que mudá-la termine as sessões. */
 function sessionKey(): Buffer {
   const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.length < 32) throw new Error("SESSION_SECRET em falta ou com menos de 32 caracteres");
+  if (!secret || secret.length < 32 || isPlaceholder(secret)) throw new Error("SESSION_SECRET em falta, de exemplo ou com menos de 32 caracteres");
   return createHmac("sha256", secret).update(`password:${adminPassword()}`).digest();
 }
 

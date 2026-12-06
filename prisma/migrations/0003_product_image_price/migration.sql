@@ -1,2 +1,2 @@
--- Imagem e preço mostrados na grelha da página inicial e na página de produto.
+-- Image and price shown in the home grid and on the product page.
 ALTER TABLE "Product" ADD COLUMN "imageUrl" TEXT, ADD COLUMN "priceLabel" TEXT;

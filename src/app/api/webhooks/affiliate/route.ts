@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { safeEqual } from "@/lib/auth";
+import { isPlaceholder, safeEqual } from "@/lib/auth";
 
 const ConversionSchema = z.object({
   externalOrderId: z.string().trim().min(1).max(200),
@@ -15,6 +15,10 @@ const ConversionSchema = z.object({
 
 export async function POST(request: Request) {
   const secret = process.env.WEBHOOK_SECRET;
+  if (secret && (secret.length < 32 || isPlaceholder(secret))) {
+    console.error("webhook: WEBHOOK_SECRET de exemplo ou com menos de 32 caracteres; pedidos recusados");
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const provided = request.headers.get("x-webhook-secret");
   if (!secret || !provided || !safeEqual(provided, secret)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -33,7 +37,24 @@ export async function POST(request: Request) {
   const c = parsed.data;
 
   try {
-    const conversion = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
+      // As redes enviam a mesma venda primeiro como pending e depois como confirmed: só a passagem a confirmed soma receita.
+      const existing = await tx.conversionWebhook.findUnique({
+        where: { externalOrderId: c.externalOrderId },
+        select: { id: true, productId: true, status: true },
+      });
+      if (existing) {
+        if (existing.status !== "pending" || c.status !== "confirmed") return { kind: "duplicate" as const, id: existing.id };
+        const { count } = await tx.conversionWebhook.updateMany({
+          where: { id: existing.id, status: "pending" },
+          data: { status: "confirmed", commissionUsd: c.commissionUsd, rawPayload: raw as Prisma.InputJsonValue },
+        });
+        if (count === 1 && existing.productId) {
+          await tx.product.update({ where: { id: existing.productId }, data: { revenueUsd: { increment: c.commissionUsd } } });
+        }
+        return { kind: "confirmed" as const, id: existing.id };
+      }
+
       // productId desconhecido não deve perder a comissão: grava sem ligação ao produto.
       const product = c.productId
         ? await tx.product.findUnique({ where: { id: c.productId }, select: { id: true } })
@@ -55,15 +76,20 @@ export async function POST(request: Request) {
       if (product) {
         await tx.product.update({
           where: { id: product.id },
-          data: { conversionsCount: { increment: 1 }, revenueUsd: { increment: c.commissionUsd } },
+          data: {
+            conversionsCount: { increment: 1 },
+            ...(c.status === "confirmed" ? { revenueUsd: { increment: c.commissionUsd } } : {}),
+          },
         });
       }
-      return created;
+      return { kind: "created" as const, id: created.id, linkedProduct: created.productId !== null };
     });
 
-    return NextResponse.json({ ok: true, id: conversion.id, linkedProduct: conversion.productId !== null }, { status: 201 });
+    if (result.kind === "duplicate") return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
+    if (result.kind === "confirmed") return NextResponse.json({ ok: true, id: result.id, confirmed: true }, { status: 200 });
+    return NextResponse.json({ ok: true, id: result.id, linkedProduct: result.linkedProduct }, { status: 201 });
   } catch (err) {
-    // externalOrderId é unique: repetição da rede = sucesso idempotente, sem voltar a somar receita.
+    // externalOrderId é unique: duas entregas em simultâneo = sucesso idempotente, sem voltar a somar receita.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
     }

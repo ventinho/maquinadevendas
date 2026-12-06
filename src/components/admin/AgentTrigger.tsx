@@ -23,7 +23,7 @@ export function AgentTrigger({ drafts, apiKeySet }: { drafts: Draft[]; apiKeySet
         <AgentCard
           agent="structure"
           title="Estruturar um novo produto"
-          model="claude-haiku-4-5 · cerca de 0,002 US$ por execução"
+          model="claude-haiku-4-5 · cerca de 0,002 a 0,01 US$ por execução"
           intro="Cole a página do fornecedor, a ficha técnica ou as suas notas. O agente escreve a entrada da comparação (em inglês), extrai o preço, escolhe a tab e guarda-a como rascunho ou publica-a logo. Usa apenas factos do texto colado."
           submit="Correr agente"
           disabled={!apiKeySet}
@@ -74,7 +74,7 @@ export function AgentTrigger({ drafts, apiKeySet }: { drafts: Draft[]; apiKeySet
         <AgentCard
           agent="rewrite"
           title="Reescrever o texto da comparação"
-          model="claude-sonnet-4-6 · cerca de 0,005 US$ por execução"
+          model="claude-sonnet-4-6 · cerca de 0,01 a 0,10 US$ por execução"
           intro="Reescreve o resumo, o ideal para, os pontos fortes e os pontos fracos de um produto não publicado, comparando-o com os produtos publicados da mesma tab. Especificações e links ficam como estão."
           submit="Reescrever texto"
           disabled={!apiKeySet || drafts.length === 0}

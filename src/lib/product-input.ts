@@ -20,6 +20,7 @@ export function parseSpecs(text: string): { label: string; value: SpecValue }[] 
     if (!raw) return `A especificação "${label}" não tem valor.`;
     const lower = raw.toLowerCase();
     const value: SpecValue = lower === "yes" ? true : lower === "no" ? false : /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw;
+    if (out.some((s) => s.label.toLowerCase() === label.toLowerCase())) return `A especificação "${label}" está repetida.`;
     out.push({ label, value });
   }
   return out;
@@ -34,7 +35,7 @@ const utm = z
   .string()
   .trim()
   .min(1, "Obrigatório.")
-  .max(80)
+  .max(80, "No máximo 80 caracteres.")
   .regex(/^[a-z0-9_-]+$/i, "Só letras, algarismos, - e _.");
 
 export const ProductInput = z.object({
@@ -43,7 +44,7 @@ export const ProductInput = z.object({
   slug: z
     .string()
     .trim()
-    .max(80)
+    .max(80, "No máximo 80 caracteres.")
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Palavras em minúsculas ligadas por hífenes."),
   title: text(120),
   summary: text(400),
@@ -56,8 +57,8 @@ export const ProductInput = z.object({
     .transform((u) => u || null),
   priceLabel: z.string().trim().max(60, "No máximo 60 caracteres.").transform((s) => s || null),
   specs: z.string().max(4000),
-  pros: z.string().max(2000),
-  cons: z.string().max(2000),
+  pros: z.string().trim().min(1, "Indique pelo menos um ponto forte.").max(2000),
+  cons: z.string().trim().min(1, "Indique pelo menos um ponto fraco: todas as comparações mostram um.").max(2000),
   affiliateUrl: z
     .string()
     .trim()

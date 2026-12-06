@@ -36,12 +36,16 @@ async function TabLists() {
         return (
           <section key={niche}>
             <SectionHead title={NICHE_LABEL[niche]} note={`${list.length} tab${list.length === 1 ? "" : "s"}`} />
-            <TabHeader />
-            {list.map((t) => (
-              <TabRow key={t.id} tab={{ ...t, products: t._count.products }} />
-            ))}
-            {/* keyed on the suggested order so the add row resets when the list changes */}
-            <TabRow key={`new-${next(list)}`} tab={{ niche, name: "", slug: "", sortOrder: next(list) }} />
+            <div className="scroll-x overflow-x-auto">
+              <div className="min-w-[640px]">
+                <TabHeader />
+                {list.map((t) => (
+                  <TabRow key={t.id} tab={{ ...t, products: t._count.products }} />
+                ))}
+                {/* keyed on the suggested order so the add row resets when the list changes */}
+                <TabRow key={`new-${next(list)}`} tab={{ niche, name: "", slug: "", sortOrder: next(list) }} />
+              </div>
+            </div>
           </section>
         );
       })}

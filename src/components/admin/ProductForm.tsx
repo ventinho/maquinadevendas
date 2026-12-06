@@ -43,6 +43,7 @@ export function ProductForm({ id, tabs, initial }: { id?: string; tabs: Tab[]; i
     </div>
   );
   const text = (props: Record<string, unknown>) => <input type="text" {...props} />;
+  // eslint-disable-next-line react/display-name -- render helper, not a component used by name
   const area = (rows: number) => (props: Record<string, unknown>) => <textarea rows={rows} {...props} />;
 
   return (

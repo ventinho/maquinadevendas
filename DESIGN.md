@@ -1,190 +1,128 @@
 ---
 name: Plainspec
-description: Side-by-side product comparisons set as consumer-testing report tables.
+description: Side-by-side product comparisons in a warm orange editorial world, with a sales-led home page that sends qualified clicks to offers.
 colors:
-  report-red: "#d7261e"
-  report-red-deep: "#a8170f"
-  ink: "#111111"
-  ink-soft: "#4a4a4a"
-  paper: "#ffffff"
-  band: "#ededed"
-  rule: "#d6d6d6"
+  brand: "#ea580c"
+  brand-deep: "#c2410c"
+  brand-darker: "#9a3412"
+  brand-soft: "#ffe2cc"
+  amber: "#fbbf24"
+  ink: "#2a1a10"
+  ink-soft: "#6b5446"
+  paper: "#fffaf5"
+  surface: "#ffffff"
+  band: "#fff0e3"
+  rule: "#f0dccb"
 typography:
   display:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.5rem, 6vw, 4.5rem)"
+    fontSize: "clamp(2.7rem, 6.4vw, 5rem)"
     fontWeight: 800
-    lineHeight: 0.95
-    fontVariation: "'wdth' 75"
+    lineHeight: 1.02
+    letterSpacing: "-0.035em"
   headline:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.25rem, 5vw, 2.75rem)"
+    fontSize: "clamp(1.9rem, 3.8vw, 2.9rem)"
     fontWeight: 800
-    lineHeight: 1
-    fontVariation: "'wdth' 78"
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
   title:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 800
-    lineHeight: 1.25
-    fontVariation: "'wdth' 85"
+    lineHeight: 1.2
   body:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.375
+    lineHeight: 1.6
     fontFeature: "'tnum' 1"
   label:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 600
-    lineHeight: 1.375
 rounded:
-  none: "0px"
-  dot: "9999px"
+  card: "16px"
+  panel: "24px"
+  pill: "9999px"
 spacing:
-  cell-y: "10px"
-  cell-x: "12px"
   gutter: "20px"
-  gutter-wide: "48px"
+  gutter-wide: "40px"
+  section: "96px"
 components:
   button-offer:
-    backgroundColor: "{colors.report-red}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.none}"
-    padding: "10px 16px"
-  button-offer-hover:
-    backgroundColor: "{colors.report-red-deep}"
-  button-ink:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.none}"
-    padding: "8px 16px"
-  button-ink-hover:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-  tab:
-    textColor: "{colors.ink}"
-    padding: "14px 16px"
-  tab-hover:
-    backgroundColor: "{colors.band}"
-  tab-active:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
-  disclosure-band:
-    backgroundColor: "{colors.band}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
+    backgroundColor: "{colors.brand-deep}"
+    textColor: "#ffffff"
+    rounded: "{rounded.pill}"
     padding: "10px 20px"
-  verdict-row:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
+  button-offer-hover:
+    backgroundColor: "{colors.brand-darker}"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+  chip-active:
+    backgroundColor: "{colors.brand-deep}"
+    textColor: "#ffffff"
+    rounded: "{rounded.pill}"
 ---
 
 # Design System: Plainspec
 
-## Overview
+## 1. Overview
 
-**Creative North Star: "The Test Report"**
+**Creative North Star: "The Warm Spec Sheet"**
 
-Every surface reads like a page from a consumer-testing magazine: white newsprint ground, true black ink, and a single report red that marks the masthead and the point of purchase. The table is the hero. Products sit in columns, facts sit in rows, and the trade-off row carries the same weight as the price row. There are no cards, no logos-as-decoration, no stars and no scores.
+Plainspec is a comparison portal that behaves like a good salesperson without the pressure: it states the facts, names the trade-off, and puts one clear button next to every offer. The world is warm paper, brown ink and one orange family. Orange marks action and emphasis; brown ink carries the reading. Depth is soft and low.
 
-Density is high and calm. Thin grey rules separate rows; one heavy black rule closes each table header; a solid black verdict row states who each product is for before any spec. Type is a single family, Archivo, used at two widths: condensed and uppercase for headers, normal width for everything a visitor actually reads. Depth comes from ink weight and rule thickness, never from shadow.
-
-The same world carries the future `/admin` back office in an operating register: the same paper, ink, rules and tabular figures at higher density, with red still reserved for the masthead rule and outbound offers.
+The home page is the sales surface. It sells the products by making the comparisons trustworthy: affiliate disclosure first, a live featured product, offers with hierarchy (one large, the rest compact), and a method section that explains why the order is never sold.
 
 **Key Characteristics:**
-- White paper, near-black ink, one reserved red.
-- Archivo condensed uppercase headers over normal-width body.
-- Products as columns, facts as rows, verdict row first.
-- Filled and empty dots for factual presence; an em dash for not stated.
-- Square corners everywhere except the dots.
-- Flat: rules and ink fills, no shadows.
-- Tabular figures on every number.
+- Cream paper ground, brown ink, orange for action. Dark orange band for the trust section, orange panel for the closing call.
+- Pill buttons and chips, 16px and 24px rounded containers, soft low shadows.
+- Archivo throughout, heavy and tightly tracked for headings, normal weight for reading.
+- Interactivity that informs: niche switcher, category filter, counters, tilt, progress, sticky mobile call.
 
-## Colors
+## 2. Colors
 
-A newsprint palette: paper and ink do almost all the work, and one red is spent sparingly.
+- **Brand Orange** (#ea580c): scrollbar, progress bar, focus-adjacent accents.
+- **Deep Orange** (#c2410c): primary buttons, active chips, highlighted headline words, prices emphasis.
+- **Darker Orange** (#9a3412): hover states, the method band, small emphasis text (sample-data notes).
+- **Soft Orange** (#ffe2cc) and **Band** (#fff0e3): tinted tiles, image placeholders, selected states.
+- **Amber** (#fbbf24): check marks on the dark band only.
+- **Ink** (#2a1a10) and **Ink Soft** (#6b5446): text. **Paper** (#fffaf5), **Surface** (#ffffff), **Rule** (#f0dccb): ground, cards, dividers.
 
-### Primary
-- **Report Red** (#d7261e): the 4px masthead rule, the accent word in the wordmark, and the "See offer" outbound buttons. Nowhere else.
-- **Report Red Deep** (#a8170f): hover state of the offer button only.
+**The One Family Rule.** Only the orange family and amber carry colour. No purple, no neon, no second hue.
 
-### Neutral
-- **Press Ink** (#111111): body text, header rule, active tab fill, the "Best for" verdict row, dots, focus rings, selection, and the ink button.
-- **Soft Ink** (#4a4a4a): row labels, product summaries, secondary notes, legend, the em dash for missing values.
-- **Newsprint** (#ffffff): the page ground and the sticky row-label column.
-- **Disclosure Grey** (#ededed): the affiliate disclosure band, tab hover, loading skeleton blocks, scrollbar track.
-- **Row Rule** (#d6d6d6): the 1px rules between table rows and between home sections.
+## 3. Typography
 
-### Named Rules
-**The Red Is Money Rule.** Report Red marks the brand masthead and the outbound offer, and nothing else. Hovers, focus, active tabs, selection and emphasis use ink.
+Archivo (variable) for everything. Display and headlines are weight 800 with negative tracking and balanced wrapping. Body is 16px at 1.6 leading, measure capped near 60ch. Labels are 13px semibold.
 
-**The Ink Does The Work Rule.** Hierarchy comes from ink fill and rule weight (1px grey, 1px ink, 2px ink, 4px red), not from new colors.
+**The Tabular Rule.** Numerals are tabular everywhere (set on body); prices, counts, stats and counters also carry `tabular-nums` explicitly.
 
-## Typography
+## 4. Elevation
 
-**Display Font:** Archivo (variable, wdth axis), with ui-sans-serif, system-ui fallback
-**Body Font:** Archivo at normal width
+Two shadows only: `shadow-soft` (resting cards, buttons) and `shadow-lift` (hover, hero panel). Both are low-opacity warm brown with offset and blur. No heavy or coloured halos.
 
-**Character:** One family at two widths. The condensed uppercase cut is the magazine headline; the normal width is the measured voice of the facts.
+## 5. Components
 
-### Hierarchy
-- **Display** (800, clamp(2.5rem, 6vw, 4.5rem), 0.95, width 75%, uppercase): the home page headline and the wordmark (28px at the same width).
-- **Headline** (800, clamp(2.25rem, 5vw, 2.75rem), 1, width 78%, uppercase): the category title above each table; section names on the home page run at 1.875rem, width 80%.
-- **Title** (800, 1.125rem, 1.25, width 85%): product names in the table header columns.
-- **Body** (400, 0.875rem in tables, 15px for the scope line, 17px for the home lede, 1.375): table cells and prose; prose capped at 62 to 70ch.
-- **Label** (600, 13px): row labels, the disclosure, legends and notes; tab names at 14px semibold with a 12px count beside them.
+- **Offer button:** deep orange pill, white text, external-link icon. Always an `<a href="/api/outbound/[id]" rel="sponsored nofollow noopener">`.
+- **Niche showcase (hero):** tablist for the two niches (arrow keys, Home, End), product pills, real facts, offer link.
+- **Offer finder:** category chips (aria-pressed) with counts filter the offers on the client; the first match is a large featured card, the rest compact cards with a stretched title link and a separate offer button.
+- **Disclosure:** band above the hero, before any offer.
+- **FAQ:** native `details` with a plus that rotates to a minus.
+- **Method band:** dark orange, four statements with amber check marks.
 
-### Named Rules
-**The Two Widths Rule.** Condensed width (75 to 85%) is for headers only and always uppercase except product names; anything read as a sentence stays at normal width and sentence case.
+## 6. Do's and Don'ts
 
-**The Tabular Rule.** Every figure on the site uses tabular numerals (set globally on body).
+**Do**
+- Show only numbers that come from the database.
+- Keep the disclosure above any offer.
+- Respect `prefers-reduced-motion`: counters, tilt, fades and the headline rise all stop.
+- Keep keyboard focus visible (2px deep-orange outline).
 
-## Layout
-
-A single 1440px column with 20px gutters on mobile and 48px from the small breakpoint up. Each category page stacks the masthead, the disclosure band, the tab strip, a title block (title and one-line scope left, ordering note right), then the comparison table. The table scrolls sideways inside its own container with a thin ink-on-grey scrollbar; the row-label column stays sticky at 144px (208px from sm). Product columns are at least 208px wide; cells pad 10px by 12px. On mobile a short note tells the reader to scroll sideways. The home page is a headline, a lede, and a two-column ruled list of sections.
-
-## Elevation & Depth
-
-Completely flat. There are no shadows anywhere. Depth and grouping come from ink: a solid black verdict row, a solid black active tab, and a graded set of rules.
-
-### Named Rules
-**The Rules Not Shadows Rule.** Separate with a rule, emphasise with an ink fill. A shadow is never the answer.
-
-## Shapes
-
-Square corners on every rectangle: buttons, tabs, bands and table cells. The single round form is the 11px feature dot, drawn with a 1.5px ink stroke, filled for included and empty for not included.
-
-## Components
-
-### Buttons
-- **Shape:** square (0px).
-- **Offer:** Report Red fill, white 14px bold label "See offer", 10px by 16px padding; sits alone in the last table row. Always links through the tracked outbound route with sponsored rel.
-- **Offer hover:** deepens to Report Red Deep over 150ms.
-- **Ink:** black fill with a 2px black border, white bold label; hover inverts to paper with ink text. Used for navigation calls to action, never for offers.
-
-### Navigation
-- **Masthead:** wordmark left (condensed uppercase, accent word in red), niche links right at 14px; current niche is bold and underlined; closed by a 4px red rule.
-- **Category tabs:** a horizontally scrolling strip of links (each a real `?tab=` URL) on a 1px ink baseline. Label 14px semibold with the item count beside it at 12px. Hover fills Disclosure Grey; the active tab fills ink with paper text.
-
-### Disclosure Band
-A full-width Disclosure Grey band directly under the masthead, 13px text with a semibold "Affiliate disclosure:" lead. It always precedes the tabs and the table.
-
-### Comparison Table (signature)
-Products as columns, facts as rows. A 2px ink rule under the product header (name in title type, summary in soft ink). The first body row is the "Best for" verdict, black with white semibold text. Spec rows follow with 1px grey rules; booleans render as dots, missing values as a soft-ink em dash. Strengths and Trade-offs rows use plain bullets; the Trade-offs label is set in full ink so it does not recede. The last row holds the offer buttons, and a legend explains the dots and the dash.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** open every table with the black "Best for" verdict row and close it with the offer row.
-- **Do** mark factual presence with filled and empty 11px dots and missing facts with an em dash, with a legend under the table.
-- **Do** use ink (#111111) for focus rings (2px outline, 2px offset), hovers on non-offer controls, and the active tab.
-- **Do** keep the disclosure band above any tab, table or offer.
-- **Do** use tabular numerals for prices, counts, rates and costs, including in the admin.
-
-### Don't:
-- **Don't** use Report Red outside the masthead rule, the wordmark accent and the offer buttons.
-- **Don't** add shadows, rounded rectangles, gradients or card grids.
-- **Don't** add star ratings, scores, logos as decoration, or badges that imply testing that did not happen.
-- **Don't** set sentences in the condensed width or in uppercase.
+**Don't**
+- Don't invent ratings, reviews, testimonials, user counts, logos, discounts, timers or scarcity.
+- Don't write first-person copy or medical claims.
+- Don't add gradients beyond the hero's soft warm spotlight and the placeholder tiles.
+- Don't nest cards or repeat identical card grids without a featured item.

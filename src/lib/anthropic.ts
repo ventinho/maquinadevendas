@@ -39,6 +39,7 @@ export async function recordRun<T>(
   const base = { agentName: meta.agentName, actionType: meta.actionType, niche: meta.niche, modelUsed: meta.model };
   try {
     const { usage, summary, result, productId } = await work();
+    // The work is done (product saved): a failed log row must not report the run as failed.
     await prisma.agentRun.create({
       data: {
         ...base,
@@ -50,7 +51,7 @@ export async function recordRun<T>(
         status: "SUCCESS",
         logSummary: summary.slice(0, 500),
       },
-    });
+    }).catch((err) => console.error("recordRun: falha ao gravar AgentRun", err));
     return result;
   } catch (e) {
     const usage = e instanceof AgentError ? e.usage : undefined;
@@ -64,11 +65,22 @@ export async function recordRun<T>(
         durationMs: Date.now() - started,
         status: "FAILED",
         logSummary: `${meta.actionType} falhou`,
-        errorMessage: (e instanceof Error ? e.message : String(e)).slice(0, 500),
+        errorMessage: friendlyError(e).slice(0, 500),
       },
-    });
-    throw e;
+    }).catch((err) => console.error("recordRun: falha ao gravar AgentRun", err));
+    throw new Error(friendlyError(e));
   }
+}
+
+/** Errors shown in the pt-PT admin: API failures by status, our own messages as they are. */
+function friendlyError(e: unknown): string {
+  if (e instanceof Anthropic.APIError) {
+    if (e.status === 401) return "A ANTHROPIC_API_KEY é inválida.";
+    if (e.status === 400 && /credit|billing/i.test(e.message)) return "A conta da Anthropic não tem créditos.";
+    if (e.status === 429 || e.status === 529 || (e.status ?? 0) >= 500) return "A API da Anthropic está sobrecarregada. Tente daqui a pouco.";
+    return `A API da Anthropic recusou o pedido (${e.status ?? "sem ligação"}).`;
+  }
+  return e instanceof Error ? e.message : String(e);
 }
 
 /** A failure after tokens were spent (refusal, truncation, invalid output), so the cost is still logged. */
