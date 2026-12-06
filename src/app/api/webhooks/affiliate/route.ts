@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { isPlaceholder, safeEqual } from "@/lib/auth";
+import { parsePostback, type Conversion } from "@/lib/postback";
 
 const ConversionSchema = z.object({
   externalOrderId: z.string().trim().min(1).max(200),
@@ -13,16 +14,21 @@ const ConversionSchema = z.object({
   status: z.enum(["confirmed", "pending"]).default("confirmed"),
 });
 
-export async function POST(request: Request) {
+function secretProblem(provided: string | null): NextResponse | null {
   const secret = process.env.WEBHOOK_SECRET;
   if (secret && (secret.length < 32 || isPlaceholder(secret))) {
     console.error("webhook: WEBHOOK_SECRET de exemplo ou com menos de 32 caracteres; pedidos recusados");
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  const provided = request.headers.get("x-webhook-secret");
   if (!secret || !provided || !safeEqual(provided, secret)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
+  return null;
+}
+
+export async function POST(request: Request) {
+  const denied = secretProblem(request.headers.get("x-webhook-secret"));
+  if (denied) return denied;
 
   let raw: unknown;
   try {
@@ -34,8 +40,24 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_payload", issues: z.flattenError(parsed.error).fieldErrors }, { status: 400 });
   }
-  const c = parsed.data;
+  return record(parsed.data, raw as Prisma.InputJsonValue);
+}
 
+/**
+ * Postback GET das redes que não enviam JSON nem cabeçalhos (Impact, ClickBank, Digistore24, CJ…):
+ * /api/webhooks/affiliate?key=WEBHOOK_SECRET&network=impact&order_id=...&commission=...&status=...&product_id=...
+ */
+export async function GET(request: Request) {
+  const params = new URL(request.url).searchParams;
+  const denied = secretProblem(params.get("key"));
+  if (denied) return denied;
+  const p = parsePostback(params);
+  if (p.kind === "error") return NextResponse.json({ error: p.error }, { status: 400 });
+  if (p.kind === "ignored") return NextResponse.json({ ok: true, ignored: p.reason }, { status: 200 });
+  return record(p.conversion, p.raw);
+}
+
+async function record(c: Conversion, raw: Prisma.InputJsonValue) {
   try {
     const result = await prisma.$transaction(async (tx) => {
       // As redes enviam a mesma venda primeiro como pending e depois como confirmed: só a passagem a confirmed soma receita.
@@ -47,7 +69,7 @@ export async function POST(request: Request) {
         if (existing.status !== "pending" || c.status !== "confirmed") return { kind: "duplicate" as const, id: existing.id };
         const { count } = await tx.conversionWebhook.updateMany({
           where: { id: existing.id, status: "pending" },
-          data: { status: "confirmed", commissionUsd: c.commissionUsd, rawPayload: raw as Prisma.InputJsonValue },
+          data: { status: "confirmed", commissionUsd: c.commissionUsd, rawPayload: raw },
         });
         if (count === 1 && existing.productId) {
           await tx.product.update({ where: { id: existing.productId }, data: { revenueUsd: { increment: c.commissionUsd } } });
@@ -66,7 +88,7 @@ export async function POST(request: Request) {
           network: c.network,
           payoutMethod: c.payoutMethod,
           externalOrderId: c.externalOrderId,
-          rawPayload: raw as Prisma.InputJsonValue,
+          rawPayload: raw,
           commissionUsd: c.commissionUsd,
           status: c.status,
         },

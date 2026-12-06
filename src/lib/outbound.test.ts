@@ -26,3 +26,8 @@ test("hashIp usa o IP acrescentado pelo proxy (último) e exige salt", () => {
   assert.match(a ?? "", /^[0-9a-f]{64}$/);
   assert.equal(a, hashIp(new Headers({ "x-forwarded-for": "1.2.3.4" })), "a entrada forjada é ignorada");
 });
+
+test("{product_id} no URL passa a ser o ID do produto", () => {
+  const url = buildAffiliateUrl({ ...base, id: "prod 1", affiliateUrl: "https://example.com/go?subId1={product_id}" });
+  assert.equal(url?.searchParams.get("subId1"), "prod 1");
+});

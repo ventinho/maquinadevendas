@@ -1,13 +1,16 @@
 import { createHmac } from "node:crypto";
 import { clientIp } from "./rate-limit.ts";
 
-type UtmFields = { affiliateUrl: string; utmSource: string; utmMedium: string; utmCampaign: string };
+type UtmFields = { id?: string; affiliateUrl: string; utmSource: string; utmMedium: string; utmCampaign: string };
 
-/** Anexa os UTMs ao URL de afiliado. Devolve null se o URL não for http(s) (evita redirect para javascript:/data:). */
+/**
+ * Anexa os UTMs ao URL de afiliado. Devolve null se o URL não for http(s) (evita redirect para javascript:/data:).
+ * `{product_id}` no URL (ex.: ?subId1={product_id}) passa a ser o ID do produto, que a rede devolve no postback.
+ */
 export function buildAffiliateUrl(p: UtmFields): URL | null {
   let url: URL;
   try {
-    url = new URL(p.affiliateUrl);
+    url = new URL(p.affiliateUrl.replace(/\{product_id\}|%7Bproduct_id%7D/gi, encodeURIComponent(p.id ?? "")));
   } catch {
     return null;
   }
