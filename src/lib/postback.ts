@@ -19,7 +19,7 @@ export type PostbackResult =
 // Nomes que cada rede usa para o mesmo campo (Impact {ActionId}, ClickBank receipt, Digistore24 order_id, HasOffers aff_sub…).
 const ORDER = ["order_id", "orderid", "transaction_id", "txn_id", "action_id", "conversion_id", "receipt", "oid"];
 const AMOUNT = ["commission", "commission_usd", "payout", "amount", "comm"];
-const PRODUCT = ["product_id", "product", "subid", "sub_id", "subid1", "sub1", "aff_sub", "sid"];
+const PRODUCT = ["product_id", "product", "subid", "sub_id", "subid1", "sub1", "aff_sub", "sid", "tid", "u1", "clickref"];
 const CONFIRMED = ["confirmed", "approved", "approve", "completed", "complete", "paid", "locked", "sale"];
 const PENDING = ["pending", "new", "open", "under_review", "processing"];
 const REVERSED = ["reversed", "rejected", "declined", "refunded", "refund", "cancelled", "canceled", "chargeback", "void"];

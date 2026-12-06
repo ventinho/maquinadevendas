@@ -83,8 +83,10 @@ async function record(c: Conversion, raw: Prisma.InputJsonValue) {
       }
 
       // productId desconhecido não deve perder a comissão: grava sem ligação ao produto.
+      // O ClickBank só leva os últimos 24 caracteres do ID (tid): procura pelo final quando não há correspondência exata.
       const product = c.productId
-        ? await tx.product.findUnique({ where: { id: c.productId }, select: { id: true } })
+        ? ((await tx.product.findUnique({ where: { id: c.productId }, select: { id: true } })) ??
+          (c.productId.length === 24 ? await tx.product.findFirst({ where: { id: { endsWith: c.productId } }, select: { id: true } }) : null))
         : null;
 
       const created = await tx.conversionWebhook.create({

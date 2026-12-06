@@ -11,6 +11,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id
       id: true,
       niche: true,
       affiliateUrl: true,
+      network: true,
       utmSource: true,
       utmMedium: true,
       utmCampaign: true,
