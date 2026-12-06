@@ -112,3 +112,31 @@ export async function deleteTab(_prev: TabFormState, form: FormData): Promise<Ta
   refreshPortal();
   return { ok: true };
 }
+
+export type AgentFormState = { error?: string; values?: Record<string, string>; done?: { id: string; title: string; text: string } };
+
+/** Manual agent trigger. Runs inline (10–60 s); every call is logged in AgentRun by recordRun. */
+export async function runAgent(_prev: AgentFormState, form: FormData): Promise<AgentFormState> {
+  await requireAdmin();
+  const { StructureInput, RewriteInput, structureProduct, rewriteComparison } = await import("@/lib/agents");
+  const fields = Object.fromEntries([...form.entries()].map(([k, v]) => [k, typeof v === "string" ? v : ""]));
+  try {
+    if (fields.agent === "structure") {
+      const input = StructureInput.safeParse(fields);
+      if (!input.success) return { error: input.error.issues[0].message, values: fields };
+      const p = await structureProduct(input.data);
+      revalidatePath("/admin", "layout");
+      return { done: { ...p, text: "Draft created. Review it, then publish." } };
+    }
+    if (fields.agent === "rewrite") {
+      const input = RewriteInput.safeParse(fields);
+      if (!input.success) return { error: input.error.issues[0].message, values: fields };
+      const p = await rewriteComparison(input.data);
+      revalidatePath("/admin", "layout");
+      return { done: { ...p, text: "Copy rewritten. Review it, then publish." } };
+    }
+    return { error: "Unknown agent.", values: fields };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "The agent failed.", values: fields };
+  }
+}

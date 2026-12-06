@@ -20,6 +20,7 @@ Abrir http://127.0.0.1:3000/b2b-saas e http://127.0.0.1:3000/admin.
 - **Overview** (`/admin?days=7|30|90|all`): cliques outbound, conversões, receita confirmada/pendente, EPC, custo IA, rácio custo IA/receita e líquido, comparados com o período anterior e o total; produtos por receita; custo e execuções dos agentes (`AgentRun`).
 - **Products**: filtros por secção/estado, publicar/pausar/rascunho numa linha, criar e editar (URL de afiliado, rede, PayPal, comissão, UTMs, specs `Rótulo: valor`).
 - **Tabs**: criar, renomear, ordenar e apagar tabs vazias.
+- **Agents**: disparo manual (precisa de `ANTHROPIC_API_KEY`). *Structure a new product* (`claude-haiku-4-5`) transforma texto colado num produto em rascunho; *Rewrite comparison copy* (`claude-sonnet-4-6`) reescreve o texto de um produto não publicado face aos concorrentes da mesma tab. Os agentes nunca publicam; cada execução fica em `AgentRun` com tokens e custo. Modelos e preços: `src/lib/anthropic.ts`.
 
 Todas as ações de servidor voltam a validar a sessão (`requireAdmin`) além do `src/proxy.ts`.
 
