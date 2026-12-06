@@ -14,8 +14,8 @@ export default function AgentsPage() {
     <>
       <PageHead title="Agentes" />
       <p className="-mt-3 mb-8 max-w-[70ch] text-sm text-ink-soft">
-        Os agentes nunca publicam. Tudo o que escrevem fica em rascunho ou por publicar até o rever em Produtos. Cada
-        execução fica registada com os tokens e o custo.
+        O agente de estruturação guarda o produto como rascunho, ou publica-o logo na página inicial se marcar “Publicar
+        logo no site”. A reescrita nunca mexe em produtos publicados. Cada execução fica registada com os tokens e o custo.
       </p>
       <Suspense fallback={<TableSkeleton rows={10} />}>
         <Agents />

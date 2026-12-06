@@ -40,7 +40,7 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
         id={p.id}
         tabs={tabs}
         initial={{
-          niche: p.niche, tabId: p.tabId, status: p.status, title: p.title, slug: p.slug, summary: p.summary, bestFor: p.bestFor,
+          niche: p.niche, tabId: p.tabId, status: p.status, title: p.title, slug: p.slug, summary: p.summary, bestFor: p.bestFor, imageUrl: p.imageUrl ?? "", priceLabel: p.priceLabel ?? "",
           specs: specsToText(c.specOrder.map((label) => ({ label, value: c.specs[label] }))),
           pros: c.pros.join("\n"), cons: c.cons.join("\n"),
           affiliateUrl: p.affiliateUrl, network: p.network, payoutMethod: p.payoutMethod, commissionRate: String(p.commissionRate),

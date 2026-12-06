@@ -11,14 +11,14 @@ test("specs parse to typed list form and round-trip", () => {
     { label: "Price", value: "from $8/mo" },
   ]);
   assert.equal(specsToText(specs as never), "Free plan: yes\nSeats: 10\nSSO: no\nPrice: from $8/mo");
-  assert.match(parseSpecs("no colon here") as string, /Label: value/);
+  assert.match(parseSpecs("no colon here") as string, /Rótulo: valor/);
 });
 
 const valid = {
   niche: "B2B_SAAS", tabId: "t1", slug: "acme-crm", title: "Acme CRM", summary: "A CRM.", bestFor: "Small teams",
   specs: "Free plan: yes", pros: "Fast\n\n Cheap ", cons: "No API", affiliateUrl: "https://acme.example/r?x=1",
   network: "PartnerStack", payoutMethod: "PAYPAL", utmSource: "plainspec", utmMedium: "tab_comparison",
-  utmCampaign: "crm", commissionRate: "20", status: "DRAFT",
+  utmCampaign: "crm", commissionRate: "20", status: "DRAFT", imageUrl: "", priceLabel: " $12 / month ",
 };
 const form = (o: Record<string, string>) => {
   const f = new FormData();
@@ -31,6 +31,15 @@ test("valid form becomes Prisma fields", () => {
   assert.ok(r.ok);
   assert.deepEqual(r.data.prosJson, ["Fast", "Cheap"]);
   assert.equal(r.data.commissionRate, 20);
+  assert.equal(r.data.imageUrl, null);
+  assert.equal(r.data.priceLabel, "$12 / month");
+});
+
+test("image URL must be https", () => {
+  const r = parseProductForm(form({ ...valid, imageUrl: "http://acme.example/a.png" }));
+  assert.ok(!r.ok && r.errors.imageUrl);
+  const ok = parseProductForm(form({ ...valid, imageUrl: "https://acme.example/a.png" }));
+  assert.ok(ok.ok && ok.data.imageUrl === "https://acme.example/a.png");
 });
 
 test("rejects javascript: URLs, bad slugs and bad UTMs", () => {

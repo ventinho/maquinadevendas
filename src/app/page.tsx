@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
-import { NICHES, type NicheSlug } from "@/lib/site";
+import { NICHES, nicheSlug, type NicheSlug } from "@/lib/site";
+import { priceOf, toComparable } from "@/lib/catalog";
+import { ProductCard } from "@/components/portal/ProductCard";
 import { Masthead } from "@/components/portal/Masthead";
 import { Footer } from "@/components/portal/Footer";
 import { Reveal, Spotlight } from "@/components/portal/effects";
@@ -50,6 +52,26 @@ export default function Home() {
           </div>
         </Spotlight>
 
+        <section aria-labelledby="latest" className="mx-auto max-w-[1320px] px-5 pt-16 sm:px-10 md:pt-20">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 id="latest" className="text-[clamp(1.75rem,3.5vw,2.5rem)] font-extrabold tracking-[-0.025em]">
+              Latest products
+            </h2>
+            <p className="text-[13px] text-ink-soft">Newest additions first. Some links are affiliate links.</p>
+          </div>
+          <Suspense
+            fallback={
+              <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <div key={i} className="h-80 animate-pulse rounded-2xl bg-band" />
+                ))}
+              </div>
+            }
+          >
+            <Latest />
+          </Suspense>
+        </section>
+
         <section aria-labelledby="browse" className="mx-auto max-w-[1320px] px-5 py-16 sm:px-10 md:py-20">
           <h2 id="browse" className="text-[clamp(1.75rem,3.5vw,2.5rem)] font-extrabold tracking-[-0.025em]">
             Browse the comparisons
@@ -93,6 +115,39 @@ export default function Home() {
       </main>
       <Footer />
     </>
+  );
+}
+
+async function Latest() {
+  const rows = await prisma.product.findMany({
+    where: { status: "PUBLISHED" },
+    orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+    take: 8,
+    select: {
+      id: true, slug: true, niche: true, title: true, summary: true, bestFor: true, imageUrl: true, priceLabel: true,
+      specsJson: true, prosJson: true, consJson: true, tab: { select: { name: true } },
+    },
+  });
+  if (rows.length === 0) return <p className="mt-6 text-ink-soft">The first products are being reviewed.</p>;
+  return (
+    <ul className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+      {rows.map((r, i) => (
+        <li key={r.id}>
+          <Reveal delay={(i % 4) * 80} className="h-full">
+            <ProductCard
+              p={{
+                href: `/${nicheSlug(r.niche)}/${r.slug}`,
+                title: r.title,
+                summary: r.summary,
+                imageUrl: r.imageUrl,
+                price: priceOf(r.priceLabel, toComparable(r).specs),
+                category: `${NICHES[nicheSlug(r.niche)].name} · ${r.tab.name}`,
+              }}
+            />
+          </Reveal>
+        </li>
+      ))}
+    </ul>
   );
 }
 

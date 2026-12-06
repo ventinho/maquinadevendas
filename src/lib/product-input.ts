@@ -48,6 +48,13 @@ export const ProductInput = z.object({
   title: text(120),
   summary: text(400),
   bestFor: text(160),
+  imageUrl: z
+    .string()
+    .trim()
+    .max(1000)
+    .refine((u) => u === "" || /^https:\/\/\S+$/i.test(u), "Tem de ser um URL https:// completo.")
+    .transform((u) => u || null),
+  priceLabel: z.string().trim().max(60, "No máximo 60 caracteres.").transform((s) => s || null),
   specs: z.string().max(4000),
   pros: z.string().max(2000),
   cons: z.string().max(2000),

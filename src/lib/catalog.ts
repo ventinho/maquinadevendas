@@ -20,6 +20,7 @@ export type ComparableProduct = {
   specOrder: string[];
   pros: string[];
   cons: string[];
+  href?: string;
 };
 
 export function toComparable(p: {
@@ -47,6 +48,13 @@ export function toComparable(p: {
 /** Spec rows in first-seen order across products, so the table rows register across columns. */
 export function specKeys(products: ComparableProduct[]): string[] {
   return [...new Set(products.flatMap((p) => p.specOrder))];
+}
+
+/** Price shown on cards: the stored label, else a price-like spec row ("Starting price", "Price"). */
+export function priceOf(priceLabel: string | null, specs: Record<string, SpecValue>): string | null {
+  if (priceLabel) return priceLabel;
+  const key = Object.keys(specs).find((k) => /^(starting price|price|from)$/i.test(k));
+  return key && typeof specs[key] !== "boolean" ? String(specs[key]) : null;
 }
 
 export const isSampleProduct = (id: string) => id.startsWith("sample_");

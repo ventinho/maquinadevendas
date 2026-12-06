@@ -27,6 +27,8 @@ const Structured = z.object({
   slug: z.string(),
   summary: z.string(),
   bestFor: z.string(),
+  priceLabel: z.string(),
+  imageUrl: z.string(),
   tabSlug: z.string(),
   specs: z.array(z.object({ label: z.string(), value: z.string() })),
   pros: z.array(z.string()),
@@ -40,6 +42,8 @@ export const StructureInput = z.object({
   network: ProductInput.shape.network,
   payoutMethod: ProductInput.shape.payoutMethod,
   commissionRate: ProductInput.shape.commissionRate,
+  imageUrl: ProductInput.shape.imageUrl.default(""),
+  publish: z.preprocess((v) => v === "on" || v === true, z.boolean()),
 });
 
 export async function structureProduct(input: z.infer<typeof StructureInput>) {
@@ -58,6 +62,8 @@ Fields:
 - slug: lower-case words joined by hyphens, from the name.
 - summary: one or two sentences on what it is.
 - bestFor: who it suits, a short phrase.
+- priceLabel: the entry price exactly as stated, short (e.g. "$12 / month", "$24.99", "Free"); empty string if no price is stated.
+- imageUrl: a direct https:// product image URL copied from the source; empty string if none appears. Never invent one.
 - tabSlug: exactly one of the allowed tab slugs.
 - specs: 3 to 8 comparable facts as label/value. Use "yes" or "no" for features that are or are not included. Short labels in sentence case.
 - pros, cons: 2 to 4 each.`,
@@ -78,6 +84,11 @@ Fields:
     const slug = ProductInput.shape.slug.safeParse(out.slug);
     if (!slug.success) throw new AgentError(`Slug inválido: "${out.slug}".`, res.usage);
 
+    // A pasted image URL wins; the model may only copy one that appears in the source text.
+    const found = out.imageUrl.trim();
+    const imageUrl = input.imageUrl ?? (/^https:\/\/\S+$/i.test(found) && input.sourceText.includes(found) ? found : null);
+    const status = input.publish ? "PUBLISHED" : "DRAFT";
+
     const product = await prisma.product.create({
       data: {
         niche: input.niche as Niche,
@@ -86,6 +97,8 @@ Fields:
         title: out.title.slice(0, 120),
         summary: out.summary.slice(0, 400),
         bestFor: out.bestFor.slice(0, 160),
+        priceLabel: out.priceLabel.trim().slice(0, 60) || null,
+        imageUrl,
         specsJson: specs,
         prosJson: out.pros,
         consJson: out.cons,
@@ -95,14 +108,15 @@ Fields:
         commissionRate: input.commissionRate,
         utmSource: "plainspec",
         utmCampaign: tab.slug,
-        status: "DRAFT",
+        status,
+        publishedAt: input.publish ? new Date() : null,
       },
       select: { id: true, title: true },
     });
     return {
       usage: res.usage,
       productId: product.id,
-      summary: `Created draft "${product.title}" in ${tab.name} with ${specs.length} specs.`,
+      summary: `Created ${status === "PUBLISHED" ? "and published" : "draft"} "${product.title}" in ${tab.name} with ${specs.length} specs.`,
       result: product,
     };
   });

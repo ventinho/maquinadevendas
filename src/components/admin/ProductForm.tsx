@@ -94,6 +94,10 @@ export function ProductForm({ id, tabs, initial }: { id?: string; tabs: Tab[]; i
         </div>
         {field("summary", "Resumo", area(2), "Uma ou duas frases factuais, na terceira pessoa (em inglês, como o site público).")}
         {field("bestFor", "Ideal para", text, "A quem o produto se adequa, numa frase curta.")}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field("priceLabel", "Preço (opcional)", text, "Como aparece no cartão, por exemplo “$12 / month” ou “$24.99”.")}
+          {field("imageUrl", "URL da imagem (opcional)", (p) => <input type="url" {...p} />, "Link https:// direto para a imagem do produto (do fornecedor ou da rede).")}
+        </div>
         {field("specs", "Especificações", area(6), "Uma por linha no formato “Rótulo: valor”. yes e no aparecem como sim/não no site.")}
         <div className="grid gap-4 sm:grid-cols-2">
           {field("pros", "Pontos fortes", area(4), "Um por linha.")}

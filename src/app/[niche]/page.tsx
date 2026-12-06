@@ -69,9 +69,9 @@ async function Catalog({ slug, searchParams }: { slug: NicheSlug; searchParams: 
     await prisma.product.findMany({
       where: { tabId: active.id, status: "PUBLISHED" },
       orderBy: { title: "asc" },
-      select: { id: true, title: true, summary: true, bestFor: true, specsJson: true, prosJson: true, consJson: true },
+      select: { id: true, slug: true, title: true, summary: true, bestFor: true, specsJson: true, prosJson: true, consJson: true },
     })
-  ).map(toComparable);
+  ).map((p) => ({ ...toComparable(p), href: `/${slug}/${p.slug}` }));
 
   return (
     <>

@@ -24,8 +24,8 @@ export function AgentTrigger({ drafts, apiKeySet }: { drafts: Draft[]; apiKeySet
           agent="structure"
           title="Estruturar um novo produto"
           model="claude-haiku-4-5 · cerca de 0,002 US$ por execução"
-          intro="Cole a página do fornecedor, a ficha técnica ou as suas notas. O agente escreve a entrada da comparação (em inglês), escolhe a tab e guarda-a como rascunho. Usa apenas factos do texto colado."
-          submit="Criar rascunho"
+          intro="Cole a página do fornecedor, a ficha técnica ou as suas notas. O agente escreve a entrada da comparação (em inglês), extrai o preço, escolhe a tab e guarda-a como rascunho ou publica-a logo. Usa apenas factos do texto colado."
+          submit="Correr agente"
           disabled={!apiKeySet}
         >
           <Field label="Secção" name="niche">
@@ -41,6 +41,9 @@ export function AgentTrigger({ drafts, apiKeySet }: { drafts: Draft[]; apiKeySet
           </Field>
           <Field label="URL de afiliado" name="affiliateUrl">
             {(p) => <input type="url" required {...p} />}
+          </Field>
+          <Field label="URL da imagem (opcional)" name="imageUrl" hint="Link https:// direto para a imagem. Se ficar vazio, o agente só usa uma imagem que apareça no texto colado.">
+            {(p) => <input type="url" {...p} />}
           </Field>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Rede" name="network">
@@ -65,6 +68,7 @@ export function AgentTrigger({ drafts, apiKeySet }: { drafts: Draft[]; apiKeySet
               {(p) => <input type="number" min={0} max={100} step="0.1" defaultValue="0" {...p} />}
             </Field>
           </div>
+          <PublishToggle />
         </AgentCard>
 
         <AgentCard
@@ -147,5 +151,18 @@ function Field({ label, name, hint, children }: { label: string; name: string; h
         </p>
       )}
     </div>
+  );
+}
+
+function PublishToggle() {
+  const values = useContext(Values);
+  return (
+    <label className="flex items-start gap-2.5 text-sm">
+      <input type="checkbox" name="publish" defaultChecked={values?.publish === "on"} className="mt-0.5 size-4 accent-[var(--color-brand-deep)]" />
+      <span>
+        <span className="font-semibold">Publicar logo no site</span>
+        <span className="block text-xs text-ink-soft">Sem esta opção fica como rascunho, para rever antes de publicar.</span>
+      </span>
+    </label>
   );
 }

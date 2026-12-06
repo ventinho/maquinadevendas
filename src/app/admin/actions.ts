@@ -126,7 +126,7 @@ export async function runAgent(_prev: AgentFormState, form: FormData): Promise<A
       if (!input.success) return { error: input.error.issues[0].message, values: fields };
       const p = await structureProduct(input.data);
       revalidatePath("/admin", "layout");
-      return { done: { ...p, text: "Rascunho criado. Reveja-o e depois publique." } };
+      return { done: { ...p, text: input.data.publish ? "Produto publicado no site." : "Rascunho criado. Reveja-o e depois publique." } };
     }
     if (fields.agent === "rewrite") {
       const input = RewriteInput.safeParse(fields);

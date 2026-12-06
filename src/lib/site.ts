@@ -20,6 +20,11 @@ export const NICHES = {
 
 export type NicheSlug = keyof typeof NICHES;
 
+/** Public URL segment of a niche, e.g. B2B_SAAS -> "b2b-saas". */
+export function nicheSlug(niche: Niche): NicheSlug {
+  return (Object.keys(NICHES) as NicheSlug[]).find((k) => NICHES[k].niche === niche)!;
+}
+
 export function isNicheSlug(value: string): value is NicheSlug {
   return Object.hasOwn(NICHES, value);
 }

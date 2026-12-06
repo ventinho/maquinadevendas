@@ -75,7 +75,15 @@ export function ComparisonTable({ caption, products }: { caption: string; produc
               <td className={`${rowHead} align-bottom`} />
               {products.map((p) => (
                 <th key={p.id} scope="col" className={`${cell} pt-5 pb-4 text-left font-normal`}>
-                  <span className="block text-xl leading-tight font-extrabold tracking-[-0.01em] text-ink">{p.title}</span>
+                  <span className="block text-xl leading-tight font-extrabold tracking-[-0.01em] text-ink">
+                    {p.href ? (
+                      <a href={p.href} className="no-underline hover:text-brand-deep hover:underline">
+                        {p.title}
+                      </a>
+                    ) : (
+                      p.title
+                    )}
+                  </span>
                   <span className="mt-1.5 block max-w-[36ch] text-[13.5px] text-ink-soft">{p.summary}</span>
                   <span className="mt-4 block">
                     <Offer p={p} size="sm" />

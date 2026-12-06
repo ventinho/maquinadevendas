@@ -54,6 +54,8 @@ model Product {
   title            String
   summary          String
   bestFor          String
+  imageUrl         String?
+  priceLabel       String?
   specsJson        Json
   prosJson         Json
   consJson         Json

@@ -8,7 +8,7 @@ import { PageHead, TableSkeleton } from "@/components/admin/ui";
 export const metadata: Metadata = { title: "Novo produto" };
 
 const EMPTY_PRODUCT = {
-  niche: "B2B_SAAS", tabId: "", status: "DRAFT", title: "", slug: "", summary: "", bestFor: "", specs: "", pros: "", cons: "",
+  niche: "B2B_SAAS", tabId: "", status: "DRAFT", title: "", slug: "", summary: "", bestFor: "", imageUrl: "", priceLabel: "", specs: "", pros: "", cons: "",
   affiliateUrl: "", network: "PartnerStack", payoutMethod: "PAYPAL", commissionRate: "0",
   utmSource: "plainspec", utmMedium: "tab_comparison", utmCampaign: "",
 };
