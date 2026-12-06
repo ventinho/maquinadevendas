@@ -14,10 +14,10 @@ const ConversionSchema = z.object({
   status: z.enum(["confirmed", "pending"]).default("confirmed"),
 });
 
-function secretProblem(provided: string | null): NextResponse | null {
-  const secret = process.env.WEBHOOK_SECRET;
+function secretProblem(provided: string | null, name: "WEBHOOK_SECRET" | "POSTBACK_SECRET"): NextResponse | null {
+  const secret = process.env[name];
   if (secret && (secret.length < 32 || isPlaceholder(secret))) {
-    console.error("webhook: WEBHOOK_SECRET de exemplo ou com menos de 32 caracteres; pedidos recusados");
+    console.error(`webhook: ${name} de exemplo ou com menos de 32 caracteres; pedidos recusados`);
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   if (!secret || !provided || !safeEqual(provided, secret)) {
@@ -27,7 +27,7 @@ function secretProblem(provided: string | null): NextResponse | null {
 }
 
 export async function POST(request: Request) {
-  const denied = secretProblem(request.headers.get("x-webhook-secret"));
+  const denied = secretProblem(request.headers.get("x-webhook-secret"), "WEBHOOK_SECRET");
   if (denied) return denied;
 
   let raw: unknown;
@@ -45,11 +45,12 @@ export async function POST(request: Request) {
 
 /**
  * Postback GET das redes que não enviam JSON nem cabeçalhos (Impact, ClickBank, Digistore24, CJ…):
- * /api/webhooks/affiliate?key=WEBHOOK_SECRET&network=impact&order_id=...&commission=...&status=...&product_id=...
+ * segredo próprio (fica nos painéis das redes e em logs de URL; trocá-lo não mexe no POST).
+ * /api/webhooks/affiliate?key=POSTBACK_SECRET&network=impact&order_id=...&commission=...&status=...&product_id=...
  */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
-  const denied = secretProblem(params.get("key"));
+  const denied = secretProblem(params.get("key"), "POSTBACK_SECRET");
   if (denied) return denied;
   const p = parsePostback(params);
   if (p.kind === "error") return NextResponse.json({ error: p.error }, { status: 400 });
