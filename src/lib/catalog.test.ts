@@ -1,6 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { specKeys, toComparable } from "./catalog.ts";
+import { scopeLine, specKeys, toComparable } from "./catalog.ts";
+
+test("scopeLine lists all facts up to four, keeps acronyms, and never fakes a complete list", () => {
+  assert.equal(
+    scopeLine(3, ["SPF", "Filter type", "pH", "Size"]),
+    "3 products compared on SPF, filter type, pH and size, plus the main trade-off of each.",
+  );
+  assert.equal(
+    scopeLine(4, ["Starting price", "Paid plan", "Free plan", "Email sequences", "Native invoicing", "Seat limit"]),
+    "4 products compared on 6 facts, including starting price, paid plan and free plan, plus the main trade-off of each.",
+  );
+  assert.equal(scopeLine(1, []), "1 product compared, with the main trade-off of each.");
+});
 
 const base = { id: "p", title: "T", summary: "s", bestFor: "b", prosJson: ["a"], consJson: ["c"] };
 

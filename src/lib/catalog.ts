@@ -50,3 +50,17 @@ export function specKeys(products: ComparableProduct[]): string[] {
 }
 
 export const isSampleProduct = (id: string) => id.startsWith("sample_");
+
+/** "3 products compared on vitamin C form, concentration, fragrance-free and pH, plus the main trade-off of each." */
+export function scopeLine(count: number, keys: string[]): string {
+  const noun = count === 1 ? "product" : "products";
+  // Lower-case the first letter of plain words only, so labels like "SPF" or "pH" keep their casing.
+  const facts = keys.map((k) => (/^[A-Z][a-z]/.test(k) ? k[0].toLowerCase() + k.slice(1) : k));
+  if (facts.length === 0) return `${count} ${noun} compared, with the main trade-off of each.`;
+  const join = (xs: string[]) => (xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+  // Never present a cut list as complete: past four facts, state the total and say "including".
+  if (facts.length > 4) {
+    return `${count} ${noun} compared on ${facts.length} facts, including ${join(facts.slice(0, 3))}, plus the main trade-off of each.`;
+  }
+  return `${count} ${noun} compared on ${join(facts)}, plus the main trade-off of each.`;
+}

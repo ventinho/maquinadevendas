@@ -85,7 +85,7 @@ export function ComparisonTable({ caption, products }: { caption: string; produc
             ))}
           </tr>
           <tr>
-            <th scope="row" className={rowHead}>
+            <th scope="row" className={`${rowHead} !text-ink`}>
               Trade-offs
             </th>
             {products.map((p) => (
@@ -110,6 +110,15 @@ export function ComparisonTable({ caption, products }: { caption: string; produc
           </tr>
         </tbody>
       </table>
+      <p className="sticky left-0 mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-soft">
+        <span className="inline-flex items-center gap-1.5">
+          <Dot on /> included
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Dot on={false} /> not included
+        </span>
+        <span>— not stated or not applicable</span>
+      </p>
     </div>
   );
 }

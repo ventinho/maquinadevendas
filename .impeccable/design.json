@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T00:00:00Z",
+  "title": "Design System: Plainspec",
+  "extensions": {
+    "colorMeta": {
+      "report-red": { "role": "primary", "displayName": "Report Red", "canonical": "#d7261e", "tonalRamp": ["#3d0a07", "#6b120d", "#a8170f", "#d7261e", "#e8564f", "#f08c87", "#f7c3c0", "#fcebea"] },
+      "report-red-deep": { "role": "primary", "displayName": "Report Red Deep", "canonical": "#a8170f", "tonalRamp": ["#2e0805", "#55100b", "#7d140d", "#a8170f", "#c9433c", "#de7d78", "#efb9b6", "#fae8e7"] },
+      "ink": { "role": "neutral", "displayName": "Press Ink", "canonical": "#111111", "tonalRamp": ["#111111", "#262626", "#3b3b3b", "#555555", "#777777", "#9e9e9e", "#c7c7c7", "#ededed"] },
+      "ink-soft": { "role": "neutral", "displayName": "Soft Ink", "canonical": "#4a4a4a", "tonalRamp": ["#1a1a1a", "#2e2e2e", "#4a4a4a", "#666666", "#858585", "#a6a6a6", "#c9c9c9", "#ececec"] },
+      "paper": { "role": "neutral", "displayName": "Newsprint", "canonical": "#ffffff", "tonalRamp": ["#262626", "#4d4d4d", "#737373", "#999999", "#bfbfbf", "#e0e0e0", "#f5f5f5", "#ffffff"] },
+      "band": { "role": "neutral", "displayName": "Disclosure Grey", "canonical": "#ededed", "tonalRamp": ["#262626", "#4d4d4d", "#737373", "#999999", "#bdbdbd", "#d6d6d6", "#ededed", "#f7f7f7"] },
+      "rule": { "role": "neutral", "displayName": "Row Rule", "canonical": "#d6d6d6", "tonalRamp": ["#262626", "#4d4d4d", "#737373", "#999999", "#b8b8b8", "#d6d6d6", "#e8e8e8", "#f5f5f5"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Home headline and wordmark; condensed 75%, uppercase." },
+      "headline": { "displayName": "Headline", "purpose": "Category title above each table; condensed 78%, uppercase." },
+      "title": { "displayName": "Title", "purpose": "Product names in table header columns; condensed 85%." },
+      "body": { "displayName": "Body", "purpose": "Table cells and prose at normal width, tabular numerals." },
+      "label": { "displayName": "Label", "purpose": "Row labels, disclosure, legends and notes." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "color-150", "value": "background-color, color 150ms ease", "purpose": "Hover color change on offer buttons, ink buttons and tabs. No other motion." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Offer Button",
+      "kind": "button",
+      "refersTo": "button-offer",
+      "description": "The only red control: the tracked outbound link in the last table row.",
+      "html": "<a class=\"ds-btn-offer\" href=\"#\">See offer</a>",
+      "css": ".ds-btn-offer { display: inline-block; background: #d7261e; color: #ffffff; padding: 10px 16px; font-family: Archivo, ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 700; text-decoration: none; border-radius: 0; transition: background-color 150ms ease; } .ds-btn-offer:hover { background: #a8170f; } .ds-btn-offer:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ink Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Navigation call to action; inverts to paper on hover. Never used for offers.",
+      "html": "<a class=\"ds-btn-ink\" href=\"#\">Open the tables</a>",
+      "css": ".ds-btn-ink { display: inline-block; background: #111111; color: #ffffff; border: 2px solid #111111; padding: 8px 16px; font-family: Archivo, ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 700; text-decoration: none; border-radius: 0; transition: background-color 150ms ease, color 150ms ease; } .ds-btn-ink:hover { background: #ffffff; color: #111111; } .ds-btn-ink:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }"
+    },
+    {
+      "name": "Masthead",
+      "kind": "nav",
+      "refersTo": "masthead",
+      "description": "Condensed uppercase wordmark with red accent word, niche links right, closed by a 4px red rule.",
+      "html": "<header class=\"ds-mast\"><a class=\"ds-mast-mark\" href=\"#\">Plainspec <span>Reports</span></a><nav><a href=\"#\" aria-current=\"page\">Business software</a><a href=\"#\">Wellness</a></nav></header>",
+      "css": ".ds-mast { display: flex; justify-content: space-between; align-items: center; gap: 32px; padding: 16px 20px; border-bottom: 4px solid #d7261e; font-family: Archivo, ui-sans-serif, system-ui, sans-serif; color: #111111; background: #ffffff; } .ds-mast-mark { font-size: 28px; line-height: 1; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; font-stretch: 75%; color: #111111; text-decoration: none; } .ds-mast-mark span { color: #d7261e; } .ds-mast nav { display: flex; gap: 24px; font-size: 14px; } .ds-mast nav a { color: #111111; text-decoration: none; } .ds-mast nav a:hover { text-decoration: underline; } .ds-mast nav a[aria-current=page] { font-weight: 700; text-decoration: underline; } .ds-mast a:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }"
+    },
+    {
+      "name": "Category Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Link tabs with item counts on an ink baseline; active tab fills ink.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">Accounting <span>4</span></a><a href=\"#\">Hosting <span>3</span></a><a href=\"#\">Automation <span>5</span></a></nav>",
+      "css": ".ds-tabs { display: flex; border-bottom: 1px solid #111111; font-family: Archivo, ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; } .ds-tabs a { display: flex; align-items: baseline; gap: 6px; padding: 14px 16px; font-size: 14px; font-weight: 600; color: #111111; text-decoration: none; transition: background-color 150ms ease, color 150ms ease; } .ds-tabs a span { font-size: 12px; font-weight: 400; opacity: 0.75; } .ds-tabs a:hover { background: #ededed; } .ds-tabs a[aria-current=page] { background: #111111; color: #ffffff; } .ds-tabs a:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }"
+    },
+    {
+      "name": "Disclosure Band",
+      "kind": "custom",
+      "refersTo": "disclosure-band",
+      "description": "Grey affiliate disclosure band directly under the masthead.",
+      "html": "<aside class=\"ds-disclosure\"><p><strong>Affiliate disclosure:</strong> Plainspec may earn a commission when a purchase is made through links on this page. Commissions do not change which products are listed, their order, or the facts shown.</p></aside>",
+      "css": ".ds-disclosure { background: #ededed; color: #111111; font-family: Archivo, ui-sans-serif, system-ui, sans-serif; } .ds-disclosure p { margin: 0; padding: 10px 20px; font-size: 13px; line-height: 1.375; } .ds-disclosure strong { font-weight: 600; }"
+    },
+    {
+      "name": "Comparison Table",
+      "kind": "custom",
+      "refersTo": "verdict-row",
+      "description": "Products as columns, facts as rows: heavy ink header rule, black Best for row, dots for presence, offer row last.",
+      "html": "<table class=\"ds-table\"><thead><tr><td></td><th><b>Ledgerly</b><small>Bookkeeping for sole traders.</small></th><th><b>Countwise</b><small>Accounting with payroll.</small></th></tr></thead><tbody><tr class=\"ds-verdict\"><th>Best for</th><td>Freelancers</td><td>Teams of 5 to 50</td></tr><tr><th>Price from</th><td>$12/mo</td><td>$29/mo</td></tr><tr><th>Payroll</th><td><i class=\"ds-dot\"></i></td><td><i class=\"ds-dot ds-on\"></i></td></tr><tr><th class=\"ds-strong\">Trade-offs</th><td>No payroll</td><td>Higher entry price</td></tr><tr class=\"ds-last\"><td></td><td><a class=\"ds-offer\" href=\"#\">See offer</a></td><td><a class=\"ds-offer\" href=\"#\">See offer</a></td></tr></tbody></table>",
+      "css": ".ds-table { border-collapse: collapse; font-family: Archivo, ui-sans-serif, system-ui, sans-serif; font-size: 14px; line-height: 1.375; color: #111111; background: #ffffff; font-variant-numeric: tabular-nums; } .ds-table thead tr { border-bottom: 2px solid #111111; } .ds-table th, .ds-table td { padding: 10px 12px; text-align: left; vertical-align: top; min-width: 160px; } .ds-table thead b { display: block; font-size: 18px; line-height: 1.25; font-weight: 800; font-stretch: 85%; } .ds-table thead small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: #4a4a4a; } .ds-table tbody tr { border-bottom: 1px solid #d6d6d6; } .ds-table tbody th { font-size: 13px; font-weight: 600; color: #4a4a4a; } .ds-table tbody th.ds-strong { color: #111111; } .ds-table .ds-verdict, .ds-table .ds-verdict th { background: #111111; color: #ffffff; font-weight: 600; } .ds-table .ds-last { border: 0; } .ds-dot { display: inline-block; width: 11px; height: 11px; border-radius: 9999px; border: 1.5px solid #111111; } .ds-dot.ds-on { background: #111111; } .ds-offer { display: inline-block; background: #d7261e; color: #ffffff; padding: 10px 16px; font-weight: 700; text-decoration: none; transition: background-color 150ms ease; } .ds-offer:hover { background: #a8170f; } .ds-offer:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Test Report",
+    "overview": "Every surface reads like a page from a consumer-testing magazine: white newsprint ground, true black ink, and a single report red that marks the masthead and the point of purchase. The table is the hero. Products sit in columns, facts sit in rows, and the trade-off row carries the same weight as the price row. There are no cards, no logos-as-decoration, no stars and no scores.\n\nDensity is high and calm. Thin grey rules separate rows; one heavy black rule closes each table header; a solid black verdict row states who each product is for before any spec. Type is a single family, Archivo, used at two widths: condensed and uppercase for headers, normal width for everything a visitor actually reads. Depth comes from ink weight and rule thickness, never from shadow.\n\nThe same world carries the future `/admin` back office in an operating register: the same paper, ink, rules and tabular figures at higher density, with red still reserved for the masthead rule and outbound offers.",
+    "keyCharacteristics": [
+      "White paper, near-black ink, one reserved red.",
+      "Archivo condensed uppercase headers over normal-width body.",
+      "Products as columns, facts as rows, verdict row first.",
+      "Filled and empty dots for factual presence; an em dash for not stated.",
+      "Square corners everywhere except the dots.",
+      "Flat: rules and ink fills, no shadows.",
+      "Tabular figures on every number."
+    ],
+    "rules": [
+      { "name": "The Red Is Money Rule", "body": "Report Red marks the brand masthead and the outbound offer, and nothing else. Hovers, focus, active tabs, selection and emphasis use ink.", "section": "colors" },
+      { "name": "The Ink Does The Work Rule", "body": "Hierarchy comes from ink fill and rule weight (1px grey, 1px ink, 2px ink, 4px red), not from new colors.", "section": "colors" },
+      { "name": "The Two Widths Rule", "body": "Condensed width (75 to 85%) is for headers only and always uppercase except product names; anything read as a sentence stays at normal width and sentence case.", "section": "typography" },
+      { "name": "The Tabular Rule", "body": "Every figure on the site uses tabular numerals (set globally on body).", "section": "typography" },
+      { "name": "The Rules Not Shadows Rule", "body": "Separate with a rule, emphasise with an ink fill. A shadow is never the answer.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** open every table with the black \"Best for\" verdict row and close it with the offer row.",
+      "**Do** mark factual presence with filled and empty 11px dots and missing facts with an em dash, with a legend under the table.",
+      "**Do** use ink (#111111) for focus rings (2px outline, 2px offset), hovers on non-offer controls, and the active tab.",
+      "**Do** keep the disclosure band above any tab, table or offer.",
+      "**Do** use tabular numerals for prices, counts, rates and costs, including in the admin."
+    ],
+    "donts": [
+      "**Don't** use Report Red outside the masthead rule, the wordmark accent and the offer buttons.",
+      "**Don't** add shadows, rounded rectangles, gradients or card grids.",
+      "**Don't** add star ratings, scores, logos as decoration, or badges that imply testing that did not happen.",
+      "**Don't** set sentences in the condensed width or in uppercase."
+    ]
+  }
+}

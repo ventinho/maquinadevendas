@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
-import { isSampleProduct, toComparable } from "@/lib/catalog";
+import { isSampleProduct, scopeLine, specKeys, toComparable } from "@/lib/catalog";
 import { NICHES, isNicheSlug, type NicheSlug } from "@/lib/site";
 import { Masthead } from "@/components/portal/Masthead";
 import { Disclosure } from "@/components/portal/Disclosure";
@@ -73,30 +73,24 @@ async function Catalog({ slug, searchParams }: { slug: NicheSlug; searchParams: 
   return (
     <>
       <TabsNav base={`/${slug}`} tabs={tabs} active={active.slug} />
-      <div className="mx-auto max-w-[1440px] px-5 pt-8 pb-16 sm:px-12">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+      <div className="mx-auto max-w-[1440px] px-5 pt-6 pb-16 sm:px-12">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
           <div>
             <h1 className="text-[clamp(2.25rem,5vw,2.75rem)] leading-none font-extrabold text-balance uppercase [font-stretch:78%]">
               {active.name}
             </h1>
-            <p className="mt-3 max-w-[62ch] text-[15px]">
-              {products.length} {products.length === 1 ? "product" : "products"} compared on the same facts, with the
-              main trade-off of each.
-            </p>
+            <p className="mt-3 max-w-[70ch] text-[15px]">{scopeLine(products.length, specKeys(products))}</p>
           </div>
           <p className="text-[13px] text-ink-soft sm:text-right">
-            Listed alphabetically
-            <br className="hidden sm:inline" /> <span className="sm:hidden">·</span> Order is not paid for
+            Listed alphabetically · Order is not paid for
+            {products.some((p) => isSampleProduct(p.id)) && (
+              <strong className="block font-semibold text-ink">Sample data: products, prices and specs are fictional</strong>
+            )}
           </p>
         </div>
-        {products.some((p) => isSampleProduct(p.id)) && (
-          <p role="note" className="mb-4 border-2 border-ink px-3 py-2 text-[13px] font-semibold">
-            Sample data for local preview: these products, prices and specs are fictional.
-          </p>
-        )}
         {products.length > 1 && (
-          <p className="mb-2 text-[13px] text-ink-soft md:hidden" aria-hidden>
-            Scroll sideways to compare all {products.length} products →
+          <p className="mb-2 text-[13px] text-ink-soft md:hidden">
+            Scroll sideways to compare all {products.length} products.
           </p>
         )}
         <ComparisonTable caption={`${active.name}: products compared`} products={products} />

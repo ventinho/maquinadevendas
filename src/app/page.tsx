@@ -16,13 +16,13 @@ export default function Home() {
         </p>
         <ul className="mt-12 grid border-t-2 border-ink md:grid-cols-2">
           {(Object.keys(NICHES) as NicheSlug[]).map((slug, i) => (
-            <li key={slug} className={`border-b border-rule ${i === 0 ? "md:border-r" : ""}`}>
-              <Link href={`/${slug}`} className="group block h-full px-0 py-8 no-underline md:px-8 md:first:pl-0">
+            <li key={slug} className={`border-b border-rule ${i === 0 ? "md:border-r md:pr-8" : "md:pl-8"}`}>
+              <Link href={`/${slug}`} className="group flex h-full flex-col items-start py-8 no-underline">
                 <h2 className="text-3xl font-extrabold uppercase [font-stretch:80%] group-hover:underline">
                   {NICHES[slug].name}
                 </h2>
-                <p className="mt-3 max-w-[52ch] text-ink-soft">{NICHES[slug].scope}</p>
-                <span className="mt-6 inline-block bg-ink px-4 py-2.5 text-sm font-bold text-paper transition-colors duration-150 group-hover:bg-report">
+                <p className="mt-3 mb-6 max-w-[52ch] text-ink-soft">{NICHES[slug].scope}</p>
+                <span className="mt-auto inline-block border-2 border-ink bg-ink px-4 py-2 text-sm font-bold text-paper transition-colors duration-150 group-hover:bg-paper group-hover:text-ink">
                   Open the tables
                 </span>
               </Link>

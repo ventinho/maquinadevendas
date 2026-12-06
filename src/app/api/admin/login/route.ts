@@ -8,6 +8,8 @@ const seeOther = (path: string) => new NextResponse(null, { status: 303, headers
 export async function POST(request: Request) {
   const form = await request.formData();
   const password = form.get("password");
+  // Sem limite global de propósito (permitiria bloquear o admin). O IP por chave é de confiança porque o `web`
+  // só escuta em 127.0.0.1 e o Caddy/Nginx acrescenta o IP real; nunca expor a porta 3000 diretamente.
   const key = `login:${clientIp(request.headers) ?? "unknown"}`;
 
   // Verificar, testar e contar sem nenhum await pelo meio: pedidos paralelos não passam entre o check e a contagem.
