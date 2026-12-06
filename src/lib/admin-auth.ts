@@ -22,6 +22,9 @@ import { USERNAME_RE, checkNewPassword, normalizeUsername } from "@/lib/password
 const TOTP_PURPOSE = "admin-totp";
 const SETUP_PURPOSE = "admin-setup";
 const LAST_STEP_KEY = "adminTotpLastStep";
+// Second lock that only advances after a correct password: stops TOTP brute force by someone who has the
+// password, yet cannot be triggered by someone who only knows the username.
+const FACTOR_LOCK_KEY = "adminSecondFactorLock";
 
 const log = (event: string, extra = "") => console.info(`[auth] ${event}${extra ? ` ${extra}` : ""}`);
 
@@ -90,10 +93,12 @@ export type LoginResult = { ok: true; userId: string } | { ok: false };
 export async function attemptLogin(input: { username: string; password: string; code: string }): Promise<LoginResult> {
   // Both reads up front and failures recorded without awaiting: the response time does not reveal
   // whether the username exists or the password was right.
-  const [user, stepRow] = await Promise.all([
+  const [user, stepRow, factorRow] = await Promise.all([
     prisma.adminUser.findUnique({ where: { username: normalizeUsername(input.username) } }),
     lastStepRow(),
+    prisma.appState.findUnique({ where: { key: FACTOR_LOCK_KEY }, select: { value: true } }),
   ]);
+  const factor = factorRow ? (JSON.parse(factorRow.value) as { n: number; until: number }) : { n: 0, until: 0 };
   if (!user || !user.totpEnabledAt) {
     await dummyVerify(input.password);
     log("failure", "reason=unknown-user");
@@ -109,7 +114,16 @@ export async function attemptLogin(input: { username: string; password: string; 
     return { ok: false };
   };
   if (!(await verifyPassword(input.password, user.passwordHash))) return fail("password");
-  if (!(await consumeSecondFactor(user, input.code, true, stepRow))) return fail("second-factor");
+  if (factor.until > Date.now()) return fail("second-factor-locked");
+  if (!(await consumeSecondFactor(user, input.code, true, stepRow))) {
+    const n = factor.n + 1;
+    const value = JSON.stringify({ n, until: Date.now() + lockMs(n) });
+    void prisma.appState
+      .upsert({ where: { key: FACTOR_LOCK_KEY }, create: { key: FACTOR_LOCK_KEY, value }, update: { value } })
+      .catch((e) => console.error("[auth] factor lock", e));
+    return fail("second-factor");
+  }
+  if (factorRow) await prisma.appState.delete({ where: { key: FACTOR_LOCK_KEY } }).catch(() => {});
   await prisma.adminUser.update({
     where: { id: user.id },
     data: {
