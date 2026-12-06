@@ -1,7 +1,7 @@
 generator client {
   provider = "prisma-client-js"
-  // musl/openssl3 = imagem node:alpine no Docker
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+  // debian/openssl3 = imagem node:bookworm-slim no Docker
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 // Produção: Supabase via Session pooler (IPv4). DIRECT_URL é usado pelas migrações do Prisma CLI.

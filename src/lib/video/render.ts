@@ -15,7 +15,7 @@ import type { VideoScript } from "./script";
 
 async function loadFonts() {
   // Satori only ships one weight; DejaVu comes from the Docker image (font-dejavu). Without it the default font is used.
-  const dir = process.env.VIDEO_FONT_DIR || "/usr/share/fonts/dejavu";
+  const dir = process.env.VIDEO_FONT_DIR || "/usr/share/fonts/truetype/dejavu";
   try {
     return [
       { name: "Sans", data: await readFile(path.join(dir, "DejaVuSans.ttf")), weight: 400 as const, style: "normal" as const },
