@@ -251,14 +251,20 @@ export const RewriteInput = z.object({
   notes: z.string().trim().max(10_000).default(""),
 });
 
-export async function rewriteComparison(input: z.infer<typeof RewriteInput>) {
+export const rewriteComparison = (input: z.infer<typeof RewriteInput>) => rewrite(input.productId, input.notes, "apply");
+
+/** 24/7 refresher: same writer, but the result is stored as a ComparisonProposal; published copy changes only when the admin applies it. */
+export const proposeComparison = (productId: string) => rewrite(productId, "", "propose");
+
+async function rewrite(productId: string, notes: string, mode: "apply" | "propose") {
+  const input = { productId, notes };
   const p = await prisma.product.findUnique({
     where: { id: input.productId },
     include: { tab: { select: { name: true } } },
   });
   if (!p) throw new Error("Este produto já não existe.");
   // Published copy is never changed unseen: the agent only edits drafts and paused products.
-  if (p.status === "PUBLISHED")
+  if (mode === "apply" && p.status === "PUBLISHED")
     throw new Error(
       "Passe o produto para rascunho ou pause-o antes de reescrever.",
     );
@@ -280,8 +286,8 @@ export async function rewriteComparison(input: z.infer<typeof RewriteInput>) {
 
   return recordRun(
     {
-      agentName: "comparison-writer",
-      actionType: "rewrite_comparison",
+      agentName: mode === "apply" ? "comparison-writer" : "comparison-refresher",
+      actionType: mode === "apply" ? "rewrite_comparison" : "propose_comparison",
       niche: p.niche,
       productId: p.id,
       model,
@@ -326,6 +332,16 @@ ${input.notes ? `\n<editor_notes>\n${input.notes}\n</editor_notes>` : ""}`,
         ],
       });
       return afterCall(usage, async () => {
+        if (mode === "propose") {
+          await prisma.comparisonProposal.create({
+            data: { productId: p.id, summary: out.summary.slice(0, 400), bestFor: out.bestFor.slice(0, 160), prosJson: out.pros, consJson: out.cons },
+          });
+          return {
+            usage,
+            summary: `Proposta de texto novo para "${p.title}", comparado com ${peers.length} concorrentes.`,
+            result: { id: p.id, title: p.title },
+          };
+        }
         // Re-checked at save time: the admin may have published it during the 10-60 s call.
         const { count } = await prisma.product.updateMany({
           where: { id: p.id, status: { not: "PUBLISHED" } },

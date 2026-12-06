@@ -1,0 +1,121 @@
+// Pure helpers (no imports) so node:test can load them.
+
+/** Bare lower-case host without "www.", or null for anything that is not an http(s) URL. */
+export function domainOf(url: string): string | null {
+  try {
+    const u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u.hostname.toLowerCase().replace(/^www\./, "") : null;
+  } catch {
+    return null;
+  }
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+// Pages come from strangers (anyone can list a website on OpenStreetMap), so every pattern here runs in linear time
+// on a capped input: no unbounded lazy scans, no quantifiers that can restart at every position.
+const MAX_HTML = 300_000;
+const BLOCK = /<(script|style|noscript|svg|template)\b/gi;
+
+/** Removes <script>…</script> style blocks and <!-- comments --> with indexOf (linear); an unclosed one cuts the rest. */
+function stripBlocks(html: string): string {
+  const lower = html.toLowerCase();
+  let out = "";
+  let i = 0;
+  while (i < html.length) {
+    BLOCK.lastIndex = i;
+    const m = BLOCK.exec(lower);
+    const c = lower.indexOf("<!--", i);
+    if (!m && c < 0) break;
+    const isComment = c >= 0 && (!m || c < m.index);
+    const start = isComment ? c : m!.index;
+    out += html.slice(i, start) + " ";
+    const close = isComment ? "-->" : `</${m![1]}`;
+    const end = lower.indexOf(close, start + 4);
+    if (end < 0) return out;
+    i = isComment ? end + 3 : Math.max(lower.indexOf(">", end), end) + 1;
+  }
+  return out + html.slice(i);
+}
+
+/** Visible text of a page, collapsed, without scripts/styles. */
+export function htmlToText(html: string): string {
+  return stripBlocks(html.slice(0, MAX_HTML))
+    .replace(/<[^<>]*>/g, " ")
+    .replace(/&(#x?[0-9a-f]{1,6}|[a-z]{1,8});/gi, (m, e: string) => {
+      if (e[0] === "#") {
+        const code = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+        return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : " ";
+      }
+      return ENTITIES[e.toLowerCase()] ?? m;
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const EMAIL = /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,6}\.[a-z]{2,24}/gi;
+export const isEmail = (e: string) => e.length <= 254 && /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,6}\.[a-z]{2,24}$/.test(e);
+
+/** Addresses from mailto: links and from the visible text, lower-cased and de-duplicated. */
+export function extractEmails(html: string): string[] {
+  const found = new Set<string>();
+  for (const m of html.slice(0, MAX_HTML).matchAll(/mailto:([^"'?>\s]{1,254})/gi)) {
+    try {
+      const e = decodeURIComponent(m[1]).toLowerCase();
+      if (isEmail(e)) found.add(e);
+    } catch {
+      // malformed escape
+    }
+  }
+  for (const m of htmlToText(html).matchAll(EMAIL)) found.add(m[0].toLowerCase().replace(/\.$/, ""));
+  return [...found].filter((e) => !/\.(png|jpe?g|gif|webp|svg)$/.test(e));
+}
+
+// Role mailboxes, best first. A person's address (jane@, j.smith@) is never kept: no personal data in the leads table.
+const ROLES = ["sales", "hello", "info", "enquiries", "enquiry", "contact", "office", "team", "general", "mail", "admin", "hi", "studio", "reception", "accounts"];
+
+export const isRoleEmail = (email: string) => ROLES.includes(email.split("@")[0]);
+
+/** Best valid role address on the company's own domain (or a subdomain of it), or null. */
+export function pickRoleEmail(emails: string[], domain: string): string | null {
+  const own = emails.filter((e) => {
+    const d = e.split("@")[1] ?? "";
+    return isEmail(e) && isRoleEmail(e) && (d === domain || d.endsWith(`.${domain}`));
+  });
+  own.sort((a, b) => ROLES.indexOf(a.split("@")[0]) - ROLES.indexOf(b.split("@")[0]));
+  return own[0] ?? null;
+}
+
+/**
+ * UK rules (PECR) allow B2B email without prior consent only to corporate subscribers (limited companies, LLPs, plc);
+ * sole traders and partnerships count as individuals. A registered-company footer is the signal used here.
+ */
+export function corporateSignal(text: string): boolean {
+  return /\b(registered in (england|scotland|wales|northern ireland)|company (registration )?(no\.?|number)|registered (office|company)|\bltd\b|\blimited\b|\bllp\b|\bplc\b)/i.test(text);
+}
+
+/** Problems that make a draft unusable; empty = fine. Same voice rules as the rest of the site. */
+export function copyProblems(subject: string, body: string): string[] {
+  const out: string[] = [];
+  const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+  if (words(body) < 35 || words(body) > 150) out.push("tamanho do texto");
+  if (words(subject) < 1 || words(subject) > 8) out.push("assunto");
+  const all = `${subject} ${body}`;
+  if (/\b(I|[Ww]e|[Mm]y|[Oo]urs?|[Uu]s|I'm|[Ww]e're|I've)\b/.test(all)) out.push("primeira pessoa");
+  if (/https?:\/\/|www\./i.test(all)) out.push("contém links");
+  if (/\b(amazing|game[- ]?changer|revolutionary|incredible|unbelievable|must[- ]have|limited time|act now|guaranteed|free money)\b/i.test(all)) out.push("linguagem exagerada");
+  return out;
+}
+
+/** Final text: body, affiliate disclosure, comparison link, sender identity, postal address and opt-out link. */
+export function composeEmail(p: { body: string; brand: string; site: string; pageUrl: string; postalAddress: string; unsubscribeUrl: string }): string {
+  return [
+    p.body.trim(),
+    `${p.brand} is an independent comparison site and may earn a commission if a purchase is made through links on it. This never changes the comparison.`,
+    `Side-by-side comparison: ${p.pageUrl}`,
+    "--",
+    `${p.brand} · ${p.site}`,
+    p.postalAddress.trim(),
+    `To stop receiving these emails: ${p.unsubscribeUrl}`,
+  ].join("\n\n");
+}

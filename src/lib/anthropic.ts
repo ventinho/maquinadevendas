@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Niche } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { currentTrigger } from "@/lib/autopilot/context";
 
 // Models per CLAUDE.md §6: Haiku for extraction/structuring, Sonnet for comparisons. Change here only.
 export const MODELS = { fast: "claude-haiku-4-5", deep: "claude-sonnet-4-6" } as const;
@@ -36,7 +37,7 @@ export async function recordRun<T>(
   work: () => Promise<{ usage: Usage; summary: string; result: T; productId?: string }>,
 ): Promise<T> {
   const started = Date.now();
-  const base = { agentName: meta.agentName, actionType: meta.actionType, niche: meta.niche, modelUsed: meta.model };
+  const base = { agentName: meta.agentName, actionType: meta.actionType, niche: meta.niche, modelUsed: meta.model, trigger: currentTrigger() };
   try {
     const { usage, summary, result, productId } = await work();
     // The work is done (product saved): a failed log row must not report the run as failed.

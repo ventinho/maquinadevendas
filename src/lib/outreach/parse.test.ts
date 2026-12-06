@@ -1,0 +1,59 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { composeEmail, copyProblems, corporateSignal, domainOf, extractEmails, htmlToText, isRoleEmail, pickRoleEmail } from "./parse.ts";
+
+test("domínio: sem www, só http(s)", () => {
+  assert.equal(domainOf("https://www.Acme.co.uk/about"), "acme.co.uk");
+  assert.equal(domainOf("acme.com"), "acme.com");
+  assert.equal(domainOf("ftp://acme.com"), null);
+  assert.equal(domainOf("not a url"), null);
+});
+
+test("texto: sem scripts nem tags, entidades decodificadas", () => {
+  assert.equal(htmlToText("<p>Tom &amp; Co</p><script>alert(1)</script><b>Ltd&#46;</b>"), "Tom & Co Ltd.");
+});
+
+test("emails: mailto e texto; só endereços de função no domínio da empresa", () => {
+  const html = `<a href="mailto:Info@acme.co.uk?subject=hi">x</a> Write to jane.smith@acme.co.uk or sales@acme.co.uk, not hello@gmail.com <img src="logo@2x.png">`;
+  const all = extractEmails(html);
+  assert.ok(all.includes("info@acme.co.uk") && all.includes("jane.smith@acme.co.uk"));
+  assert.ok(!all.some((e) => e.endsWith(".png")));
+  assert.equal(pickRoleEmail(all, "acme.co.uk"), "sales@acme.co.uk");
+  assert.equal(pickRoleEmail(["jane@acme.co.uk", "hello@gmail.com"], "acme.co.uk"), null);
+  assert.ok(isRoleEmail("info@x.com") && !isRoleEmail("jane@x.com"));
+});
+
+test("sinal de sociedade (PECR): Ltd, LLP, número de empresa", () => {
+  assert.ok(corporateSignal("Acme Widgets Ltd. Registered in England No. 123"));
+  assert.ok(corporateSignal("Company number 01234567"));
+  assert.ok(!corporateSignal("Jane's bakery, family run since 1990"));
+});
+
+test("regras do texto: primeira pessoa, links, exagero, tamanho", () => {
+  const ok = "Hello team at Acme. The Acme website lists twelve open roles and a manual application form. Plainspec has a side-by-side comparison of Pinpoint against other applicant tracking tools, covering price, integrations and setup time. Teams hiring at that pace often use one. Would a link to the comparison be useful?";
+  assert.deepEqual(copyProblems("hiring tools compared", ok), []);
+  assert.ok(copyProblems("x", ok.replace("Plainspec has", "We have")).includes("primeira pessoa"));
+  assert.ok(copyProblems("x", ok + " See https://x.io").includes("contém links"));
+  assert.ok(copyProblems("x", "Too short.").includes("tamanho do texto"));
+});
+
+test("email final: link, identidade, morada, aviso de afiliado e opt-out", () => {
+  const t = composeEmail({ body: "Body.", brand: "Plainspec", site: "https://p.io", pageUrl: "https://p.io/b2b-saas/x", postalAddress: "1 Main St", unsubscribeUrl: "https://p.io/api/unsubscribe?e=a" });
+  for (const part of ["https://p.io/b2b-saas/x", "1 Main St", "commission", "To stop receiving these emails: https://p.io/api/unsubscribe?e=a"]) assert.ok(t.includes(part), part);
+});
+
+test("tempo linear em HTML hostil (sem ReDoS)", () => {
+  const t0 = Date.now();
+  for (const evil of ["<".repeat(300_000), "a".repeat(300_000), "<!--".repeat(70_000), "<script>".repeat(35_000), "mailto:".repeat(40_000)]) {
+    htmlToText(evil);
+    extractEmails(evil);
+  }
+  assert.ok(Date.now() - t0 < 3000, `demorou ${Date.now() - t0} ms`);
+});
+
+test("blocos fechados removidos, texto à volta mantido; email da OSM validado", () => {
+  assert.equal(htmlToText("a<style>x{}</style>b<!-- c -->d<SCRIPT src=x></SCRIPT>e"), "a b d e");
+  assert.equal(pickRoleEmail(["info@evil.com,x.acme.co.uk"], "acme.co.uk"), null);
+  assert.equal(pickRoleEmail(["info@co.uk"], "acme.co.uk"), null);
+  assert.equal(pickRoleEmail(["info@mail.acme.co.uk"], "acme.co.uk"), "info@mail.acme.co.uk");
+});

@@ -7,6 +7,7 @@ const ITEMS = [
   { href: "/admin", label: "Resumo" },
   { href: "/admin/products", label: "Produtos" },
   { href: "/admin/tabs", label: "Tabs" },
+  { href: "/admin/atividade", label: "Atividade" },
   { href: "/admin/agents", label: "Agentes" },
   { href: "/admin/videos", label: "Vídeos" },
   { href: "/admin/conta", label: "Conta" },

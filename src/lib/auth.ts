@@ -102,6 +102,9 @@ function sessionSecret(): string {
 
 const keyFor = (purpose: string) => Buffer.from(hkdfSync("sha256", sessionSecret(), "", `maquinadevendas:${purpose}`, 32));
 
+/** Keyed signature (base64url) for links that must not be forgeable, e.g. unsubscribe links. */
+export const signFor = (purpose: string, data: string) => createHmac("sha256", keyFor(purpose)).update(data).digest("base64url");
+
 export function seal(plain: string, purpose: string): string {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", keyFor(purpose), iv);

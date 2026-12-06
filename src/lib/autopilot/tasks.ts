@@ -1,0 +1,57 @@
+import type { Prisma } from "@prisma/client";
+
+export type TaskResult = { status: "SUCCESS" | "SKIPPED" | "FAILED"; summary: string; detail?: Prisma.InputJsonValue };
+
+export type Task = {
+  key: string;
+  action: string;
+  name: string;
+  description: string;
+  everyMin: number;
+  /** Rough API cost of one run; the scheduler skips the task when it would cross the daily budget. */
+  estCostUsd: number;
+  run: () => Promise<TaskResult>;
+};
+
+// Order = priority within a tick. Implementations load lazily (the video one pulls in next/og and ffmpeg helpers).
+export const TASKS = [
+  {
+    key: "prospector",
+    action: "prospect_and_draft",
+    name: "Prospeção B2B",
+    description: "Procura empresas que usariam o software publicado, lê o site, guarda só o email geral da empresa e escreve um rascunho de email. Nada é enviado sem a sua aprovação.",
+    everyMin: 180,
+    estCostUsd: 0.12,
+    run: async () => (await import("@/lib/outreach/prospect")).prospectOnce(),
+  },
+  {
+    key: "video-maker",
+    action: "generate_missing_video",
+    name: "Vídeos em falta",
+    description: "Gera o vídeo (voz em inglês e música) de um produto publicado que ainda não tem. A publicação nas redes continua a ser só com o seu clique.",
+    everyMin: 360,
+    estCostUsd: 0.03,
+    run: async () => (await import("./jobs")).videoForMissingProduct(),
+  },
+  {
+    key: "link-auditor",
+    action: "audit_links",
+    name: "Auditoria de links",
+    description: "Verifica se os links de afiliado e as imagens dos produtos publicados ainda respondem. Não gasta créditos da API.",
+    everyMin: 1440,
+    estCostUsd: 0,
+    run: async () => (await import("./jobs")).auditLinks(),
+  },
+  {
+    key: "comparison-refresher",
+    action: "propose_comparison",
+    name: "Atualizar comparações",
+    description: "Reescreve o texto da comparação mais antiga (com mais de 30 dias) como proposta. O texto publicado só muda quando a aplica.",
+    everyMin: 1440,
+    estCostUsd: 0.06,
+    run: async () => (await import("./jobs")).proposeOldestComparison(),
+  },
+] as const satisfies readonly Task[];
+
+export type TaskKey = (typeof TASKS)[number]["key"];
+export const isTaskKey = (k: string): k is TaskKey => TASKS.some((t) => t.key === k);

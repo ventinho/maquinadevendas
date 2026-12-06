@@ -117,9 +117,18 @@ Sempre que executares tarefas complexas ou modulares, orquestra os subagentes es
 
 ---
 
+## 8.1 Agentes 24/7 & Prospeção B2B (`/admin/atividade`)
+
+- **Agendador:** `src/instrumentation.ts` arranca `src/lib/autopilot/scheduler.ts` (tique de 60 s, *lease* em `AppState` para nunca correr duas vezes). Tarefas em `src/lib/autopilot/tasks.ts`: prospeção (3 h), vídeos em falta (6 h), auditoria de links (24 h), atualizar comparações (24 h). Cada execução fica em `AgentActivity`; as chamadas à API ficam em `AgentRun` com `trigger` `auto`/`manual`.
+- **Teto diário:** `AGENTS_DAILY_BUDGET_USD` (padrão 3 USD, dia UTC) só para execuções automáticas; atingido o teto, as tarefas ficam como "ignorado". `AGENTS_AUTOPILOT=off` desliga tudo; no admin há pausa geral e interruptor por agente.
+- **Prospeção (estilo Sellbird, implementação própria):** empresas do OpenStreetMap (Nominatim + Overpass) por cidade (`OUTREACH_CITIES`), só emails de função (info@, sales@…) no domínio da própria empresa, sinal de sociedade para o PECR (`OUTREACH_REQUIRE_COMPANY`), verificação MX, texto do site tratado como não confiável. `claude-sonnet-4-6` escreve um **rascunho** na terceira pessoa; **nada é enviado sem "Aprovar e enviar" + confirmação no admin**. O rodapé (link com UTMs, marca, `OUTREACH_POSTAL_ADDRESS`, aviso de afiliado, opt-out assinado por HMAC em `/api/unsubscribe`, cabeçalhos List-Unsubscribe/RFC 8058) é acrescentado no envio por SMTP (`SMTP_*`, `OUTREACH_FROM`). Limites `OUTREACH_MAX_DRAFTS_PER_DAY` (10) e `OUTREACH_MAX_DAILY_SENDS` (20); `DoNotContact` bloqueia endereços e domínios para sempre. Respostas não são lidas pela app (sem IMAP).
+- **Comparações:** o agente cria `ComparisonProposal`; o texto publicado só muda quando o administrador clica "Aplicar".
+
+---
+
 ## 9. Variáveis de Ambiente (`.env`, ver `.env.example`)
 
-`DATABASE_URL`, `DIRECT_URL`, `ANTHROPIC_API_KEY`, `SESSION_SECRET` (32+), `ADMIN_SETUP_TOKEN` (32+, só para o primeiro registo), `WEBHOOK_SECRET` (32+), `IP_HASH_SALT`, `PUBLIC_BASE_URL`, `VIDEO_DIR`, `FFMPEG_PATH` (opcional), `PIPER_PATH` e `PIPER_VOICE` (voz dos vídeos), `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`; `POSTGRES_*` só para desenvolvimento local.
+`DATABASE_URL`, `DIRECT_URL`, `ANTHROPIC_API_KEY`, `SESSION_SECRET` (32+), `ADMIN_SETUP_TOKEN` (32+, só para o primeiro registo), `WEBHOOK_SECRET` (32+), `IP_HASH_SALT`, `PUBLIC_BASE_URL`, `VIDEO_DIR`, `FFMPEG_PATH` (opcional), `PIPER_PATH` e `PIPER_VOICE` (voz dos vídeos), `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`, `AGENTS_AUTOPILOT`, `AGENTS_DAILY_BUDGET_USD`, `OUTREACH_CITIES`, `OUTREACH_REQUIRE_COMPANY`, `OUTREACH_MAX_DRAFTS_PER_DAY`, `OUTREACH_MAX_DAILY_SENDS`, `OUTREACH_POSTAL_ADDRESS`, `OUTREACH_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`; `POSTGRES_*` só para desenvolvimento local.
 
 ---
 
@@ -150,7 +159,9 @@ Sempre que executares tarefas complexas ou modulares, orquestra os subagentes es
 │   │   ├── agents.ts          # Agentes de catálogo
 │   │   ├── auth.ts            # Utilizador único, scrypt, TOTP, sessões
 │   │   ├── video/             # Guião, modelos de imagem, ffmpeg
-│   │   └── social/            # Instagram e TikTok
+│   │   ├── social/            # Instagram e TikTok
+│   │   ├── autopilot/         # Agendador 24/7, teto diário, tarefas
+│   │   └── outreach/          # Prospeção B2B: descoberta, rascunhos, envio SMTP
 │   └── proxy.ts               # Proteção do /admin e 404 de produtos
 ├── scripts/
 │   ├── enrich-catalog.ts      # Pipeline batch via API da Anthropic -> PostgreSQL

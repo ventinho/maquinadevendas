@@ -78,6 +78,8 @@ model Product {
   conversions ConversionWebhook[]
   agentRuns   AgentRun[]
   videos      ProductVideo[]
+  outreach    OutreachEmail[]
+  proposals   ComparisonProposal[]
 
   @@unique([niche, slug])
   @@index([niche, status])
@@ -128,10 +130,13 @@ model AgentRun {
   status           RunStatus @default(SUCCESS)
   logSummary       String
   errorMessage     String?
+  /// "manual" (admin click) or "auto" (24/7 scheduler); the daily budget counts only "auto".
+  trigger          String    @default("manual")
   createdAt        DateTime  @default(now())
 
   @@index([createdAt])
   @@index([agentName, status])
+  @@index([trigger, createdAt])
 }
 
 enum VideoStatus {
@@ -198,4 +203,115 @@ model AdminSession {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+// ---------- 24/7 agents ----------
+
+enum ActivityStatus {
+  SUCCESS
+  FAILED
+  SKIPPED
+}
+
+/// One unit of work by any agent (scheduled task or admin action), shown on /admin/atividade.
+model AgentActivity {
+  id         String         @id @default(cuid())
+  agent      String
+  action     String
+  status     ActivityStatus
+  summary    String
+  detailJson Json?
+  costUsd    Float          @default(0)
+  trigger    String         @default("auto")
+  createdAt  DateTime       @default(now())
+
+  @@index([createdAt])
+  @@index([agent, createdAt])
+}
+
+enum LeadStatus {
+  NEW
+  DRAFTED
+  SENT
+  SKIPPED
+  OPTED_OUT
+}
+
+/// A business found by the prospector. Only a role address (info@, sales@...) is kept, never a person's name.
+model Lead {
+  id          String          @id @default(cuid())
+  domain      String          @unique
+  companyName String
+  website     String
+  email       String
+  city        String?
+  category    String?
+  source      String          @default("openstreetmap")
+  sourceRef   String?
+  signalsJson Json            @default("[]")
+  status      LeadStatus      @default(NEW)
+  note        String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  emails      OutreachEmail[]
+
+  @@index([status, createdAt])
+}
+
+enum OutreachStatus {
+  DRAFT
+  SENDING
+  SENT
+  REJECTED
+  FAILED
+}
+
+/// Cold email draft. Leaves the server only when the admin clicks "Aprovar e enviar".
+model OutreachEmail {
+  id           String         @id @default(cuid())
+  leadId       String
+  lead         Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  toEmail      String
+  subject      String
+  body         String
+  status       OutreachStatus @default(DRAFT)
+  errorMessage String?
+  messageId    String?
+  sentAt       DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/// Opt-outs and manual blocks: a lower-case email address or a bare domain.
+model DoNotContact {
+  id        String   @id @default(cuid())
+  value     String   @unique
+  reason    String
+  createdAt DateTime @default(now())
+}
+
+enum ProposalStatus {
+  PENDING
+  APPLIED
+  DISCARDED
+}
+
+/// A refreshed comparison text for a PUBLISHED product: applied only by the admin.
+model ComparisonProposal {
+  id        String         @id @default(cuid())
+  productId String
+  product   Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  summary   String
+  bestFor   String
+  prosJson  Json
+  consJson  Json
+  status    ProposalStatus @default(PENDING)
+  createdAt DateTime       @default(now())
+  decidedAt DateTime?
+
+  @@index([status, createdAt])
 }

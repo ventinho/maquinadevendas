@@ -1,0 +1,85 @@
+import { prisma } from "@/lib/prisma";
+import { proposeComparison } from "@/lib/agents";
+import { generateProductVideo } from "@/lib/video/generate";
+import { publicFetch } from "@/lib/outreach/web";
+import type { TaskResult } from "./tasks";
+
+const DAY = 86_400_000;
+
+/** One published product without a video (and no failed attempt in the last 24 h). */
+export async function videoForMissingProduct(): Promise<TaskResult> {
+  const p = await prisma.product.findFirst({
+    where: {
+      status: "PUBLISHED",
+      videos: { none: { OR: [{ status: "RENDERED" }, { status: "FAILED", createdAt: { gte: new Date(Date.now() - DAY) } }] } },
+    },
+    orderBy: { publishedAt: "asc" },
+    select: { id: true, title: true },
+  });
+  if (!p) return { status: "SKIPPED", summary: "Todos os produtos publicados já têm vídeo." };
+  const r = await generateProductVideo(p.id);
+  return { status: r.ok ? "SUCCESS" : "FAILED", summary: r.message, detail: { productId: p.id, videoId: r.id } };
+}
+
+export type LinkIssue = { productId: string; title: string; kind: "afiliado" | "imagem"; url: string; problem: string };
+
+/** 403/429/503 usually mean bot protection, not a dead link: reported apart so they are not mistaken for broken offers. */
+export function classify(status: number | null): "ok" | "blocked" | "broken" {
+  if (status === null) return "broken";
+  if (status < 400) return "ok";
+  return status === 403 || status === 429 || status === 503 ? "blocked" : "broken";
+}
+
+/** Checks every published product's affiliate URL and image. No API cost. */
+export async function auditLinks(): Promise<TaskResult> {
+  const products = await prisma.product.findMany({
+    where: { status: "PUBLISHED" },
+    select: { id: true, title: true, affiliateUrl: true, imageUrl: true },
+    take: 200,
+  });
+  if (!products.length) return { status: "SKIPPED", summary: "Não há produtos publicados para verificar." };
+  const issues: LinkIssue[] = [];
+  let checked = 0;
+  const deadline = Date.now() + 30 * 60_000; // stays inside the scheduler's 45-minute lock
+  for (const p of products) {
+    if (Date.now() > deadline) break;
+    for (const [kind, url] of [["afiliado", p.affiliateUrl], ["imagem", p.imageUrl]] as const) {
+      if (!url) continue;
+      checked++;
+      const r = await publicFetch(url, { maxBytes: 0, timeoutMs: 15_000, maxHops: 8 });
+      const c = classify(r?.status ?? null);
+      if (c === "ok" && kind === "imagem" && r && !r.contentType.startsWith("image/")) {
+        issues.push({ productId: p.id, title: p.title, kind, url, problem: `não devolve uma imagem (${r.contentType || "sem tipo"})` });
+      } else if (c !== "ok") {
+        issues.push({
+          productId: p.id,
+          title: p.title,
+          kind,
+          url,
+          problem: r ? (c === "blocked" ? `bloqueado a robôs (HTTP ${r.status}); confirme no browser` : `HTTP ${r.status}`) : "sem resposta (DNS, ligação ou tempo esgotado)",
+        });
+      }
+    }
+  }
+  const broken = issues.filter((i) => !i.problem.startsWith("bloqueado")).length;
+  return {
+    status: broken ? "FAILED" : "SUCCESS",
+    summary: issues.length
+      ? `${checked} links verificados: ${broken} com problemas e ${issues.length - broken} bloqueados a robôs.`
+      : `${checked} links verificados, todos a responder.`,
+    detail: { issues },
+  };
+}
+
+/** Oldest published comparison (30+ days, no proposal in the last 30 days) gets a rewrite proposal. */
+export async function proposeOldestComparison(): Promise<TaskResult> {
+  const cutoff = new Date(Date.now() - 30 * DAY);
+  const p = await prisma.product.findFirst({
+    where: { status: "PUBLISHED", updatedAt: { lt: cutoff }, proposals: { none: { createdAt: { gte: cutoff } } } },
+    orderBy: { updatedAt: "asc" },
+    select: { id: true },
+  });
+  if (!p) return { status: "SKIPPED", summary: "Nenhuma comparação publicada tem mais de 30 dias sem proposta." };
+  const r = await proposeComparison(p.id);
+  return { status: "SUCCESS", summary: `Proposta de texto novo para "${r.title}" à espera de aprovação.`, detail: { productId: r.id } };
+}

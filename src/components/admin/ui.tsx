@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 export const th = "px-3 py-2 text-left text-[11px] font-bold uppercase tracking-[0.04em] whitespace-nowrap";
 export const thNum = `${th} text-right`;
 export const td = "px-3 py-2 align-top";
-export const tdNum = "px-3 py-2 text-right align-top whitespace-nowrap";
+export const tdNum = "px-3 py-2 text-right align-top whitespace-nowrap tabular-nums";
 export const row = "border-b border-rule last:border-b-0";
 export const input =
   "w-full rounded-lg border border-rule bg-surface px-2.5 py-1.5 text-sm aria-invalid:border-brand-darker aria-invalid:border-2 focus-visible:outline-offset-0";
@@ -84,4 +84,5 @@ export const STATUS_LABEL: Record<string, string> = {
   PAUSED: "pausado",
   SUCCESS: "sucesso",
   FAILED: "falhou",
+  SKIPPED: "ignorado",
 };
