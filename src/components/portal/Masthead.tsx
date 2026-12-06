@@ -1,31 +1,43 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { BRAND, NICHES, type NicheSlug } from "@/lib/site";
+import { localePath, type Locale } from "@/lib/i18n/config";
+import { getMessages } from "@/lib/i18n/messages";
 import { StickyHeader } from "./effects";
+import { LanguageMenu } from "./LanguageMenu";
 import { Mark } from "./icons";
 
-export function Masthead({ current }: { current?: NicheSlug }) {
+/** `path` (without locale) is the page's own address, used by the language menu until the URL is known. */
+export function Masthead({ locale, current, path = "/" }: { locale: Locale; current?: NicheSlug; path?: string }) {
+  const t = getMessages(locale);
   return (
     <StickyHeader>
-      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-3.5 sm:px-10">
-        <Link href="/" className="flex items-center gap-2.5 no-underline">
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3.5 sm:px-10">
+        <Link href={localePath(locale, "/")} className="order-1 mr-auto flex items-center gap-2.5 no-underline">
           <Mark />
           <span className="text-[22px] leading-none font-extrabold tracking-[-0.02em]">{BRAND}</span>
         </Link>
-        <nav aria-label="Sections">
+        <nav aria-label={t.nav.sections} className="order-3 w-full md:order-2 md:w-auto">
           <ul className="flex gap-1 text-[15px]">
             {(Object.keys(NICHES) as NicheSlug[]).map((slug) => (
               <li key={slug}>
                 <Link
-                  href={`/${slug}`}
+                  href={localePath(locale, `/${slug}`)}
                   aria-current={slug === current ? "page" : undefined}
                   className="block rounded-full px-3.5 py-1.5 font-semibold no-underline transition-colors duration-200 hover:bg-band aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-darker"
                 >
-                  {NICHES[slug].name}
+                  {t.niches[slug].name}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
+        <div className="order-2 md:order-3">
+          {/* usePathname needs a Suspense boundary on routes with request-time params. */}
+          <Suspense fallback={<LanguageMenu locale={locale} label={t.nav.language} path={path} />}>
+            <LanguageMenu locale={locale} label={t.nav.language} path={path} />
+          </Suspense>
+        </div>
       </div>
     </StickyHeader>
   );

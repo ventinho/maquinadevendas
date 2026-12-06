@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 /** Switch that hides spec rows where every product has the same value. */
-export function DiffToggle({ target, hidden }: { target: string; hidden: number }) {
+/** `count` is the already-translated "(3 identical rows)". */
+export function DiffToggle({ target, label, count }: { target: string; label: string; count: string }) {
   const [on, setOn] = useState(false);
   const toggle = () => {
     const next = !on;
@@ -24,10 +25,8 @@ export function DiffToggle({ target, hidden }: { target: string; hidden: number 
           className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform duration-300 ease-[var(--ease-out-expo)] ${on ? "translate-x-5" : ""}`}
         />
       </span>
-      Show only differences
-      <span className="font-normal text-ink-soft">
-        ({hidden} identical row{hidden === 1 ? "" : "s"})
-      </span>
+      {label}
+      <span className="font-normal text-ink-soft">{count}</span>
     </button>
   );
 }

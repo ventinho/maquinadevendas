@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: "Objective, side-by-side comparisons of business software and wellness products.",
   metadataBase: new URL(SITE_URL),
   applicationName: BRAND,
-  openGraph: { type: "website", siteName: BRAND, locale: "en_US" },
+  openGraph: { type: "website", siteName: BRAND },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   formatDetection: { telephone: false, email: false, address: false },
@@ -28,7 +28,8 @@ export const viewport: Viewport = { themeColor: "#faf7ff" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} h-full`}>
+    // suppressHydrationWarning: the [lang] layout sets <html lang> before hydration on translated pages.
+    <html lang="en" suppressHydrationWarning className={`${archivo.variable} h-full`}>
       <body className="min-h-full flex flex-col">
         {children}
         <RegisterServiceWorker />

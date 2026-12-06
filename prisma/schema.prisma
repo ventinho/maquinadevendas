@@ -1,5 +1,5 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
   // debian/openssl3 = imagem node:bookworm-slim no Docker
   binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
@@ -34,12 +34,13 @@ enum PayoutMethod {
 }
 
 model CategoryTab {
-  id        String    @id @default(cuid())
-  niche     Niche
-  slug      String
-  name      String
-  sortOrder Int       @default(0)
-  products  Product[]
+  id           String           @id @default(cuid())
+  niche        Niche
+  slug         String
+  name         String
+  sortOrder    Int              @default(0)
+  products     Product[]
+  translations TabTranslation[]
 
   @@unique([niche, slug])
   @@index([niche, sortOrder])
@@ -74,12 +75,13 @@ model Product {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  clicks      ClickEvent[]
-  conversions ConversionWebhook[]
-  agentRuns   AgentRun[]
-  videos      ProductVideo[]
-  outreach    OutreachEmail[]
-  proposals   ComparisonProposal[]
+  clicks       ClickEvent[]
+  conversions  ConversionWebhook[]
+  agentRuns    AgentRun[]
+  videos       ProductVideo[]
+  outreach     OutreachEmail[]
+  proposals    ComparisonProposal[]
+  translations ProductTranslation[]
 
   @@unique([niche, slug])
   @@index([niche, status])
@@ -314,4 +316,37 @@ model ComparisonProposal {
   decidedAt DateTime?
 
   @@index([status, createdAt])
+}
+
+/// Product copy in one non-English locale. The title is a brand name and is not translated.
+/// sourceHash = hash of the English fields it was made from; a mismatch means stale (English is shown instead).
+model ProductTranslation {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  locale     String
+  summary    String
+  bestFor    String
+  priceLabel String?
+  specsJson  Json
+  prosJson   Json
+  consJson   Json
+  sourceHash String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([productId, locale])
+}
+
+model TabTranslation {
+  id         String      @id @default(cuid())
+  tabId      String
+  tab        CategoryTab @relation(fields: [tabId], references: [id], onDelete: Cascade)
+  locale     String
+  name       String
+  sourceHash String
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@unique([tabId, locale])
 }

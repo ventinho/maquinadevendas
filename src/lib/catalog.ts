@@ -3,11 +3,11 @@ import { z } from "zod";
 // Product JSON is written by agents and the admin: validate on read so one bad row cannot break the page.
 const SpecValueSchema = z.union([z.string(), z.number(), z.boolean()]);
 // Prefer the list form: Postgres jsonb reorders object keys, a list keeps the row order the author chose.
-const Specs = z.union([
+export const Specs = z.union([
   z.array(z.object({ label: z.string(), value: SpecValueSchema })),
   z.record(z.string(), SpecValueSchema).transform((o) => Object.entries(o).map(([label, value]) => ({ label, value }))),
 ]);
-const List = z.array(z.string());
+export const List = z.array(z.string());
 
 export type SpecValue = z.infer<typeof SpecValueSchema>;
 
@@ -59,16 +59,32 @@ export function priceOf(priceLabel: string | null, specs: Record<string, SpecVal
 
 export const isSampleProduct = (id: string) => id.startsWith("sample_");
 
+export type ScopeWords = {
+  none: string;
+  few: string;
+  many: string;
+  noun: (n: number) => string;
+  join: (xs: string[]) => string;
+  /** Lower-case plain words inside the sentence (off for German, where nouns keep their capital). */
+  lower: boolean;
+};
+
+const EN_SCOPE: ScopeWords = {
+  none: "{count} {products} compared, with the main trade-off of each.",
+  few: "{count} {products} compared on {facts}, plus the main trade-off of each.",
+  many: "{count} {products} compared on {total} facts, including {facts}, plus the main trade-off of each.",
+  noun: (n) => (n === 1 ? "product" : "products"),
+  join: (xs) => (xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`),
+  lower: true,
+};
+
 /** "3 products compared on vitamin C form, concentration, fragrance-free and pH, plus the main trade-off of each." */
-export function scopeLine(count: number, keys: string[]): string {
-  const noun = count === 1 ? "product" : "products";
+export function scopeLine(count: number, keys: string[], w: ScopeWords = EN_SCOPE): string {
   // Lower-case the first letter of plain words only, so labels like "SPF" or "pH" keep their casing.
-  const facts = keys.map((k) => (/^[A-Z][a-z]/.test(k) ? k[0].toLowerCase() + k.slice(1) : k));
-  if (facts.length === 0) return `${count} ${noun} compared, with the main trade-off of each.`;
-  const join = (xs: string[]) => (xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+  const facts = w.lower ? keys.map((k) => (/^\p{Lu}\p{Ll}/u.test(k) ? k[0].toLowerCase() + k.slice(1) : k)) : keys;
+  const fill = (tpl: string, list: string[]) =>
+    tpl.replace("{count}", String(count)).replace("{products}", w.noun(count)).replace("{total}", String(facts.length)).replace("{facts}", w.join(list));
+  if (facts.length === 0) return fill(w.none, []);
   // Never present a cut list as complete: past four facts, state the total and say "including".
-  if (facts.length > 4) {
-    return `${count} ${noun} compared on ${facts.length} facts, including ${join(facts.slice(0, 3))}, plus the main trade-off of each.`;
-  }
-  return `${count} ${noun} compared on ${join(facts)}, plus the main trade-off of each.`;
+  return facts.length > 4 ? fill(w.many, facts.slice(0, 3)) : fill(w.few, facts);
 }

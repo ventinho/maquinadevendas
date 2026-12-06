@@ -1,9 +1,12 @@
 import Image from "next/image";
 import hero from "@/assets/hero-workspace.jpg";
+import type { Locale } from "@/lib/i18n/config";
+import { getMessages } from "@/lib/i18n/messages";
 import { Parallax } from "./effects";
 
 /** Full photo (never cropped) drifting against the scroll, with the caption card moving the other way for depth. */
-export function PhotoBand() {
+export function PhotoBand({ locale }: { locale: Locale }) {
+  const t = getMessages(locale).photo;
   return (
     <section aria-labelledby="photo-band" className="mx-auto max-w-[1320px] px-5 pt-14 pb-6 sm:px-10 md:pt-20 md:pb-16">
       {/* Width capped by viewport height (photo is 3:2) so the whole frame fits on screen at once. */}
@@ -11,7 +14,7 @@ export function PhotoBand() {
         <Parallax shift={32}>
           <Image
             src={hero}
-            alt="A laptop, a phone and wireless earbuds laid out side by side on a desk under violet light"
+            alt={t.alt}
             placeholder="blur"
             sizes="(min-width: 1320px) 1240px, calc(100vw - 40px)"
             className="h-auto w-full rounded-[22px] shadow-lift sm:rounded-[28px]"
@@ -23,12 +26,9 @@ export function PhotoBand() {
         >
           <div className="rounded-3xl border border-white/70 bg-surface/90 p-6 shadow-lift backdrop-blur-md sm:p-8">
             <h2 id="photo-band" className="text-[clamp(1.5rem,2.6vw,2rem)] leading-[1.1] font-extrabold tracking-[-0.025em] text-balance">
-              Every product, laid out the same way
+              {t.title}
             </h2>
-            <p className="mt-3 text-[15.5px] leading-relaxed text-ink-soft">
-              Software and wellness products sit side by side in one table per category, with the same facts in every row,
-              so the differences are easy to see.
-            </p>
+            <p className="mt-3 text-[15.5px] leading-relaxed text-ink-soft">{t.body}</p>
           </div>
         </Parallax>
       </div>

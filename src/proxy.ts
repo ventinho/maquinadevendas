@@ -4,9 +4,10 @@ import { getAdminSession } from "@/lib/admin-session";
 import { adminExists } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { NICHES, isNicheSlug } from "@/lib/site";
+import { DEFAULT_LOCALE, splitLocale } from "@/lib/i18n/config";
 
-// Any path that matches no route: Next renders app/not-found with a real 404 status.
-const NOT_FOUND = "/_404/not/found";
+// Any path that matches no route (4 segments: deeper than /[lang]/[niche]/[slug]); Next answers with a real 404.
+const NOT_FOUND = "/_404/not/found/x";
 // Single-segment routes that are not niches; anything else at /<x> is an unknown niche.
 const TOP_LEVEL = new Set(["terms", "cookie-policy"]);
 
@@ -14,18 +15,27 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) return guardAdmin(request, pathname);
 
-  // /[niche]/[slug]: the page streams notFound() inside Suspense (HTTP 200), so the status is decided here.
-  const [, niche, slug] = pathname.split("/");
-  // /[niche]: an unknown niche would also stream a 200 on its first (uncached) render.
-  if (slug === undefined) {
-    return isNicheSlug(niche) || TOP_LEVEL.has(niche) ? NextResponse.next() : NextResponse.rewrite(new URL(NOT_FOUND, request.url));
+  const url = request.nextUrl.clone();
+  // /en is only the internal home of the English pages: the public English URL has no prefix.
+  if (pathname === "/en" || pathname.startsWith("/en/")) {
+    url.pathname = pathname.slice(3) || "/";
+    return NextResponse.redirect(url, 308);
   }
+  const { locale, path } = splitLocale(pathname);
+  // Unknown pages stream notFound() inside Suspense (HTTP 200), so the status is decided here.
+  if (!(await pageExists(path))) return NextResponse.rewrite(new URL(NOT_FOUND, request.url));
+  if (locale !== DEFAULT_LOCALE) return NextResponse.next();
+  url.pathname = path === "/" ? "/en" : `/en${path}`;
+  return NextResponse.rewrite(url);
+}
+
+async function pageExists(path: string): Promise<boolean> {
+  const [, niche, slug, extra] = path.split("/");
+  if (!niche) return path === "/";
+  if (extra !== undefined) return false;
+  if (slug === undefined) return isNicheSlug(niche) || TOP_LEVEL.has(niche);
   // Slugs are ASCII [a-z0-9-]; anything else (incl. malformed %-escapes) can never match.
-  const found =
-    isNicheSlug(niche) &&
-    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) &&
-    (await isPublished(`${NICHES[niche].niche}/${slug}`));
-  return found ? NextResponse.next() : NextResponse.rewrite(new URL(NOT_FOUND, request.url));
+  return isNicheSlug(niche) && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && (await isPublished(`${NICHES[niche].niche}/${slug}`));
 }
 
 // One query per interval instead of one per product request (a flood of random slugs cannot drain the pool).
@@ -68,9 +78,7 @@ export const config = {
   matcher: [
     "/admin/:path*",
     "/api/admin/:path*",
-    // Exactly two segments, first not a reserved prefix: product pages and any /<unknown>/<x>.
-    "/((?!admin/|api/|_next/|_404/)[^/]+)/([^/]+)",
-    // Exactly one segment without a dot (files such as robots.txt or favicon.ico never match).
-    "/([^/.]+)",
+    // Every public page path, in any locale; files with a dot (robots.txt, sw.js, icons) never match.
+    "/((?!admin|api/|_next/|_404/)[^.]*)",
   ],
 };

@@ -10,9 +10,18 @@ export const metadata: Metadata = {
   icons: { apple: "/admin-apple-icon.png" },
 };
 
+const INSTALL = {
+  label: "Instalar a aplicação",
+  title: "Instalar a Gestão",
+  body: "Adicione-a ao ecrã principal para abrir o painel num toque, em ecrã inteiro.",
+  ios: "Toque em Partilhar e depois em “Adicionar ao ecrã principal”.",
+  install: "Instalar",
+  later: "Agora não",
+};
+
 export default function AdminRoot({ children }: LayoutProps<"/admin">) {
   return <div lang="pt-PT" className="flex flex-1 flex-col">
       {children}
-      <InstallPrompt lang="pt" />
+      <InstallPrompt copy={INSTALL} icon="/admin-icon-192.png" />
     </div>;
 }

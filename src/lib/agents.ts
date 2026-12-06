@@ -123,7 +123,7 @@ export async function structureProduct(input: z.infer<typeof StructureInput>) {
     throw new Error("Crie primeiro pelo menos uma tab nesta secção.");
   const model = MODELS.fast;
 
-  return recordRun(
+  const saved = await recordRun(
     {
       agentName: "catalog-structurer",
       actionType: "structure_product",
@@ -220,6 +220,15 @@ Fields:
       });
     },
   );
+  // Translation failure never fails the structuring; the autopilot "translator" task retries it.
+  if (input.publish) {
+    try {
+      await (await import("@/lib/translate")).translateProduct(saved.id);
+    } catch (e) {
+      console.error("structureProduct: tradução falhou, fica para o agente automático", e);
+    }
+  }
+  return saved;
 }
 
 /** Agents never overwrite: a taken slug gets -2, -3… */

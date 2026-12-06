@@ -186,6 +186,13 @@ export async function runAgent(_prev: AgentFormState, form: FormData): Promise<A
       revalidatePath("/admin", "layout");
       return { done: { ...p, text: "Texto reescrito. Reveja-o e depois publique." } };
     }
+    if (fields.agent === "translate") {
+      if (!fields.productId) return { error: "Escolha um produto.", values: fields };
+      const { translateProduct } = await import("@/lib/translate");
+      const p = await translateProduct(fields.productId, { force: true });
+      revalidatePath("/", "layout");
+      return p ? { done: { id: p.id, title: p.title, text: `Traduzido para ${p.locales.join(", ")}.` } } : { error: "Nada para traduzir.", values: fields };
+    }
     return { error: "Agente desconhecido.", values: fields };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "O agente falhou.", values: fields };

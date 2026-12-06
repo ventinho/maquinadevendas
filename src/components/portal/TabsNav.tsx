@@ -7,7 +7,7 @@ type Tab = { slug: string; name: string; count: number };
 
 // Links, not an ARIA tablist: each tab is a real URL (?tab=slug) that can be shared and indexed.
 // A pill slides behind the active link; without JS the active link is still filled by its own styles.
-export function TabsNav({ base, tabs, active }: { base: string; tabs: Tab[]; active: string }) {
+export function TabsNav({ base, tabs, active, label }: { base: string; tabs: Tab[]; active: string; label: string }) {
   const list = useRef<HTMLUListElement>(null);
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
 
@@ -22,7 +22,7 @@ export function TabsNav({ base, tabs, active }: { base: string; tabs: Tab[]; act
   }, [active]);
 
   return (
-    <nav aria-label="Categories" className="mx-auto max-w-[1320px] px-5 sm:px-10">
+    <nav aria-label={label} className="mx-auto max-w-[1320px] px-5 sm:px-10">
       <ul ref={list} className="scroll-x relative flex gap-1 overflow-x-auto rounded-2xl border border-rule bg-surface p-1.5 shadow-soft">
         {pill && (
           <li

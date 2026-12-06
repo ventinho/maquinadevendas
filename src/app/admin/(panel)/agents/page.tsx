@@ -26,9 +26,13 @@ export default function AgentsPage() {
 
 async function Agents() {
   await connection();
-  const [drafts, runs] = await Promise.all([
+  const [drafts, products, runs] = await Promise.all([
     prisma.product.findMany({
       where: { status: { in: ["DRAFT", "PAUSED"] } },
+      orderBy: [{ niche: "asc" }, { title: "asc" }],
+      select: { id: true, title: true, status: true, niche: true },
+    }),
+    prisma.product.findMany({
       orderBy: [{ niche: "asc" }, { title: "asc" }],
       select: { id: true, title: true, status: true, niche: true },
     }),
@@ -39,6 +43,7 @@ async function Agents() {
     <>
       <AgentTrigger
         apiKeySet={Boolean(process.env.ANTHROPIC_API_KEY)}
+        products={products.map((d) => ({ id: d.id, title: d.title, status: d.status, section: NICHE_LABEL[d.niche] }))}
         drafts={drafts.map((d) => ({ id: d.id, title: d.title, status: d.status, section: NICHE_LABEL[d.niche] }))}
       />
       <SectionHead title="Últimas execuções" note={<Link href="/admin" className="underline">Custos por período no Resumo</Link>} />

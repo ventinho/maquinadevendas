@@ -5,6 +5,10 @@ import { Suspense, cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { isSampleProduct, priceOf, toComparable } from "@/lib/catalog";
 import { NICHES, SITE_URL, isNicheSlug, type NicheSlug } from "@/lib/site";
+import { alternates, isLocale, localePath, type Locale } from "@/lib/i18n/config";
+import { getMessages } from "@/lib/i18n/messages";
+import { fmt } from "@/lib/i18n/format";
+import { localizeProducts, localizeTabs } from "@/lib/i18n/content";
 import { JsonLd, breadcrumbs } from "@/components/portal/JsonLd";
 import { Masthead } from "@/components/portal/Masthead";
 import { Disclosure } from "@/components/portal/Disclosure";
@@ -14,74 +18,101 @@ import { Check, Cross, ExternalLink, Minus, Plus } from "@/components/portal/ico
 
 // Shared by generateMetadata and the page within one request. Unknown slugs already got a 404 from src/proxy.ts;
 // notFound() below only covers a product unpublished between the proxy check and the render.
-const load = cache(async (niche: string, slug: string) => {
-  if (!isNicheSlug(niche)) return null;
-  return prisma.product.findFirst({
+const load = cache(async (lang: string, niche: string, slug: string) => {
+  if (!isLocale(lang) || !isNicheSlug(niche)) return null;
+  const p = await prisma.product.findFirst({
     where: { niche: NICHES[niche].niche, slug, status: "PUBLISHED" },
-    include: { tab: { select: { slug: true, name: true } } },
+    include: { tab: { select: { id: true, slug: true, name: true } } },
   });
+  if (!p) return null;
+  const [[local], [tab]] = await Promise.all([localizeProducts(lang, [p]), localizeTabs(lang, [p.tab])]);
+  return { ...local, tab };
 });
 
-export async function generateMetadata({ params }: PageProps<"/[niche]/[slug]">): Promise<Metadata> {
-  const { niche, slug } = await params;
-  const p = await load(niche, slug);
+// Blocking on purpose: the locale and product come from params outside <Suspense>; the proxy already 404s unknown products.
+export const instant = false;
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/[niche]/[slug]">): Promise<Metadata> {
+  const { lang, niche, slug } = await params;
+  const p = await load(lang, niche, slug);
   if (!p) return {};
-  const url = `/${niche}/${slug}`;
-  const title = `${p.title}: price, specs and trade-offs`;
+  const locale = lang as Locale;
+  const path = `/${niche}/${slug}`;
+  const url = localePath(locale, path);
+  const title = fmt(getMessages(locale).product.metaTitle, { title: p.title });
   return {
     title,
     description: p.summary,
-    alternates: { canonical: url },
+    alternates: alternates(locale, path),
     openGraph: { type: "article", url, title, description: p.summary, ...(p.imageUrl ? { images: [{ url: p.imageUrl, alt: p.title }] } : {}) },
   };
 }
 
 // Slugs are only known at request time: params are read inside Suspense so the shell still prerenders.
-export default function ProductPage({ params }: PageProps<"/[niche]/[slug]">) {
+export default function ProductPage({ params }: PageProps<"/[lang]/[niche]/[slug]">) {
   return (
     <>
-      <Suspense fallback={<Masthead />}>
+      {/* Same height as the header, so nothing jumps while the request-time params stream in. */}
+      <Suspense fallback={<div aria-hidden className="h-[104px] md:h-[63px]" />}>
         <Header params={params} />
       </Suspense>
       <main className="flex-1 pt-2">
-        <Disclosure />
+        <Suspense fallback={null}>
+          <LocaleDisclosure params={params} />
+        </Suspense>
         <Suspense fallback={<div className="mx-auto mt-10 h-96 max-w-[1320px] animate-pulse rounded-3xl bg-band" />}>
           <Product params={params} />
         </Suspense>
       </main>
-      <Footer />
+      <Suspense fallback={null}>
+        <LocaleFooter params={params} />
+      </Suspense>
     </>
   );
 }
 
-async function Header({ params }: { params: PageProps<"/[niche]/[slug]">["params"] }) {
-  const { niche } = await params;
-  return <Masthead current={isNicheSlug(niche) ? niche : undefined} />;
+type Params = PageProps<"/[lang]/[niche]/[slug]">["params"];
+
+async function Header({ params }: { params: Params }) {
+  const { lang, niche, slug } = await params;
+  return <Masthead locale={lang as Locale} current={isNicheSlug(niche) ? niche : undefined} path={`/${niche}/${slug}`} />;
 }
 
-async function Product({ params }: { params: PageProps<"/[niche]/[slug]">["params"] }) {
-  const { niche: raw, slug } = await params;
-  const p = await load(raw, slug);
+async function LocaleDisclosure({ params }: { params: Params }) {
+  return <Disclosure locale={(await params).lang as Locale} />;
+}
+
+async function LocaleFooter({ params }: { params: Params }) {
+  return <Footer locale={(await params).lang as Locale} />;
+}
+
+async function Product({ params }: { params: Params }) {
+  const { lang, niche: raw, slug } = await params;
+  const p = await load(lang, raw, slug);
   if (!p) notFound();
+  const locale = lang as Locale;
+  const m = getMessages(locale);
+  const t = m.product;
   const niche = raw as NicheSlug;
   const c = toComparable(p);
   const price = priceOf(p.priceLabel, c.specs);
-  const comparisonHref = `/${niche}?tab=${p.tab.slug}`;
+  const nicheHref = localePath(locale, `/${niche}`);
+  const comparisonHref = `${nicheHref}?tab=${p.tab.slug}`;
 
   return (
     <div className="mx-auto max-w-[1320px] px-5 pt-8 pb-20 sm:px-10">
       <JsonLd
         data={breadcrumbs([
-          { name: "Home", url: SITE_URL },
-          { name: NICHES[niche].name, url: `${SITE_URL}/${niche}` },
+          { name: m.nav.home, url: `${SITE_URL}${localePath(locale, "/")}` },
+          { name: m.niches[niche].name, url: `${SITE_URL}${nicheHref}` },
           { name: p.tab.name, url: `${SITE_URL}${comparisonHref}` },
-          { name: p.title, url: `${SITE_URL}/${niche}/${p.slug}` },
+          { name: p.title, url: `${SITE_URL}${localePath(locale, `/${niche}/${p.slug}`)}` },
         ])}
       />
-      <nav aria-label="Breadcrumb" className="text-[13.5px] text-ink-soft">
-        <Link href="/" className="no-underline hover:text-brand-deep hover:underline">Home</Link>
+      <nav aria-label={m.nav.breadcrumb} className="text-[13.5px] text-ink-soft">
+        <Link href={localePath(locale, "/")} className="no-underline hover:text-brand-deep hover:underline">{m.nav.home}</Link>
         <span aria-hidden className="mx-2">/</span>
-        <Link href={`/${niche}`} className="no-underline hover:text-brand-deep hover:underline">{NICHES[niche].name}</Link>
+        <Link href={nicheHref} className="no-underline hover:text-brand-deep hover:underline">{m.niches[niche].name}</Link>
         <span aria-hidden className="mx-2">/</span>
         <Link href={comparisonHref} className="no-underline hover:text-brand-deep hover:underline">{p.tab.name}</Link>
       </nav>
@@ -97,11 +128,11 @@ async function Product({ params }: { params: PageProps<"/[niche]/[slug]">["param
 
           <dl className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-rule bg-surface p-4 shadow-soft">
-              <dt className="text-[12.5px] font-semibold text-ink-soft">Price</dt>
-              <dd className="mt-1 text-2xl font-extrabold tabular-nums">{price ?? "Not stated"}</dd>
+              <dt className="text-[12.5px] font-semibold text-ink-soft">{t.price}</dt>
+              <dd className="mt-1 text-2xl font-extrabold tabular-nums">{price ?? t.notStated}</dd>
             </div>
             <div className="rounded-2xl border border-rule bg-band p-4">
-              <dt className="text-[12.5px] font-semibold text-brand-darker">Best for</dt>
+              <dt className="text-[12.5px] font-semibold text-brand-darker">{m.common.bestFor}</dt>
               <dd className="mt-1 font-semibold">{p.bestFor}</dd>
             </div>
           </dl>
@@ -112,25 +143,25 @@ async function Product({ params }: { params: PageProps<"/[niche]/[slug]">["param
               rel="sponsored nofollow noopener"
               className="group inline-flex items-center gap-2 rounded-full bg-brand-deep px-6 py-3 text-[15px] font-bold text-white no-underline shadow-soft transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:bg-brand-darker hover:shadow-lift"
             >
-              See offer
+              {m.common.seeOffer}
               <ExternalLink width={16} height={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
             </a>
             <Link
               href={comparisonHref}
               className="inline-flex items-center rounded-full border border-rule bg-surface px-6 py-3 text-[15px] font-bold no-underline shadow-soft transition-colors hover:border-brand"
             >
-              Compare with other {p.tab.name.toLowerCase()} options
+              {fmt(t.compareOther, { tab: p.tab.name })}
             </Link>
           </div>
           {isSampleProduct(p.id) && (
-            <p className="mt-4 text-[13px] font-semibold text-brand-darker">Sample data: this product, its price and specs are fictional.</p>
+            <p className="mt-4 text-[13px] font-semibold text-brand-darker">{t.sample}</p>
           )}
         </div>
       </div>
 
       <div className="mt-14 grid gap-10 lg:grid-cols-2">
         <section aria-labelledby="specs">
-          <h2 id="specs" className="text-2xl font-extrabold tracking-[-0.02em]">Specifications</h2>
+          <h2 id="specs" className="text-2xl font-extrabold tracking-[-0.02em]">{t.specs}</h2>
           <dl className="mt-4 divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-surface shadow-soft">
             {c.specOrder.map((label) => {
               const v = c.specs[label];
@@ -141,7 +172,7 @@ async function Product({ params }: { params: PageProps<"/[niche]/[slug]">["param
                     {typeof v === "boolean" ? (
                       <span className="inline-flex items-center gap-2">
                         {v ? <Check width={17} height={17} className="text-brand-deep" /> : <Cross width={16} height={16} className="text-ink-soft" />}
-                        {v ? "Included" : "Not included"}
+                        {v ? t.included : t.notIncluded}
                       </span>
                     ) : (
                       String(v)
@@ -154,10 +185,10 @@ async function Product({ params }: { params: PageProps<"/[niche]/[slug]">["param
         </section>
 
         <section aria-labelledby="tradeoffs" className="grid content-start gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-          <h2 id="tradeoffs" className="sr-only">Strengths and trade-offs</h2>
+          <h2 id="tradeoffs" className="sr-only">{t.strengthsAndTradeoffs}</h2>
           {[
-            { title: "Strengths", items: c.pros, Icon: Plus, tone: "text-brand-deep" },
-            { title: "Trade-offs", items: c.cons, Icon: Minus, tone: "text-ink-soft" },
+            { title: m.common.strengths, items: c.pros, Icon: Plus, tone: "text-brand-deep" },
+            { title: m.common.tradeoffs, items: c.cons, Icon: Minus, tone: "text-ink-soft" },
           ].map(({ title, items, Icon, tone }) => (
             <div key={title} className="rounded-2xl border border-rule bg-surface p-5 shadow-soft">
               <h3 className="text-lg font-extrabold">{title}</h3>

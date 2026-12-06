@@ -51,6 +51,15 @@ export const TASKS = [
     estCostUsd: 0.06,
     run: async () => (await import("./jobs")).proposeOldestComparison(),
   },
+  {
+    key: "translator",
+    action: "translate_missing",
+    name: "Traduções",
+    description: "Traduz para francês, espanhol, alemão, italiano e português do Brasil o texto dos produtos publicados que ainda não têm tradução ou cujo texto em inglês mudou. Até 3 produtos por execução.",
+    everyMin: 60,
+    estCostUsd: 0.15,
+    run: async () => (await import("@/lib/translate")).translateMissing(),
+  },
 ] as const satisfies readonly Task[];
 
 export type TaskKey = (typeof TASKS)[number]["key"];

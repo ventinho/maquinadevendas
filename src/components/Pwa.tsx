@@ -27,32 +27,14 @@ const isInstalled = () =>
 const wasDismissed = () => document.cookie.includes(`${DISMISSED}=dismissed`);
 const never = () => () => {};
 
-const COPY = {
-  en: {
-    label: "Install the app",
-    title: "Install Plainspec",
-    body: "Add it to the home screen to open the comparisons in one tap, full screen.",
-    ios: "Tap Share, then “Add to Home Screen”.",
-    install: "Install",
-    later: "Not now",
-  },
-  pt: {
-    label: "Instalar a aplicação",
-    title: "Instalar a Gestão",
-    body: "Adicione-a ao ecrã principal para abrir o painel num toque, em ecrã inteiro.",
-    ios: "Toque em Partilhar e depois em “Adicionar ao ecrã principal”.",
-    install: "Instalar",
-    later: "Agora não",
-  },
-};
-
 /**
  * Bottom card suggesting installation, on phones and tablets only, until installed or dismissed (30 days).
  * Chromium gets a real install button; iOS has no install API, so it gets the Share-sheet steps.
  * On the public site it waits for the cookie notice to be answered so the two never stack.
  */
-export function InstallPrompt({ lang, waitForConsent = false }: { lang: "en" | "pt"; waitForConsent?: boolean }) {
-  const t = COPY[lang];
+export type InstallCopy = { label: string; title: string; body: string; ios: string; install: string; later: string };
+
+export function InstallPrompt({ copy: t, icon, waitForConsent = false }: { copy: InstallCopy; icon: string; waitForConsent?: boolean }) {
   const eligible = useSyncExternalStore(never, () => isMobile() && !isInstalled() && !wasDismissed(), () => false);
   const ios = useSyncExternalStore(never, isIos, () => false);
   const consentAnswered = useSyncExternalStore(
@@ -100,7 +82,7 @@ export function InstallPrompt({ lang, waitForConsent = false }: { lang: "en" | "
     >
       <div className="flex items-start gap-3.5">
         {/* eslint-disable-next-line @next/next/no-img-element -- 48px static app icon, no optimisation needed */}
-        <img src={lang === "pt" ? "/admin-icon-192.png" : "/icon-192.png"} alt="" width={48} height={48} className="size-12 shrink-0 rounded-xl" />
+        <img src={icon} alt="" width={48} height={48} className="size-12 shrink-0 rounded-xl" />
         <div className="min-w-0">
           <h2 className="text-[16px] leading-tight font-extrabold">{t.title}</h2>
           <p className="mt-1 text-[14px] leading-relaxed text-ink-soft">{t.body}</p>

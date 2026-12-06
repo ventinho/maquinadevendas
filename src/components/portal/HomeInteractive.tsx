@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ProductImage } from "./ProductImage";
 import { ArrowRight, Check, ExternalLink } from "./icons";
+import type { Messages } from "@/lib/i18n/messages/en";
+import { fmt } from "@/lib/i18n/format";
+
+/** Client copy for these widgets, passed from the server page. */
+export type HomeUi = Messages["homeUi"];
 
 /** Serializable product facts passed from the server. Every field comes from the database. */
 export type OfferItem = {
@@ -22,14 +27,14 @@ export type OfferItem = {
   sample: boolean;
 };
 
-export type NicheOption = { slug: string; name: string; items: OfferItem[] };
+export type NicheOption = { slug: string; name: string; href: string; items: OfferItem[] };
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const btnPrimary =
   "group inline-flex items-center justify-center gap-2 rounded-full bg-brand-deep px-5 py-2.5 text-[14.5px] font-bold text-white no-underline shadow-soft transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:bg-brand-darker hover:shadow-lift";
 
-function OfferLink({ id, className = btnPrimary, children = "See offer" }: { id: string; className?: string; children?: ReactNode }) {
+function OfferLink({ id, className = btnPrimary, children }: { id: string; className?: string; children: ReactNode }) {
   return (
     <a href={`/api/outbound/${id}`} rel="sponsored nofollow noopener" className={className}>
       {children}
@@ -114,7 +119,7 @@ export function ScrollProgress() {
 }
 
 /** Mobile-only bar that appears after the hero and leaves again near the footer. */
-export function StickyCta() {
+export function StickyCta({ label }: { label: string }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const on = () => {
@@ -131,7 +136,7 @@ export function StickyCta() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur transition-[transform,visibility] duration-500 ease-[var(--ease-out-expo)] data-[show=false]:invisible data-[show=false]:translate-y-full md:hidden"
     >
       <a href="#offers" className={`${btnPrimary} w-full`}>
-        Browse current offers
+        {label}
         <ArrowRight width={16} height={16} />
       </a>
     </div>
@@ -139,7 +144,7 @@ export function StickyCta() {
 }
 
 /** Hero panel: switch niche, pick a product, see its real facts and a tracked offer link. */
-export function NicheShowcase({ niches }: { niches: NicheOption[] }) {
+export function NicheShowcase({ niches, t }: { niches: NicheOption[]; t: HomeUi }) {
   const [ni, setNi] = useState(() => Math.max(0, niches.findIndex((n) => n.items.length > 0)));
   const [pi, setPi] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -160,7 +165,7 @@ export function NicheShowcase({ niches }: { niches: NicheOption[] }) {
   return (
     <Tilt max={3} className="w-full max-w-[540px] justify-self-center lg:justify-self-end">
       <div className="rounded-3xl border border-rule bg-surface p-3 shadow-lift sm:p-4">
-        <div role="tablist" aria-label="Choose a niche" onKeyDown={onKey} className="flex gap-1 rounded-full bg-band p-1">
+        <div role="tablist" aria-label={t.chooseNiche} onKeyDown={onKey} className="flex gap-1 rounded-full bg-band p-1">
           {niches.map((n, i) => (
             <button
               key={n.slug}
@@ -196,7 +201,7 @@ export function NicheShowcase({ niches }: { niches: NicheOption[] }) {
                   {p.price && <span className="shrink-0 pt-0.5 text-lg font-extrabold text-brand-darker tabular-nums">{p.price}</span>}
                 </div>
                 <p className="mt-2 text-[14.5px] text-ink-soft">
-                  <span className="font-semibold text-ink">Best for:</span> {p.bestFor}
+                  <span className="font-semibold text-ink">{t.bestFor}</span> {p.bestFor}
                 </p>
                 {p.pros.length > 0 && (
                   <ul className="mt-3 space-y-1.5 text-[14px]">
@@ -209,15 +214,15 @@ export function NicheShowcase({ niches }: { niches: NicheOption[] }) {
                   </ul>
                 )}
                 <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <OfferLink id={p.id} />
+                  <OfferLink id={p.id}>{t.seeOffer}</OfferLink>
                   <Link href={p.href} className="inline-flex items-center gap-1.5 text-[14.5px] font-bold text-brand-darker no-underline hover:underline">
-                    Read the comparison <ArrowRight width={15} height={15} />
+                    {t.readComparison} <ArrowRight width={15} height={15} />
                   </Link>
                 </div>
-                {p.sample && <p className="mt-3 text-[12.5px] font-semibold text-brand-darker">Sample data: this product and price are fictional.</p>}
+                {p.sample && <p className="mt-3 text-[12.5px] font-semibold text-brand-darker">{t.sampleProduct}</p>}
               </div>
               {shown.length > 1 && (
-                <div role="group" aria-label={`More in ${niche.name}`} className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
+                <div role="group" aria-label={fmt(t.moreIn, { niche: niche.name })} className="mt-4 flex flex-wrap gap-2 border-t border-rule pt-3">
                   {shown.map((s, i) => (
                     <button
                       key={s.id}
@@ -234,9 +239,9 @@ export function NicheShowcase({ niches }: { niches: NicheOption[] }) {
             </div>
           ) : (
             <div className="rounded-2xl bg-band p-6">
-              <p className="font-bold">First {niche.name.toLowerCase()} comparisons are being prepared.</p>
-              <Link href={`/${niche.slug}`} className="mt-3 inline-flex items-center gap-1.5 font-bold text-brand-darker">
-                Open the category <ArrowRight width={15} height={15} />
+              <p className="font-bold">{fmt(t.preparing, { niche: niche.name })}</p>
+              <Link href={niche.href} className="mt-3 inline-flex items-center gap-1.5 font-bold text-brand-darker">
+                {t.openCategory} <ArrowRight width={15} height={15} />
               </Link>
             </div>
           )}
@@ -247,7 +252,7 @@ export function NicheShowcase({ niches }: { niches: NicheOption[] }) {
 }
 
 /** "What do you need?" chooser: category chips filter the offers on the client. First match is featured. */
-export function OfferFinder({ items }: { items: OfferItem[] }) {
+export function OfferFinder({ items, t }: { items: OfferItem[]; t: HomeUi }) {
   const [cat, setCat] = useState("all");
 
   const cats: { key: string; label: string; niche: string; count: number }[] = [];
@@ -265,10 +270,10 @@ export function OfferFinder({ items }: { items: OfferItem[] }) {
     <div>
       <div role="group" aria-labelledby="finder-label" className="mt-6">
         <p id="finder-label" className="text-[14px] font-semibold text-ink-soft">
-          What do you need? Pick a category to filter the offers.
+          {t.finderLabel}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {[{ key: "all", label: "All offers", niche: "", count: items.length }, ...cats].map((c) => (
+          {[{ key: "all", label: t.allOffers, niche: "", count: items.length }, ...cats].map((c) => (
             <button
               key={c.key}
               type="button"
@@ -283,7 +288,7 @@ export function OfferFinder({ items }: { items: OfferItem[] }) {
         </div>
       </div>
       <p aria-live="polite" className="sr-only">
-        Showing {visible.length} of {items.length} offers
+        {fmt(t.showing, { shown: visible.length, total: items.length })}
       </p>
 
       <div key={cat} className="pop mt-8">
@@ -303,7 +308,7 @@ export function OfferFinder({ items }: { items: OfferItem[] }) {
               </h3>
               <p className="mt-3 max-w-[56ch] text-ink-soft">{feat.summary}</p>
               <p className="mt-4 text-[15px]">
-                <span className="font-semibold">Best for:</span> {feat.bestFor}
+                <span className="font-semibold">{t.bestFor}</span> {feat.bestFor}
               </p>
               {feat.pros.length > 0 && (
                 <ul className="mt-4 space-y-1.5 text-[14.5px]">
@@ -317,12 +322,14 @@ export function OfferFinder({ items }: { items: OfferItem[] }) {
               )}
               <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-7">
                 {feat.price && <span className="text-2xl font-extrabold tabular-nums">{feat.price}</span>}
-                <OfferLink id={feat.id} className={`${btnPrimary} px-6 py-3 text-[15px]`} />
+                <OfferLink id={feat.id} className={`${btnPrimary} px-6 py-3 text-[15px]`}>
+                  {t.seeOffer}
+                </OfferLink>
                 <Link href={feat.href} className="font-bold text-brand-darker no-underline hover:underline">
-                  Full comparison
+                  {t.fullComparison}
                 </Link>
               </div>
-              {feat.sample && <p className="mt-3 text-[12.5px] font-semibold text-brand-darker">Sample data: fictional product and price.</p>}
+              {feat.sample && <p className="mt-3 text-[12.5px] font-semibold text-brand-darker">{t.sampleFictional}</p>}
             </div>
           </article>
         )}
@@ -351,7 +358,9 @@ export function OfferFinder({ items }: { items: OfferItem[] }) {
                       <p className="mt-2 line-clamp-2 text-sm text-ink-soft">{p.bestFor}</p>
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-3 sm:flex-col sm:items-stretch sm:pt-4">
                         <span className="min-h-6 text-[16px] font-extrabold tabular-nums">{p.price ?? ""}</span>
-                        <OfferLink id={p.id} className={`${btnPrimary} relative z-10 px-4 py-2 text-[13.5px] whitespace-nowrap`} />
+                        <OfferLink id={p.id} className={`${btnPrimary} relative z-10 px-4 py-2 text-[13.5px] whitespace-nowrap`}>
+                          {t.seeOffer}
+                        </OfferLink>
                       </div>
                     </div>
                   </article>
@@ -360,7 +369,7 @@ export function OfferFinder({ items }: { items: OfferItem[] }) {
             ))}
           </ul>
         )}
-        {visible.length === 0 && <p className="text-ink-soft">No offers in this category yet.</p>}
+        {visible.length === 0 && <p className="text-ink-soft">{t.noOffersInCategory}</p>}
       </div>
     </div>
   );

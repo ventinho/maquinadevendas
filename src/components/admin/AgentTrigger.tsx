@@ -11,7 +11,7 @@ const Values = createContext<Record<string, string> | undefined>(undefined);
 
 type Draft = { id: string; title: string; status: string; section: string };
 
-export function AgentTrigger({ drafts, apiKeySet }: { drafts: Draft[]; apiKeySet: boolean }) {
+export function AgentTrigger({ drafts, products = [], apiKeySet }: { drafts: Draft[]; products?: Draft[]; apiKeySet: boolean }) {
   return (
     <>
       {!apiKeySet && (
@@ -93,6 +93,27 @@ export function AgentTrigger({ drafts, apiKeySet }: { drafts: Draft[]; apiKeySet
           </Field>
           <Field label="Notas do editor (opcional)" name="notes" hint="Factos ou ângulos extra, por exemplo uma mudança de preço ou o público a destacar.">
             {(p) => <textarea rows={5} {...p} />}
+          </Field>
+        </AgentCard>
+        <AgentCard
+          agent="translate"
+          title="Traduzir um produto"
+          model="claude-sonnet-4-6 · cerca de 0,03 a 0,10 US$ por execução"
+          intro="Gera de novo as traduções (francês, espanhol, alemão, italiano e português do Brasil) do resumo, do ideal para, das especificações, dos pontos fortes e fracos e do nome da tab. Os produtos publicados são traduzidos automaticamente; use isto para forçar uma tradução nova."
+          submit="Traduzir produto"
+          disabled={!apiKeySet || products.length === 0}
+        >
+          <Field label="Produto" name="productId">
+            {(p) => (
+              <select required {...p}>
+                <option value="">{products.length ? "Escolha um produto" : "Não há produtos"}</option>
+                {products.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.title} · {d.section}
+                  </option>
+                ))}
+              </select>
+            )}
           </Field>
         </AgentCard>
       </div>

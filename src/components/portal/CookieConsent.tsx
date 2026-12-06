@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import type { Messages } from "@/lib/i18n/messages/en";
+import { rich } from "@/lib/i18n/format";
 
 const NAME = "cookie_consent";
 const REOPEN = "cookie-settings";
@@ -15,7 +17,7 @@ export function readConsent(): Consent | null {
 }
 
 /** Bottom notice until the visitor accepts or declines; "Decline" is as easy to press as "Accept". */
-export function CookieConsent() {
+export function CookieConsent({ t, policyHref }: { t: Messages["cookieBanner"]; policyHref: string }) {
   // The server never sees the cookie: "server" keeps the notice hidden until the browser has read it.
   const consent = useSyncExternalStore(
     (cb) => (window.addEventListener(CONSENT_CHANGED, cb), () => window.removeEventListener(CONSENT_CHANGED, cb)),
@@ -40,17 +42,19 @@ export function CookieConsent() {
   if (!open) return null;
   return (
     <section
-      aria-label="Cookie consent"
+      aria-label={t.label}
       className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-[920px] rounded-2xl border border-rule bg-surface p-4 text-ink shadow-lift sm:inset-x-6 sm:bottom-6 sm:p-5"
     >
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-8">
         <p className="max-w-[62ch] text-[14px] leading-relaxed text-ink-soft">
-          <strong className="font-bold text-ink">Cookies on this site.</strong> Only cookies needed to run the site are used. Optional
-          analytics or advertising cookies are never set without acceptance. Details are in the{" "}
-          <Link href="/cookie-policy" className="font-semibold text-brand-deep">
-            Cookie Policy
-          </Link>
-          .
+          <strong className="font-bold text-ink">{t.title}</strong>{" "}
+          {rich(t.body, {
+            link: (c) => (
+              <Link href={policyHref} className="font-semibold text-brand-deep">
+                {c}
+              </Link>
+            ),
+          })}
         </p>
         <div className="flex shrink-0 gap-3">
           <button
@@ -58,14 +62,14 @@ export function CookieConsent() {
             onClick={() => choose("declined")}
             className="flex-1 rounded-full border-2 border-ink px-5 py-2 text-[14px] font-bold transition-colors hover:bg-band md:flex-none"
           >
-            Decline
+            {t.decline}
           </button>
           <button
             type="button"
             onClick={() => choose("accepted")}
             className="flex-1 rounded-full border-2 border-brand-deep bg-brand-deep px-5 py-2 text-[14px] font-bold text-white transition-colors hover:border-brand-darker hover:bg-brand-darker md:flex-none"
           >
-            Accept
+            {t.accept}
           </button>
         </div>
       </div>
@@ -74,10 +78,10 @@ export function CookieConsent() {
 }
 
 /** Footer link that reopens the notice so the choice can be changed at any time. */
-export function CookieSettingsButton({ className }: { className?: string }) {
+export function CookieSettingsButton({ label, className }: { label: string; className?: string }) {
   return (
     <button type="button" className={className} onClick={() => window.dispatchEvent(new Event(REOPEN))}>
-      Cookie settings
+      {label}
     </button>
   );
 }

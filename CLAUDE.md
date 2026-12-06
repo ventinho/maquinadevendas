@@ -12,6 +12,7 @@ Objetivos centrais:
   - `b2b-saas`: Software B2B, IA, produtividade, alojamento, contabilidade e automação.
   - `womens-wellness`: Skincare por ingredientes, bem-estar feminino, maternidade prática, beleza e organização (nunca alegações médicas ou curativas).
 - **Página inicial de vendas (`/`):** página de vendas profissional em tons de violeta (claros e escuros) com efeitos em JavaScript (montra por nicho, faixa de fotografia do Unsplash em `src/assets/` com paralaxe, filtro de ofertas por categoria, contadores, cartões com inclinação, barra de progresso, CTA fixo no telemóvel), produtos com imagem e preço que levam à página de cada produto (`/[niche]/[slug]`). Todos os números vêm da base de dados; nunca inventar avaliações, testemunhos, contagens de utilizadores, descontos ou escassez.
+- **Seis línguas no site público:** inglês por omissão na raiz (sem prefixo) e `fr`, `es`, `de`, `it`, `pt-br` em `/<língua>/…` (`src/app/[lang]/`; o `proxy.ts` reescreve os caminhos sem prefixo para `/en` e redireciona `/en/…` com 308). Menu de línguas com bandeiras (`LanguageMenu`, `Flag`), dicionários em `src/lib/i18n/messages/` (o teste `i18n.test.ts` garante as mesmas chaves e marcadores), hreflang/x-default nas páginas e no `sitemap.ts`. O admin fica em pt-PT.
 - **PWA (site e admin):** `src/app/manifest.ts` (site, ícone claro) e `/admin.webmanifest` (admin, ícone escuro, abre em `/admin`); ícones, `sw.js` e `offline.html` na raiz de `public/` (o proxy dá 404 a caminhos de dois segmentos desconhecidos). O service worker só serve a página offline e nunca guarda dados em cache. Em telemóvel/tablet aparece o aviso de instalação (`src/components/Pwa.tsx`): botão "Instalar" no Android/Chrome e passos do "Partilhar" no iOS; no site só depois de responder ao aviso de cookies; "Agora não" grava `install_prompt` por 30 dias.
 - **SEO & legal:** `robots.ts` (bloqueia `/admin` e `/api/`), `sitemap.ts` (pedido a pedido, com produtos e tabs publicados), `metadataBase`/canónicos/Open Graph, JSON-LD `BreadcrumbList` e `ItemList`; `X-Robots-Tag: noindex` no admin e na API (`next.config.ts`). Páginas `/terms` e `/cookie-policy` e aviso de cookies Aceitar/Recusar no rodapé (`cookie_consent`); scripts opcionais só com `readConsent() === "accepted"`.
 - **Portal Público por Tabs (`/[niche]`):** navegação por **Tabs** de categoria (sincronizada com `?tab=slug`), tabelas comparativas, prós/contras, *disclosure* obrigatório de afiliado antes de qualquer oferta e redirecionamento rastreado em `/api/outbound/[id]`.
@@ -91,10 +92,11 @@ Sempre que executares tarefas complexas ou modulares, orquestra os subagentes es
 1. **`@affiliate-architect`** (`architect.md`): esquema Prisma/PostgreSQL, rotas API, autenticação/sessões do admin, `proxy.ts`, cabeçalhos de segurança, `Dockerfile` / `docker-compose*.yml`.
 2. **`@ui-impeccable-designer`** (`ui-designer.md`): página de vendas, portal por **Tabs**, painel `/admin` e os modelos visuais dos vídeos, com a skill `impeccable`.
 3. **`@anthropic-automation-worker`** (`ai-worker.md`): pipelines com `@anthropic-ai/sdk` (estruturar produtos, atribuir **Tabs**, comparativos, guiões de vídeo), validação com `zod`, registo `AgentRun`, montagem de vídeo e publicação no Instagram/TikTok.
-4. **`@niche-research-copywriter`** (`copywriter.md`): conteúdo comparativo e guiões em inglês nativo (EUA/UK) na terceira pessoa, sem marca pessoal nem *hype*.
-5. **`@seo-programmatic-engine`** (`seo-engine.md`): rotas dinâmicas multi-nicho, `sitemap.ts`, `robots.ts`, OpenGraph e JSON-LD (`ItemList`, `FAQPage`, `Product`, `SoftwareApplication`).
-6. **`@qa-compliance-auditor`** (`auditor.md`): links/UTMs, *disclosures*, segurança do `/admin`, `npx tsc --noEmit`, `npm test` e build Docker.
-7. **Modelos:** em cada agente usar o modelo Claude adequado à tarefa (ver secção 7).
+4. **`@translation-specialist`** (`translator.md`): dicionários da interface e regras de tradução dos produtos (fr, es, de, it, pt-br).
+5. **`@niche-research-copywriter`** (`copywriter.md`): conteúdo comparativo e guiões em inglês nativo (EUA/UK) na terceira pessoa, sem marca pessoal nem *hype*.
+6. **`@seo-programmatic-engine`** (`seo-engine.md`): rotas dinâmicas multi-nicho, `sitemap.ts`, `robots.ts`, OpenGraph e JSON-LD (`ItemList`, `FAQPage`, `Product`, `SoftwareApplication`).
+7. **`@qa-compliance-auditor`** (`auditor.md`): links/UTMs, *disclosures*, segurança do `/admin`, `npx tsc --noEmit`, `npm test` e build Docker.
+8. **Modelos:** em cada agente usar o modelo Claude adequado à tarefa (ver secção 7).
 
 ---
 
@@ -103,7 +105,8 @@ Sempre que executares tarefas complexas ou modulares, orquestra os subagentes es
 - **Uso exclusivo no servidor / scripts:** instanciar o cliente apenas em `src/lib/anthropic.ts` (ou a partir de `scripts/`) usando `process.env.ANTHROPIC_API_KEY`. Nunca expor no cliente nem usar prefixo `NEXT_PUBLIC_`.
 - **Modelos:**
   - `claude-haiku-4-5`: extração, estruturação rápida de fichas (preço, imagem), atribuição de **Tab** e validações em lote de baixo custo.
-  - `claude-sonnet-4-6`: comparações aprofundadas, análise de trade-offs/ingredientes, guiões e legendas de vídeo, sequências de e-mail.
+  - `claude-sonnet-4-6`: comparações aprofundadas, análise de trade-offs/ingredientes, guiões e legendas de vídeo, sequências de e-mail, traduções.
+- **Tradutor (`src/lib/translate.ts`):** uma chamada por produto devolve as 5 línguas, validadas com `zod` e verificações de tamanho; guardadas em `ProductTranslation`/`TabTranslation` com `sourceHash`. Uma tradução só aparece enquanto o hash coincide com o inglês atual (senão mostra-se o inglês). Corre ao publicar pelo agente, na tarefa automática `translator` (60 min) e à mão em `/admin/agents`. Os nomes dos produtos não se traduzem.
 - **Validação & resiliência:** saídas estruturadas validadas com `zod` (verificar `stop_reason`, recusas e truncagem sem perder o registo de tokens), *retry* com *exponential backoff* em `429` / `5xx` e registo de cada execução (SUCCESS e FAILED, com tokens e custo) na tabela `AgentRun`. Mensagens de erro para o admin em pt-PT.
 
 ---
@@ -121,7 +124,7 @@ Sempre que executares tarefas complexas ou modulares, orquestra os subagentes es
 
 ## 8.1 Agentes 24/7 & Prospeção B2B (`/admin/atividade`)
 
-- **Agendador:** `src/instrumentation.ts` arranca `src/lib/autopilot/scheduler.ts` (tique de 60 s, *lease* em `AppState` para nunca correr duas vezes). Tarefas em `src/lib/autopilot/tasks.ts`: prospeção (3 h), vídeos em falta (6 h), auditoria de links (24 h), atualizar comparações (24 h). Cada execução fica em `AgentActivity`; as chamadas à API ficam em `AgentRun` com `trigger` `auto`/`manual`.
+- **Agendador:** `src/instrumentation.ts` arranca `src/lib/autopilot/scheduler.ts` (tique de 60 s, *lease* em `AppState` para nunca correr duas vezes). Tarefas em `src/lib/autopilot/tasks.ts`: prospeção (3 h), vídeos em falta (6 h), auditoria de links (24 h), atualizar comparações (24 h), traduções (60 min). Cada execução fica em `AgentActivity`; as chamadas à API ficam em `AgentRun` com `trigger` `auto`/`manual`.
 - **Teto diário:** `AGENTS_DAILY_BUDGET_USD` (padrão 3 USD, dia UTC) só para execuções automáticas; atingido o teto, as tarefas ficam como "ignorado". `AGENTS_AUTOPILOT=off` desliga tudo; no admin há pausa geral e interruptor por agente.
 - **Prospeção (estilo Sellbird, implementação própria):** empresas do OpenStreetMap (Nominatim + Overpass) por cidade (`OUTREACH_CITIES`), só emails de função (info@, sales@…) no domínio da própria empresa, sinal de sociedade para o PECR (`OUTREACH_REQUIRE_COMPANY`), verificação MX, texto do site tratado como não confiável. `claude-sonnet-4-6` escreve um **rascunho** na terceira pessoa; **nada é enviado sem "Aprovar e enviar" + confirmação no admin**. O rodapé (link com UTMs, marca, `OUTREACH_POSTAL_ADDRESS`, aviso de afiliado, opt-out assinado por HMAC em `/api/unsubscribe`, cabeçalhos List-Unsubscribe/RFC 8058) é acrescentado no envio por SMTP (`SMTP_*`, `OUTREACH_FROM`). Limites `OUTREACH_MAX_DRAFTS_PER_DAY` (10) e `OUTREACH_MAX_DAILY_SENDS` (20); `DoNotContact` bloqueia endereços e domínios para sempre. Respostas não são lidas pela app (sem IMAP).
 - **Comparações:** o agente cria `ComparisonProposal`; o texto publicado só muda quando o administrador clica "Aplicar".
@@ -137,15 +140,14 @@ Sempre que executares tarefas complexas ou modulares, orquestra os subagentes es
 ## 10. Estrutura de Pastas
 
 ```text
-├── .claude/agents/            # architect, ui-designer, ai-worker, copywriter, seo-engine, auditor
+├── .claude/agents/            # architect, ui-designer, ai-worker, translator, copywriter, seo-engine, auditor
 ├── deploy/Caddyfile           # Caddy atrás do HAProxy da VPS
 ├── prisma/
 │   ├── schema.prisma
 │   └── migrations/            # SQL; cada tabela nova com RLS
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx           # Página de vendas
-│   │   ├── [niche]/           # Portal por Tabs e [slug]/ página de produto
+│   │   ├── [lang]/            # Site público por língua: page.tsx (vendas), [niche]/ (Tabs) e [slug]/, terms, cookie-policy
 │   │   ├── admin/             # Login, setup (registo único), painel: resumo, produtos, tabs, agentes, vídeos, conta
 │   │   └── api/
 │   │       ├── outbound/[id]/       # Rastreio de cliques + redirect 302 com UTMs
@@ -159,6 +161,8 @@ Sempre que executares tarefas complexas ou modulares, orquestra os subagentes es
 │   │   ├── prisma.ts          # Singleton PrismaClient
 │   │   ├── anthropic.ts       # Cliente + retry + registo AgentRun
 │   │   ├── agents.ts          # Agentes de catálogo
+│   │   ├── translate.ts       # Agente tradutor (5 línguas)
+│   │   ├── i18n/              # Línguas, dicionários, formatação, traduções dos produtos
 │   │   ├── auth.ts            # Utilizador único, scrypt, TOTP, sessões
 │   │   ├── video/             # Guião, modelos de imagem, ffmpeg
 │   │   ├── social/            # Instagram e TikTok
