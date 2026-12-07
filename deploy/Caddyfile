@@ -20,8 +20,7 @@
 	}
 }
 
-# plainspect.duckdns.org is the old address: kept serving until plainspecx.com resolves here, then it becomes a redirect.
-plainspecx.com, plainspect.duckdns.org {
+plainspecx.com {
 	import tls13
 	encode zstd gzip
 	header {
@@ -34,7 +33,8 @@ plainspecx.com, plainspect.duckdns.org {
 	reverse_proxy web:3000
 }
 
-www.plainspecx.com {
+# www and the old duckdns address send visitors to the main domain.
+www.plainspecx.com, plainspect.duckdns.org {
 	import tls13
 	redir https://plainspecx.com{uri} permanent
 }
