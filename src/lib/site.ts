@@ -1,7 +1,7 @@
 import type { Niche } from "@prisma/client";
 
-// shortcut: provisional brand name, decided in one place; change it here when the final name exists.
-export const BRAND = "Plainspec";
+// Brand name, decided in one place.
+export const BRAND = "Plainspecx";
 
 export const NICHES = {
   "b2b-saas": {
@@ -30,4 +30,4 @@ export function isNicheSlug(value: string): value is NicheSlug {
 }
 
 /** Public origin, no trailing slash. Prerendered pages bake the build-time value, so the fallback is the live domain. */
-export const SITE_URL = (process.env.PUBLIC_BASE_URL?.trim() || "https://plainspect.duckdns.org").replace(/\/+$/, "");
+export const SITE_URL = (process.env.PUBLIC_BASE_URL?.trim() || "https://plainspecx.com").replace(/\/+$/, "");

@@ -1,5 +1,5 @@
 ---
-name: Plainspec
+name: Plainspecx
 description: Side-by-side product comparisons in a violet editorial world (lavender paper, aubergine ink, light-to-deep violet), with a sales-led home page that sends qualified clicks to offers.
 colors:
   brand: "#7c3aed"
@@ -68,11 +68,11 @@ components:
     rounded: "{rounded.pill}"
 ---
 
-# Design System: Plainspec
+# Design System: Plainspecx
 
 ## 1. Overview
 
-**North Star: "The Violet Spec Sheet."** Plainspec states the facts, names the trade-off and puts one clear button next to every offer. The world is lavender paper, aubergine ink and one violet family from light (#ede9fe) to deep (#4c1d95), with a near-black violet night (#1a1030) for the footer and the admin sidebar. Violet marks action and emphasis; ink carries the reading. Depth is soft and low.
+**North Star: "The Violet Spec Sheet."** Plainspecx states the facts, names the trade-off and puts one clear button next to every offer. The world is lavender paper, aubergine ink and one violet family from light (#ede9fe) to deep (#4c1d95), with a near-black violet night (#1a1030) for the footer and the admin sidebar. Violet marks action and emphasis; ink carries the reading. Depth is soft and low.
 
 The home page is the sales surface: affiliate disclosure first, a live featured product, a full-width photo band (Unsplash, credited in src/assets/CREDITS.md, never cropped) that drifts against the scroll with its caption card moving the other way, offers with hierarchy, a method band, FAQ and a closing call.
 

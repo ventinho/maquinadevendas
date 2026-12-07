@@ -204,7 +204,7 @@ Fields:
             network: input.network,
             payoutMethod: input.payoutMethod as PayoutMethod,
             commissionRate: input.commissionRate,
-            utmSource: "plainspec",
+            utmSource: "plainspecx",
             utmCampaign: tab.slug,
             status,
             publishedAt: input.publish ? new Date() : null,

@@ -31,7 +31,7 @@ Utility over personality: objective, third-person comparisons with specs, pros a
 - Next.js 16 App Router, Tailwind 4, Prisma/PostgreSQL 16, Docker on a Contabo VPS.
 - Affiliate disclosure must be visible before any offer or comparison.
 - No first-person copy ("I tested", "my skin"), no hype, no medical or curative claims in womens-wellness.
-- Brand name: **provisional** ("Plainspec"), kept in one config constant; final name undecided.
+- Brand name: **Plainspecx** (domain plainspecx.com), kept in one config constant (`BRAND` in `src/lib/site.ts`).
 
 ## Brand Commitments
 

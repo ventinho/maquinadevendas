@@ -13,11 +13,16 @@
 	}
 }
 
-plainspect.duckdns.org {
+(tls13) {
 	# TLS 1.3 only: AEAD ciphers and X25519MLKEM768 (hybrid post-quantum) key exchange by default.
 	tls {
 		protocols tls1.3
 	}
+}
+
+# plainspect.duckdns.org is the old address: kept serving until plainspecx.com resolves here, then it becomes a redirect.
+plainspecx.com, plainspect.duckdns.org {
+	import tls13
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"
@@ -29,3 +34,7 @@ plainspect.duckdns.org {
 	reverse_proxy web:3000
 }
 
+www.plainspecx.com {
+	import tls13
+	redir https://plainspecx.com{uri} permanent
+}

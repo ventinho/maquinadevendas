@@ -1,6 +1,6 @@
 // Network only, with an offline page for navigations. Nothing else is cached:
 // prices, stats and the admin session must always come fresh from the server.
-const CACHE = "plainspec-offline-v1";
+const CACHE = "plainspecx-offline-v2";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (event) => {

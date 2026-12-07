@@ -15,7 +15,7 @@ export const outreachCities = () =>
     .map((c) => c.trim())
     .filter(Boolean);
 
-const ua = () => `PlainspecBot/1.0 (${process.env.PUBLIC_BASE_URL?.trim() || "comparison site"})`;
+const ua = () => `PlainspecxBot/1.0 (${process.env.PUBLIC_BASE_URL?.trim() || "comparison site"})`;
 
 /** Picks the next city in rotation. */
 export async function nextCity(): Promise<string> {

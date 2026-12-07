@@ -30,15 +30,15 @@ test("sinal de sociedade (PECR): Ltd, LLP, número de empresa", () => {
 });
 
 test("regras do texto: primeira pessoa, links, exagero, tamanho", () => {
-  const ok = "Hello team at Acme. The Acme website lists twelve open roles and a manual application form. Plainspec has a side-by-side comparison of Pinpoint against other applicant tracking tools, covering price, integrations and setup time. Teams hiring at that pace often use one. Would a link to the comparison be useful?";
+  const ok = "Hello team at Acme. The Acme website lists twelve open roles and a manual application form. Plainspecx has a side-by-side comparison of Pinpoint against other applicant tracking tools, covering price, integrations and setup time. Teams hiring at that pace often use one. Would a link to the comparison be useful?";
   assert.deepEqual(copyProblems("hiring tools compared", ok), []);
-  assert.ok(copyProblems("x", ok.replace("Plainspec has", "We have")).includes("primeira pessoa"));
+  assert.ok(copyProblems("x", ok.replace("Plainspecx has", "We have")).includes("primeira pessoa"));
   assert.ok(copyProblems("x", ok + " See https://x.io").includes("contém links"));
   assert.ok(copyProblems("x", "Too short.").includes("tamanho do texto"));
 });
 
 test("email final: link, identidade, morada, aviso de afiliado e opt-out", () => {
-  const t = composeEmail({ body: "Body.", brand: "Plainspec", site: "https://p.io", pageUrl: "https://p.io/b2b-saas/x", postalAddress: "1 Main St", unsubscribeUrl: "https://p.io/api/unsubscribe?e=a" });
+  const t = composeEmail({ body: "Body.", brand: "Plainspecx", site: "https://p.io", pageUrl: "https://p.io/b2b-saas/x", postalAddress: "1 Main St", unsubscribeUrl: "https://p.io/api/unsubscribe?e=a" });
   for (const part of ["https://p.io/b2b-saas/x", "1 Main St", "commission", "To stop receiving these emails: https://p.io/api/unsubscribe?e=a"]) assert.ok(t.includes(part), part);
 });
 

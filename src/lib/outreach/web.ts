@@ -16,7 +16,7 @@ const safeLookup = ((host: string, opts: { all?: boolean }, cb: (err: Error | nu
     return opts.all ? cb(null, list) : cb(null, list[0].address, list[0].family);
   })) as unknown as LookupFunction;
 
-const HEADERS = { "user-agent": "Mozilla/5.0 (compatible; PlainspecBot/1.0; +comparison site)", accept: "text/html,application/xhtml+xml,*/*;q=0.8" };
+const HEADERS = { "user-agent": "Mozilla/5.0 (compatible; PlainspecxBot/1.0; +comparison site)", accept: "text/html,application/xhtml+xml,*/*;q=0.8" };
 
 function get(u: URL, signal: AbortSignal): Promise<http.IncomingMessage> {
   return new Promise((resolve, reject) => {

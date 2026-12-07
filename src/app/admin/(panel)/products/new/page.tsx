@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Novo produto" };
 const EMPTY_PRODUCT = {
   niche: "B2B_SAAS", tabId: "", status: "DRAFT", title: "", slug: "", summary: "", bestFor: "", imageUrl: "", priceLabel: "", specs: "", pros: "", cons: "",
   affiliateUrl: "", network: "PartnerStack", payoutMethod: "PAYPAL", commissionRate: "0",
-  utmSource: "plainspec", utmMedium: "tab_comparison", utmCampaign: "",
+  utmSource: "plainspecx", utmMedium: "tab_comparison", utmCampaign: "",
 };
 
 export default function NewProduct() {

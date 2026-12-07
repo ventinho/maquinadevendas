@@ -17,7 +17,7 @@ test("specs parse to typed list form and round-trip", () => {
 const valid = {
   niche: "B2B_SAAS", tabId: "t1", slug: "acme-crm", title: "Acme CRM", summary: "A CRM.", bestFor: "Small teams",
   specs: "Free plan: yes", pros: "Fast\n\n Cheap ", cons: "No API", affiliateUrl: "https://acme.example/r?x=1",
-  network: "PartnerStack", payoutMethod: "PAYPAL", utmSource: "plainspec", utmMedium: "tab_comparison",
+  network: "PartnerStack", payoutMethod: "PAYPAL", utmSource: "plainspecx", utmMedium: "tab_comparison",
   utmCampaign: "crm", commissionRate: "20", status: "DRAFT", imageUrl: "", priceLabel: " $12 / month ",
 };
 const form = (o: Record<string, string>) => {
