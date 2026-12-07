@@ -4,7 +4,7 @@ import { clientIp } from "./rate-limit.ts";
 type UtmFields = { id?: string; network?: string; affiliateUrl: string; utmSource: string; utmMedium: string; utmCampaign: string };
 
 // Parâmetro de subid de cada rede: a rede devolve o valor no postback, que liga a venda ao produto.
-// PartnerStack, Digistore24 e programas diretos variam por programa: aí usa-se {product_id} no URL.
+// Digistore24 e programas diretos variam por programa: aí usa-se {product_id} no URL.
 const SUBID: Record<string, { param: string; max?: number }> = {
   Impact: { param: "subId1" },
   Rakuten: { param: "u1" },

@@ -27,12 +27,11 @@ Ao pesquisar e selecionar ofertas internacionais para `b2b-saas` e `womens-welln
 ### 2.1 Redes & Marketplaces com Pagamento via PayPal
 
 - **Impact.com (Impact Marketplace):** Excelente para marcas DTC, bem-estar, beleza e software com *tracking* robusto e suporte a **PayPal** (limiares típicos baixos, a partir de ~$10 conforme configuração/região, e ciclos definidos por anunciante).
-- **PartnerStack:** Referência para **B2B SaaS e ferramentas recorrentes** (comissões mensais recorrentes, *cookies* longos até ~90 dias em muitos programas e levantamento via **PayPal** ou Stripe a partir de valores baixos, ex.: ~$5).
 - **Digistore24:** Forte alternativa internacional para produtos digitais, software e bem-estar com **PayPal** (limiares baixos/instantâneos conforme região e múltiplos ciclos mensais).
 - **Rakuten Advertising & CJ Affiliate:** Grandes redes de retalho, *lifestyle* e marcas internacionais (muitos anunciantes suportam **PayPal** ou transferência direta, com ciclos mensais/Net).
 - **Programas SaaS Diretos com PayPal:** Muitas ferramentas de marketing, automação, alojamento e produtividade têm programas próprios com comissões recorrentes pagas mensalmente via **PayPal**.
 
-> **Só redes gratuitas para o afiliado:** ClickBank (custos por pagamento e por conta parada) e Awin (depósito na inscrição) foram retirados do admin e não se usam. Nas outras redes, verificar sempre o método de pagamento ativo (nem todos os anunciantes pagam por PayPal) antes de escalar um anunciante.
+> **Só redes gratuitas para o afiliado:** ClickBank (custos por pagamento e por conta parada), Awin (depósito na inscrição) e PartnerStack (candidatura rejeitada) foram retirados do admin e não se usam. Nas outras redes, verificar sempre o método de pagamento ativo (nem todos os anunciantes pagam por PayPal) antes de escalar um anunciante.
 
 > **Nota sobre taxas e câmbio no PayPal:** O PayPal pode aplicar comissão de levantamento/transferência e *spread* cambial (frequentemente ~3%–4% na conversão de moeda). Manter saldos na moeda de origem (USD/EUR/GBP) quando possível e consolidar levantamentos reduz perdas por taxa.
 

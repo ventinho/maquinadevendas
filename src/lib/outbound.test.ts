@@ -39,5 +39,5 @@ test("subid automático por rede, sem pisar o que já está no URL", () => {
   const marked = buildAffiliateUrl({ ...base, id, network: "Impact", affiliateUrl: "https://x.com/a?subId2={product_id}" });
   assert.equal(marked?.searchParams.get("subId2"), id);
   assert.equal(marked?.searchParams.has("subId1"), false);
-  assert.equal(buildAffiliateUrl({ ...base, id, network: "PartnerStack", affiliateUrl: "https://x.com/a" })?.search.includes(id), false);
+  assert.equal(buildAffiliateUrl({ ...base, id, network: "Digistore24", affiliateUrl: "https://x.com/a" })?.search.includes(id), false);
 });

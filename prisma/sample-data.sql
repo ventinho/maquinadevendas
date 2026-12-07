@@ -21,10 +21,10 @@ INSERT INTO "CategoryTab" (id, niche, slug, name, "sortOrder") VALUES
 INSERT INTO "Product" (id, niche, "tabId", slug, title, summary, "bestFor", "specsJson", "prosJson", "consJson", "affiliateUrl", network, "utmSource", "utmCampaign", status, "publishedAt", "updatedAt") VALUES
 ('sample_p1','B2B_SAAS','sample_t_crm','pipeline-one','Pipeline One','A lightweight pipeline tracker with a free tier for very small teams.','Solo founders starting a sales pipeline',
  '[{"label": "Starting price", "value": "$0"}, {"label": "Paid plan", "value": "$9 / seat / month"}, {"label": "Free plan", "value": true}, {"label": "Email sequences", "value": false}, {"label": "Native invoicing", "value": false}, {"label": "Seat limit (free)", "value": "2"}]',
- '["Free for up to two seats","Set up in under an hour"]','["No email sequences on the free plan","Basic reporting only"]','https://example.com/pipeline-one','PartnerStack','plainspecx','crm','PUBLISHED',now(),now()),
+ '["Free for up to two seats","Set up in under an hour"]','["No email sequences on the free plan","Basic reporting only"]','https://example.com/pipeline-one','Impact','plainspecx','crm','PUBLISHED',now(),now()),
 ('sample_p2','B2B_SAAS','sample_t_crm','relay-crm','Relay CRM','An inbox-first CRM that logs email threads to deals automatically.','Sales teams that live in Gmail',
  '[{"label": "Starting price", "value": "$12 / seat / month"}, {"label": "Paid plan", "value": "$12 / seat / month"}, {"label": "Free plan", "value": false}, {"label": "Email sequences", "value": true}, {"label": "Native invoicing", "value": false}, {"label": "Seat limit (free)", "value": "—"}]',
- '["Gmail sidebar logs threads to deals","Sequences included on every plan"]','["Pipeline reports require the top tier","No free plan, 14-day trial only"]','https://example.com/relay','PartnerStack','plainspecx','crm','PUBLISHED',now(),now()),
+ '["Gmail sidebar logs threads to deals","Sequences included on every plan"]','["Pipeline reports require the top tier","No free plan, 14-day trial only"]','https://example.com/relay','Impact','plainspecx','crm','PUBLISHED',now(),now()),
 ('sample_p3','B2B_SAAS','sample_t_crm','northdesk','Northdesk','A CRM that combines deals and client projects in one workspace.','Agencies tracking client projects after the sale',
  '[{"label": "Starting price", "value": "$18 / seat / month"}, {"label": "Paid plan", "value": "$18 / seat / month"}, {"label": "Free plan", "value": false}, {"label": "Email sequences", "value": true}, {"label": "Native invoicing", "value": false}, {"label": "Seat limit (free)", "value": "—"}]',
  '["Deals turn into projects without re-entry","Client portal included"]','["Steeper setup than simpler CRMs","Mobile app lags the web app"]','https://example.com/northdesk','Impact','plainspecx','crm','PUBLISHED',now(),now()),
@@ -40,7 +40,7 @@ INSERT INTO "Product" (id, niche, "tabId", slug, title, summary, "bestFor", "spe
  '["Multi-currency on every plan","Payroll add-on in 20 countries"]','["Payroll costs extra per employee","Interface takes time to learn"]','https://example.com/fieldledger','Rakuten','plainspecx','accounting','PUBLISHED',now(),now()),
 ('sample_p7','B2B_SAAS','sample_t_acc','sumright','Sumright','Invoicing-first accounting with automatic payment reminders.','Service businesses chasing late invoices',
  '[{"label": "Starting price", "value": "$15 / month"}, {"label": "Bank feeds", "value": true}, {"label": "Multi-currency", "value": true}, {"label": "Payroll", "value": false}, {"label": "Users included", "value": "2"}]',
- '["Automatic late-payment reminders","Accepts PayPal on invoices"]','["No payroll","Reports are basic"]','https://example.com/sumright','PartnerStack','plainspecx','accounting','PUBLISHED',now(),now()),
+ '["Automatic late-payment reminders","Accepts PayPal on invoices"]','["No payroll","Reports are basic"]','https://example.com/sumright','Impact','plainspecx','accounting','PUBLISHED',now(),now()),
 
 ('sample_p8','B2B_SAAS','sample_t_host','harbor-host','Harbor Host','Managed WordPress hosting with daily backups and staging.','Small business sites on WordPress',
  '[{"label": "Starting price", "value": "$11 / month"}, {"label": "Free SSL", "value": true}, {"label": "Daily backups", "value": true}, {"label": "Staging site", "value": true}, {"label": "Storage", "value": "20 GB"}]',
@@ -51,7 +51,7 @@ INSERT INTO "Product" (id, niche, "tabId", slug, title, summary, "bestFor", "spe
 
 ('sample_p10','B2B_SAAS','sample_t_auto','chainwork','Chainwork','No-code automation between web apps with a visual builder.','Operators connecting apps without code',
  '[{"label": "Starting price", "value": "$0"}, {"label": "Tasks per month (free)", "value": "750"}, {"label": "Multi-step flows", "value": true}, {"label": "Self-hosting", "value": false}]',
- '["Large app directory","Visual multi-step builder"]','["Task limits grow costly at volume","No self-hosted option"]','https://example.com/chainwork','PartnerStack','plainspecx','automation','PUBLISHED',now(),now()),
+ '["Large app directory","Visual multi-step builder"]','["Task limits grow costly at volume","No self-hosted option"]','https://example.com/chainwork','Impact','plainspecx','automation','PUBLISHED',now(),now()),
 ('sample_p11','B2B_SAAS','sample_t_auto','relayflow','Relayflow','Open-source workflow automation with an optional cloud plan.','Technical teams that want to self-host',
  '[{"label": "Starting price", "value": "$0 self-hosted"}, {"label": "Tasks per month (free)", "value": "Unlimited self-hosted"}, {"label": "Multi-step flows", "value": true}, {"label": "Self-hosting", "value": true}]',
  '["Self-host for free","Code steps when needed"]','["Self-hosting needs maintenance","Smaller app directory"]','https://example.com/relayflow','Digistore24','plainspecx','automation','PUBLISHED',now(),now()),
