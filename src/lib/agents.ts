@@ -155,7 +155,9 @@ Fields:
       });
 
       return afterCall(usage, async () => {
-        const tab = tabs.find((t) => t.slug === out.tabSlug);
+        // Haiku sometimes slugifies the tab's name ("guides-&-cookbooks") instead of copying the slug.
+        const want = toSlug(out.tabSlug);
+        const tab = tabs.find((t) => t.slug === out.tabSlug || t.slug === want || toSlug(t.name) === want);
         if (!tab)
           throw new AgentError(
             `O modelo escolheu uma tab desconhecida: "${out.tabSlug}".`,

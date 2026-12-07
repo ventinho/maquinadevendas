@@ -25,15 +25,6 @@ export const TASKS = [
     run: async () => (await import("@/lib/outreach/prospect")).prospectOnce(),
   },
   {
-    key: "digistore-scout",
-    action: "scout_digistore24",
-    name: "Novos produtos Digistore24",
-    description: "Uma vez por dia lê as entradas novas do marketplace do Digistore24 e cria rascunhos só dos produtos em inglês dos dois nichos, sem suplementos nem promessas médicas ou de rendimento. Nada é publicado sem a sua revisão.",
-    everyMin: 1440,
-    estCostUsd: 0.08,
-    run: async () => (await import("@/lib/digistore")).scoutDigistore(),
-  },
-  {
     key: "image-finder",
     action: "fill_missing_images",
     name: "Imagens em falta",
