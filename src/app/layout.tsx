@@ -30,6 +30,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: the [lang] layout sets <html lang> before hydration on translated pages.
     <html lang="en" suppressHydrationWarning className={`${archivo.variable} h-full`}>
+      <head>
+        {/* Impact site ownership check; their checker reads the "value" attribute, not "content". */}
+        <meta name="impact-site-verification" {...{ value: "36836e6a-dd36-417b-b58d-6054dde64644" }} />
+      </head>
       <body className="min-h-full flex flex-col">
         {children}
         <RegisterServiceWorker />
