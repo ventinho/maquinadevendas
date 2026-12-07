@@ -7,10 +7,8 @@ type UtmFields = { id?: string; network?: string; affiliateUrl: string; utmSourc
 // PartnerStack, Digistore24 e programas diretos variam por programa: aí usa-se {product_id} no URL.
 const SUBID: Record<string, { param: string; max?: number }> = {
   Impact: { param: "subId1" },
-  ClickBank: { param: "tid", max: 24 }, // tid aceita até 24 caracteres: vão os últimos 24 do ID
   Rakuten: { param: "u1" },
   CJ: { param: "sid" },
-  Awin: { param: "clickref" },
 };
 
 /**

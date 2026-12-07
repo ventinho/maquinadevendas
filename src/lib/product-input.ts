@@ -4,7 +4,7 @@ import type { SpecValue } from "./catalog.ts";
 // Client bundles import NETWORKS from here: skip zod's `new Function` probe, which the CSP (no unsafe-eval) reports.
 if (typeof window !== "undefined") z.config({ jitless: true });
 
-export const NETWORKS = ["Impact", "PartnerStack", "ClickBank", "Digistore24", "Rakuten", "CJ", "Awin", "Direct", "Other"] as const;
+export const NETWORKS = ["Impact", "PartnerStack", "Digistore24", "Rakuten", "CJ", "Direct", "Other"] as const;
 
 const lines = (s: string) =>
   s

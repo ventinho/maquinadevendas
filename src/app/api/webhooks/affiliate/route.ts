@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 }
 
 /**
- * Postback GET das redes que não enviam JSON nem cabeçalhos (Impact, ClickBank, Digistore24, CJ…):
+ * Postback GET das redes que não enviam JSON nem cabeçalhos (Impact, Digistore24, CJ…):
  * segredo próprio (fica nos painéis das redes e em logs de URL; trocá-lo não mexe no POST).
  * /api/webhooks/affiliate?key=POSTBACK_SECRET&network=impact&order_id=...&commission=...&status=...&product_id=...
  */
@@ -83,11 +83,7 @@ async function record(c: Conversion, raw: Prisma.InputJsonValue) {
       }
 
       // productId desconhecido não deve perder a comissão: grava sem ligação ao produto.
-      // O ClickBank só leva os últimos 24 caracteres do ID (tid): procura pelo final quando não há correspondência exata.
-      const product = c.productId
-        ? ((await tx.product.findUnique({ where: { id: c.productId }, select: { id: true } })) ??
-          (c.productId.length === 24 ? await tx.product.findFirst({ where: { id: { endsWith: c.productId } }, select: { id: true } }) : null))
-        : null;
+      const product = c.productId ? await tx.product.findUnique({ where: { id: c.productId }, select: { id: true } }) : null;
 
       const created = await tx.conversionWebhook.create({
         data: {

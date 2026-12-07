@@ -16,7 +16,7 @@ export type PostbackResult =
   | { kind: "ignored"; reason: string }
   | { kind: "error"; error: string };
 
-// Nomes que cada rede usa para o mesmo campo (Impact {ActionId}, ClickBank receipt, Digistore24 order_id, HasOffers aff_sub…).
+// Nomes que cada rede usa para o mesmo campo (Impact {ActionId}, Digistore24 order_id, HasOffers aff_sub…).
 const ORDER = ["order_id", "orderid", "transaction_id", "txn_id", "action_id", "conversion_id", "receipt", "oid"];
 const AMOUNT = ["commission", "commission_usd", "payout", "amount", "comm"];
 const PRODUCT = ["product_id", "product", "subid", "sub_id", "subid1", "sub1", "aff_sub", "sid", "tid", "u1", "clickref"];

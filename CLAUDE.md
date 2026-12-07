@@ -28,12 +28,11 @@ Ao pesquisar e selecionar ofertas internacionais para `b2b-saas` e `womens-welln
 
 - **Impact.com (Impact Marketplace):** Excelente para marcas DTC, bem-estar, beleza e software com *tracking* robusto e suporte a **PayPal** (limiares típicos baixos, a partir de ~$10 conforme configuração/região, e ciclos definidos por anunciante).
 - **PartnerStack:** Referência para **B2B SaaS e ferramentas recorrentes** (comissões mensais recorrentes, *cookies* longos até ~90 dias em muitos programas e levantamento via **PayPal** ou Stripe a partir de valores baixos, ex.: ~$5).
-- **ClickBank:** Marketplace global de produtos digitais, subscrições, *ebooks*/ferramentas e ofertas de bem-estar/produtividade com **PayPal** (mínimo baixo a partir de $10, ciclos semanais/quinzenais; exige triagem rigorosa de qualidade e *refunds*).
 - **Digistore24:** Forte alternativa internacional para produtos digitais, software e bem-estar com **PayPal** (limiares baixos/instantâneos conforme região e múltiplos ciclos mensais).
 - **Rakuten Advertising & CJ Affiliate:** Grandes redes de retalho, *lifestyle* e marcas internacionais (muitos anunciantes suportam **PayPal** ou transferência direta, com ciclos mensais/Net).
 - **Programas SaaS Diretos com PayPal:** Muitas ferramentas de marketing, automação, alojamento e produtividade têm programas próprios com comissões recorrentes pagas mensalmente via **PayPal**.
 
-> **Nota sobre Awin / ShareASale e PayPal:** Nem todos os programas ou regiões pagam diretamente por PayPal (muitas vezes usam SEPA/ACH/wire/Payoneer), por isso verificar sempre o método de pagamento ativo na conta antes de escalar um anunciante.
+> **Só redes gratuitas para o afiliado:** ClickBank (custos por pagamento e por conta parada) e Awin (depósito na inscrição) foram retirados do admin e não se usam. Nas outras redes, verificar sempre o método de pagamento ativo (nem todos os anunciantes pagam por PayPal) antes de escalar um anunciante.
 
 > **Nota sobre taxas e câmbio no PayPal:** O PayPal pode aplicar comissão de levantamento/transferência e *spread* cambial (frequentemente ~3%–4% na conversão de moeda). Manter saldos na moeda de origem (USD/EUR/GBP) quando possível e consolidar levantamentos reduz perdas por taxa.
 
@@ -47,7 +46,7 @@ Ao pesquisar e selecionar ofertas internacionais para `b2b-saas` e `womens-welln
 - **VPS Contabo (`167.86.69.59`, domínio `plainspecx.com`):** o HAProxy partilhado (`/home/ubuntu/edge-router`, rede Docker `edge-router`) é dono das portas 80/443 e encaminha por SNI/Host para o Caddy deste projeto (`deploy/Caddyfile`, HTTPS automático Let's Encrypt, PROXY protocol). A porta 3000 nunca é exposta. Código em `/opt/maquinadevendas`; segredos só no `.env` (chmod 600), nunca no Git.
 - **Rotas essenciais:**
   - `GET /api/outbound/[id]`: regista `ClickEvent` (ignora bots e pré-visualizações), incrementa `clicksCount`, anexa UTMs (`utm_source`, `utm_medium`, `utm_campaign`) ao URL de afiliado e devolve `302`.
-  - `POST /api/webhooks/affiliate`: valida `x-webhook-secret` (`WEBHOOK_SECRET`, 32+ caracteres), deduplica por `externalOrderId`, grava `ConversionWebhook`; uma venda `pending` pode passar a `confirmed` e só as confirmadas somam `revenueUsd`. `GET` no mesmo endereço é o postback das redes (`?key=POSTBACK_SECRET&network=…&order_id=…&commission=…&status=…&product_id=…`, nomes alternativos em `src/lib/postback.ts`; outras moedas convertidas para USD pela taxa diária do BCE com `currency=EUR`, reversões ignoradas); o `/api/outbound` junta o subid da rede com o ID do produto (Impact `subId1`, ClickBank `tid` com os últimos 24 caracteres, Rakuten `u1`, CJ `sid`, Awin `clickref`); nas outras redes usar `{product_id}` no URL de afiliado.
+  - `POST /api/webhooks/affiliate`: valida `x-webhook-secret` (`WEBHOOK_SECRET`, 32+ caracteres), deduplica por `externalOrderId`, grava `ConversionWebhook`; uma venda `pending` pode passar a `confirmed` e só as confirmadas somam `revenueUsd`. `GET` no mesmo endereço é o postback das redes (`?key=POSTBACK_SECRET&network=…&order_id=…&commission=…&status=…&product_id=…`, nomes alternativos em `src/lib/postback.ts`; outras moedas convertidas para USD pela taxa diária do BCE com `currency=EUR`, reversões ignoradas); o `/api/outbound` junta o subid da rede com o ID do produto (Impact `subId1`, Rakuten `u1`, CJ `sid`); nas outras redes usar `{product_id}` no URL de afiliado.
   - `GET /api/videos/[id]`: serve o MP4 de um vídeo (com *Range*), público só para produtos publicados (as APIs do Instagram/TikTok vão buscá-lo por URL).
 
 ---

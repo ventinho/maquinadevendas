@@ -34,7 +34,7 @@ INSERT INTO "Product" (id, niche, "tabId", slug, title, summary, "bestFor", "spe
 
 ('sample_p5','B2B_SAAS','sample_t_acc','tallybook','Tallybook','Double-entry bookkeeping with bank feeds for freelancers and micro-businesses.','Freelancers who want bank feeds without an accountant',
  '[{"label": "Starting price", "value": "$8 / month"}, {"label": "Bank feeds", "value": true}, {"label": "Multi-currency", "value": false}, {"label": "Payroll", "value": false}, {"label": "Users included", "value": "1"}]',
- '["Bank feeds on the cheapest plan","Clean receipt capture app"]','["No multi-currency support","Single user on base plan"]','https://example.com/tallybook','ClickBank','plainspecx','accounting','PUBLISHED',now(),now()),
+ '["Bank feeds on the cheapest plan","Clean receipt capture app"]','["No multi-currency support","Single user on base plan"]','https://example.com/tallybook','Digistore24','plainspecx','accounting','PUBLISHED',now(),now()),
 ('sample_p6','B2B_SAAS','sample_t_acc','fieldledger','Fieldledger','Accounting with multi-currency and payroll add-ons for growing teams.','Small companies invoicing in several currencies',
  '[{"label": "Starting price", "value": "$22 / month"}, {"label": "Bank feeds", "value": true}, {"label": "Multi-currency", "value": true}, {"label": "Payroll", "value": true}, {"label": "Users included", "value": "3"}]',
  '["Multi-currency on every plan","Payroll add-on in 20 countries"]','["Payroll costs extra per employee","Interface takes time to learn"]','https://example.com/fieldledger','Rakuten','plainspecx','accounting','PUBLISHED',now(),now()),
