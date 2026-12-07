@@ -50,3 +50,12 @@ test("câmbio: XML do BCE e conversão para USD", () => {
   assert.equal(toUsd(10, "JPY", rates), null);
   assert.equal(toUsd(10, "EUR", {}), null);
 });
+
+test("Digistore24: payment confirma, refund e testes ignorados", () => {
+  const q = "network=digistore24&order_id=T1&commission=9,80&currency=EUR&product_id=prod_9";
+  const r = parse(`${q}&status=payment&is_test=0`);
+  assert.equal(r.kind === "ok" && r.conversion.status, "confirmed");
+  assert.equal(r.kind === "ok" && r.conversion.productId, "prod_9");
+  assert.equal(parse(`${q}&status=refund`).kind, "ignored");
+  assert.equal(parse(`${q}&status=payment&is_test=1`).kind, "ignored");
+});
