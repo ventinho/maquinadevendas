@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -68,6 +69,10 @@ const refreshPortal = () => {
   revalidatePath("/admin", "layout");
 };
 
+/** Presentation video as soon as a product goes live; runs after the response so the admin is not kept waiting. */
+const videoAfterPublish = (id: string) =>
+  after(async () => (await import("@/lib/autopilot/jobs")).videoOnPublish(id));
+
 const isUnique = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 
 export async function saveProduct(_prev: ProductFormState, form: FormData): Promise<ProductFormState> {
@@ -88,8 +93,10 @@ export async function saveProduct(_prev: ProductFormState, form: FormData): Prom
         where: { id },
         data: { ...data, publishedAt: data.status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt },
       });
+      if (data.status === "PUBLISHED") videoAfterPublish(id);
     } else {
-      await prisma.product.create({ data: { ...data, publishedAt: data.status === "PUBLISHED" ? new Date() : null } });
+      const created = await prisma.product.create({ data: { ...data, publishedAt: data.status === "PUBLISHED" ? new Date() : null } });
+      if (data.status === "PUBLISHED") videoAfterPublish(created.id);
     }
   } catch (e) {
     if (isUnique(e)) return { errors: { slug: "Outro produto desta secção já usa este slug." }, values: parsed.values };
@@ -110,6 +117,7 @@ export async function setProductStatus(form: FormData) {
     where: { id },
     data: { status, publishedAt: status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt },
   });
+  if (status === "PUBLISHED") videoAfterPublish(id);
   refreshPortal();
 }
 
@@ -176,6 +184,7 @@ export async function runAgent(_prev: AgentFormState, form: FormData): Promise<A
       const input = StructureInput.safeParse(fields);
       if (!input.success) return { error: input.error.issues[0].message, values: fields };
       const p = await structureProduct(input.data);
+      if (input.data.publish) videoAfterPublish(p.id);
       revalidatePath("/admin", "layout");
       return { done: { ...p, text: input.data.publish ? "Produto publicado no site." : "Rascunho criado. Reveja-o e depois publique." } };
     }

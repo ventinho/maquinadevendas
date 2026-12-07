@@ -66,6 +66,8 @@ export type RenderInput = {
   title: string;
   sectionName: string;
   imageUrl: string | null;
+  /** Extra product photos, one per scene in turn. */
+  gallery?: string[];
   priceLabel: string | null;
   script: VideoScript;
 };
@@ -75,20 +77,25 @@ export async function renderVideo(input: RenderInput): Promise<{ fileName: strin
   const { script } = input;
   const dir = await mkdtemp(path.join(tmpdir(), "mdv-video-"));
   try {
-    const [image, fonts] = await Promise.all([(input.imageUrl ? fetchImageDataUri(input.imageUrl) : undefined), loadFonts()]);
+    const [image, fonts, shots] = await Promise.all([
+      input.imageUrl ? fetchImageDataUri(input.imageUrl) : undefined,
+      loadFonts(),
+      Promise.all((input.gallery ?? []).map((u) => fetchImageDataUri(u))),
+    ]);
+    const photos = [...new Set([...shots, image].filter((u): u is string => Boolean(u)))];
     const total = script.scenes.length + 2;
     const common = (index: number) => ({ brand: BRAND, section: input.sectionName, index, total, productTitle: input.title });
-    const build = (img?: string): ReactElement[] => [
+    const build = (img?: string, pics: string[] = []): ReactElement[] => [
       HookFrame({ ...common(0), title: input.title, hook: script.hook, image: img, priceLabel: input.priceLabel }),
-      ...script.scenes.map((s, i) => SceneFrame({ ...common(i + 1), headline: s.headline, line: s.line, step: i + 1 })),
+      ...script.scenes.map((s, i) => SceneFrame({ ...common(i + 1), headline: s.headline, line: s.line, step: i + 1, image: pics.length ? pics[i % pics.length] : undefined })),
       CtaFrame({ ...common(total - 1), title: input.title, cta: script.cta, price: input.priceLabel, image: img }),
     ];
     // Satori cannot draw every image (e.g. some webp): retry once without the photo, using the lettered tile.
     let pngs: Buffer[];
     try {
-      pngs = await Promise.all(build(image).map((el) => png(el, fonts)));
+      pngs = await Promise.all(build(image, photos).map((el) => png(el, fonts)));
     } catch (e) {
-      if (!image) throw e;
+      if (!image && !photos.length) throw e;
       pngs = await Promise.all(build().map((el) => png(el, fonts)));
     }
     const files: string[] = [];

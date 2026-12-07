@@ -118,7 +118,7 @@ export function HookFrame(p: Common & { title: string; hook: string; image?: str
   );
 }
 
-export function SceneFrame(p: Common & { headline: string; line: string; step: number }): ReactElement {
+export function SceneFrame(p: Common & { headline: string; line: string; step: number; image?: string }): ReactElement {
   const name = sceneTone(p.step);
   const t = TONES[name];
   const num = String(p.step).padStart(2, "0");
@@ -137,7 +137,11 @@ export function SceneFrame(p: Common & { headline: string; line: string; step: n
       <Shell tone={t} decor={<Circle size={900} x={500} y={1100} color={COLORS.band} />}>
         {head}
         <div style={flex({ flexDirection: "column", flexGrow: 1, justifyContent: "center" })}>
-          <div style={flex({ fontSize: 360, lineHeight: 0.9, fontWeight: 700, letterSpacing: -12, color: t.accent })}>{num}</div>
+          {p.image ? (
+            <Visual image={p.image} title={p.productTitle} w={SAFE.width} h={620} tone={t} />
+          ) : (
+            <div style={flex({ fontSize: 360, lineHeight: 0.9, fontWeight: 700, letterSpacing: -12, color: t.accent })}>{num}</div>
+          )}
           <div style={flex({ width: 160, height: 12, borderRadius: 6, background: COLORS.brand, marginTop: 40, marginBottom: 48 })} />
           {headline}
           {line}
@@ -152,7 +156,11 @@ export function SceneFrame(p: Common & { headline: string; line: string; step: n
       <Shell tone={t} decor={<Circle size={760} x={-380} y={1000} color="#2a1d4d" />}>
         {head}
         <div style={flex({ flexDirection: "column", flexGrow: 1, justifyContent: "center" })}>
-          <div style={flex({ width: 240, height: 240, borderRadius: 64, background: COLORS.brand, color: "#ffffff", alignItems: "center", justifyContent: "center", fontSize: 140, fontWeight: 700, letterSpacing: -6 })}>{num}</div>
+          {p.image ? (
+            <Visual image={p.image} title={p.productTitle} w={SAFE.width} h={620} tone={t} />
+          ) : (
+            <div style={flex({ width: 240, height: 240, borderRadius: 64, background: COLORS.brand, color: "#ffffff", alignItems: "center", justifyContent: "center", fontSize: 140, fontWeight: 700, letterSpacing: -6 })}>{num}</div>
+          )}
           <div style={flex({ marginTop: 64 })}>{headline}</div>
           <div style={flex({ width: "100%", height: 3, background: "#3f2f6b", marginTop: 44 })} />
           {line}
@@ -167,7 +175,13 @@ export function SceneFrame(p: Common & { headline: string; line: string; step: n
     <Shell tone={t}>
       {head}
       <div style={flex({ flexDirection: "column", flexGrow: 1, justifyContent: "space-between" })}>
-        <div style={flex({ marginTop: 56, fontSize: 520, lineHeight: 0.85, fontWeight: 700, letterSpacing: -24, color: COLORS.darker })}>{num}</div>
+        {p.image ? (
+          <div style={flex({ marginTop: 56 })}>
+            <Visual image={p.image} title={p.productTitle} w={SAFE.width} h={720} tone={t} />
+          </div>
+        ) : (
+          <div style={flex({ marginTop: 56, fontSize: 520, lineHeight: 0.85, fontWeight: 700, letterSpacing: -24, color: COLORS.darker })}>{num}</div>
+        )}
         <div style={flex({ flexDirection: "column", marginBottom: 16 })}>
           {headline}
           {line}

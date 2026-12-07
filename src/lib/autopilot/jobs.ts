@@ -21,6 +21,39 @@ export async function videoForMissingProduct(): Promise<TaskResult> {
   return { status: r.ok ? "SUCCESS" : "FAILED", summary: r.message, detail: { productId: p.id, videoId: r.id } };
 }
 
+/** Video right after publishing (no API wait for the 6-hour task). Skips products that already have one. */
+export async function videoOnPublish(productId: string): Promise<void> {
+  const has = await prisma.productVideo.findFirst({ where: { productId, status: "RENDERED" }, select: { id: true } });
+  if (has) return;
+  const r = await generateProductVideo(productId).catch((e) => ({ ok: false, message: e instanceof Error ? e.message : String(e) }));
+  if (!r.ok) console.error("videoOnPublish: falhou, o agente 'Vídeos em falta' tenta outra vez", r.message);
+}
+
+/** Products without a photo get the sales page's og:image / first large image. No API cost. */
+export async function fillMissingImages(): Promise<TaskResult> {
+  const products = await prisma.product.findMany({
+    where: { imageUrl: null, status: { in: ["DRAFT", "PUBLISHED"] } },
+    select: { id: true, title: true, affiliateUrl: true },
+    orderBy: { updatedAt: "desc" },
+    take: 15,
+  });
+  if (!products.length) return { status: "SKIPPED", summary: "Todos os produtos já têm imagem." };
+  const { fetchSalesPage, landingUrl } = await import("@/lib/page-images");
+  const filled: string[] = [];
+  for (const p of products) {
+    const page = await fetchSalesPage(landingUrl(p.affiliateUrl, p.id));
+    const imageUrl = page?.images[0];
+    if (!imageUrl) continue;
+    await prisma.product.update({ where: { id: p.id }, data: { imageUrl } });
+    filled.push(p.title);
+  }
+  return {
+    status: "SUCCESS",
+    summary: `${filled.length} de ${products.length} produtos sem imagem ficaram com a imagem da página de vendas.`,
+    detail: { filled },
+  };
+}
+
 export type LinkIssue = { productId: string; title: string; kind: "afiliado" | "imagem"; url: string; problem: string };
 
 /** 403/429/503 usually mean bot protection, not a dead link: reported apart so they are not mistaken for broken offers. */

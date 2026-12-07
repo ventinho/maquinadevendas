@@ -16,13 +16,18 @@ export async function generateProductVideo(productId: string): Promise<{ id: str
   const id = `v${randomBytes(12).toString("hex")}`;
   const meta = { script: run.script, run: { costUsd: run.costUsd, inputTokens: run.inputTokens, outputTokens: run.outputTokens } };
   const price = priceOf(p.priceLabel, toComparable(p).specs);
+  // More product photos for the scenes, from the sales page; a failed fetch just leaves the main photo.
+  const { fetchSalesPage, landingUrl } = await import("@/lib/page-images");
+  const page = await fetchSalesPage(landingUrl(p.affiliateUrl, p.id)).catch(() => null);
+  const gallery = [...new Set([p.imageUrl, ...(page?.images ?? [])].filter((u): u is string => Boolean(u)))].slice(0, 6);
 
   try {
     const out = await renderVideo({
       videoId: id,
       title: p.title,
       sectionName: NICHES[nicheSlug(p.niche)].name,
-      imageUrl: p.imageUrl,
+      imageUrl: p.imageUrl ?? gallery[0] ?? null,
+      gallery,
       priceLabel: price,
       script: run.script,
     });
