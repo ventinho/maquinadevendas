@@ -1,8 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 
-// Singleton: evita múltiplas ligações com o hot-reload do `next dev`.
+// Singleton em globalThis também em produção: o Next carrega este módulo em
+// vários grafos (instrumentation, páginas, rotas) e cada PrismaClient abre o
+// seu próprio pool, esgotando o pooler do Supabase (pool_size 15).
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-export const prisma = globalForPrisma.prisma ?? new PrismaClient();
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+export const prisma = (globalForPrisma.prisma ??= new PrismaClient());
