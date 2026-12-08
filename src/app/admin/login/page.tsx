@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Mark } from "@/components/portal/icons";
 import { BRAND } from "@/lib/site";
 import { btn, input } from "@/components/admin/ui";
+import { RevealPassword } from "@/components/admin/PasswordField";
 
 export const metadata: Metadata = { title: "Entrar" };
 
@@ -30,7 +31,7 @@ export default function AdminLogin({ searchParams }: PageProps<"/admin/login">) 
           <label htmlFor="password" className="mt-2 text-[13px] font-semibold">
             Palavra-passe
           </label>
-          <input id="password" name="password" type="password" required autoComplete="current-password" maxLength={128} className={input} />
+          <RevealPassword id="password" name="password" required autoComplete="current-password" maxLength={128} />
           <label htmlFor="code" className="mt-2 text-[13px] font-semibold">
             Código da aplicação de autenticação
           </label>

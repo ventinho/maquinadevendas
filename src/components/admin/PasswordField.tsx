@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { input } from "@/components/admin/ui";
 
 // A hint, not rules: length is what matters (NIST SP 800-63B-4); the server does the real checks.
@@ -81,5 +81,39 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
         ))}
       </ol>
     </>
+  );
+}
+
+// Show/hide toggle; the field goes back to hidden on submit so the browser never stores it as plain text.
+export function RevealPassword(props: Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "className">) {
+  const [shown, setShown] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const form = el?.form;
+    if (!el || !form) return;
+    // set on the DOM directly: a state update would not render before the native POST
+    const hide = () => { el.type = "password"; };
+    form.addEventListener("submit", hide);
+    return () => form.removeEventListener("submit", hide);
+  }, []);
+  return (
+    <div className="relative">
+      <input {...props} ref={ref} type={shown ? "text" : "password"} className={`${input} pr-10`} />
+      <button
+        type="button"
+        onClick={() => setShown((s) => !s)}
+        aria-label={shown ? "Esconder palavra-passe" : "Mostrar palavra-passe"}
+        aria-pressed={shown}
+        aria-controls={props.id}
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-ink-soft hover:text-ink focus-visible:outline-offset-[-2px]"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+          {shown && <path d="M3 3l18 18" />}
+        </svg>
+      </button>
+    </div>
   );
 }
