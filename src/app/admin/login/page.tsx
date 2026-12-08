@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Mark } from "@/components/portal/icons";
 import { BRAND } from "@/lib/site";
 import { btn, input } from "@/components/admin/ui";
-import { RevealPassword } from "@/components/admin/PasswordField";
+import { RevealPassword, SubmitOnce } from "@/components/admin/PasswordField";
 
 export const metadata: Metadata = { title: "Entrar" };
 
@@ -49,9 +49,7 @@ export default function AdminLogin({ searchParams }: PageProps<"/admin/login">) 
           <p id="code-hint" className="text-[12.5px] text-ink-soft">
             6 dígitos. Sem acesso à aplicação, use um código de recuperação.
           </p>
-          <button type="submit" className={`${btn} mt-3`}>
-            Entrar
-          </button>
+          <SubmitOnce className={`${btn} mt-3`}>Entrar</SubmitOnce>
         </form>
       </main>
     </>

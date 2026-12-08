@@ -117,3 +117,30 @@ export function RevealPassword(props: Omit<React.InputHTMLAttributes<HTMLInputEl
     </div>
   );
 }
+
+// One POST per page view: a second submit would replay the same one-time code, fail, and its error page
+// would replace the successful login in the browser.
+export function SubmitOnce({ className, children }: { className: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [sent, setSent] = useState(false);
+  useEffect(() => {
+    const form = ref.current?.form;
+    if (!form) return;
+    let done = false;
+    const onSubmit = (e: SubmitEvent) => {
+      if (done) return e.preventDefault();
+      done = true;
+      setSent(true);
+    };
+    // back/forward cache restores the page as it was: allow a new attempt
+    const reset = () => { done = false; setSent(false); };
+    form.addEventListener("submit", onSubmit);
+    window.addEventListener("pageshow", reset);
+    return () => { form.removeEventListener("submit", onSubmit); window.removeEventListener("pageshow", reset); };
+  }, []);
+  return (
+    <button ref={ref} type="submit" aria-disabled={sent || undefined} className={`${className} aria-disabled:opacity-70`}>
+      {sent ? "A verificar…" : children}
+    </button>
+  );
+}
