@@ -80,7 +80,8 @@ export const config = {
     "/api/admin/:path*",
     // Every public page path, in any locale; files with a dot (robots.txt, sw.js, icons) never match.
     "/((?!admin|api/|_next/|_404/)[^.]*)",
+    // The IndexNow key file (32 hex chars + .txt) is served from public/.
     // Any other path with a dot (scanners asking for /config.php, /.env…) would reach [lang] and stream a 200: send it to the 404.
-    "/((?!_next/|api/|admin|_404/|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|sw\\.js|offline\\.html|[a-z0-9-]+\\.(?:png|svg)$).*\\..*)",
+    "/((?!_next/|api/|admin|_404/|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|sw\\.js|offline\\.html|[a-z0-9-]+\\.(?:png|svg)$|[a-f0-9]{32}\\.txt$).*\\..*)",
   ],
 };
