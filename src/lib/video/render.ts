@@ -26,6 +26,24 @@ async function loadFonts() {
   }
 }
 
+// Satori draws only PNG/JPEG/GIF; anything else (webp, avif) is decoded by ffmpeg into a PNG, at most 1080 px wide.
+function toDrawable(uri: string | undefined): Promise<string | undefined> {
+  if (!uri || /^data:image\/(png|jpe?g|gif);/.test(uri)) return Promise.resolve(uri);
+  return new Promise((resolve) => {
+    const child = spawn(/*turbopackIgnore: true*/ ffmpegBin(), ["-v", "error", "-i", "pipe:0", "-frames:v", "1", "-vf", "scale='min(1080,iw)':-2", "-f", "image2pipe", "-c:v", "png", "pipe:1"], { stdio: ["pipe", "pipe", "ignore"] });
+    const out: Buffer[] = [];
+    const timer = setTimeout(() => child.kill("SIGKILL"), 20_000);
+    child.stdout.on("data", (d: Buffer) => out.push(d));
+    child.on("error", () => { clearTimeout(timer); resolve(undefined); });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve(code === 0 && out.length ? `data:image/png;base64,${Buffer.concat(out).toString("base64")}` : undefined);
+    });
+    child.stdin.on("error", () => {});
+    child.stdin.end(Buffer.from(uri.slice(uri.indexOf(",") + 1), "base64"));
+  });
+}
+
 async function png(el: ReactElement, fonts: Awaited<ReturnType<typeof loadFonts>>): Promise<Buffer> {
   const res = new ImageResponse(el, { width: VIDEO.width, height: VIDEO.height, fonts });
   return Buffer.from(await res.arrayBuffer());
@@ -78,9 +96,9 @@ export async function renderVideo(input: RenderInput): Promise<{ fileName: strin
   const dir = await mkdtemp(path.join(tmpdir(), "mdv-video-"));
   try {
     const [image, fonts, shots] = await Promise.all([
-      input.imageUrl ? fetchImageDataUri(input.imageUrl) : undefined,
+      input.imageUrl ? fetchImageDataUri(input.imageUrl).then(toDrawable) : undefined,
       loadFonts(),
-      Promise.all((input.gallery ?? []).map((u) => fetchImageDataUri(u))),
+      Promise.all((input.gallery ?? []).map((u) => fetchImageDataUri(u).then(toDrawable))),
     ]);
     const photos = [...new Set([...shots, image].filter((u): u is string => Boolean(u)))];
     const total = script.scenes.length + 2;
