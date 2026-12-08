@@ -86,10 +86,10 @@ async function Catalog({ locale, slug, searchParams }: { locale: Locale; slug: N
       await prisma.product.findMany({
         where: { tabId: active.id, status: "PUBLISHED" },
         orderBy: { title: "asc" },
-        select: { id: true, slug: true, title: true, summary: true, bestFor: true, priceLabel: true, specsJson: true, prosJson: true, consJson: true },
+        select: { id: true, slug: true, title: true, summary: true, bestFor: true, priceLabel: true, imageUrl: true, specsJson: true, prosJson: true, consJson: true },
       }),
     )
-  ).map((p) => ({ ...toComparable(p), href: localePath(locale, `/${slug}/${p.slug}`) }));
+  ).map((p) => ({ ...toComparable(p), imageUrl: p.imageUrl, href: localePath(locale, `/${slug}/${p.slug}`) }));
 
   const pageUrl = `${SITE_URL}${base}?tab=${active.slug}`;
   const heading = fmt(t.compared, { tab: active.name });

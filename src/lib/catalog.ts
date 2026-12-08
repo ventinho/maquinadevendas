@@ -21,6 +21,7 @@ export type ComparableProduct = {
   pros: string[];
   cons: string[];
   href?: string;
+  imageUrl?: string | null;
 };
 
 export function toComparable(p: {

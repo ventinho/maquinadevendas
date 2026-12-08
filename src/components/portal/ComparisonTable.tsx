@@ -1,6 +1,7 @@
 import { specKeys, type ComparableProduct, type SpecValue } from "@/lib/catalog";
 import { Check, Cross, ExternalLink, Minus, Plus } from "./icons";
 import { DiffToggle } from "./DiffToggle";
+import { ProductImage } from "./ProductImage";
 import type { Locale } from "@/lib/i18n/config";
 import { getMessages, type Messages } from "@/lib/i18n/messages";
 import { fmt, plural } from "@/lib/i18n/format";
@@ -84,6 +85,16 @@ export function ComparisonTable({ locale, caption, products }: { locale: Locale;
               <td className={`${rowHead} align-bottom`} />
               {products.map((p) => (
                 <th key={p.id} scope="col" className={`${cell} pt-5 pb-4 text-left font-normal`}>
+                  {/* decorative here: the title right below names the product */}
+                  <span aria-hidden="true" className="mb-4 block max-w-[300px] overflow-hidden rounded-xl border border-rule">
+                    {p.href ? (
+                      <a href={p.href} tabIndex={-1}>
+                        <ProductImage src={p.imageUrl ?? null} title={p.title} className="aspect-[16/10] w-full" />
+                      </a>
+                    ) : (
+                      <ProductImage src={p.imageUrl ?? null} title={p.title} className="aspect-[16/10] w-full" />
+                    )}
+                  </span>
                   <span className="block text-xl leading-tight font-extrabold tracking-[-0.01em] text-ink">
                     {p.href ? (
                       <a href={p.href} className="no-underline hover:text-brand-deep hover:underline">
