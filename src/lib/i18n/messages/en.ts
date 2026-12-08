@@ -15,6 +15,13 @@ export const en = {
     home: "Home",
     language: "Language",
   },
+  search: {
+    label: "Search products",
+    placeholder: "Search products…",
+    empty: "No products match.",
+    open: "Open search",
+    close: "Close search",
+  },
   niches: {
     "b2b-saas": {
       name: "Business software",

@@ -12,6 +12,13 @@ export const de: Messages = {
     home: "Startseite",
     language: "Sprache",
   },
+  search: {
+    label: "Produkte suchen",
+    placeholder: "Produkte suchen…",
+    empty: "Keine passenden Produkte.",
+    open: "Suche öffnen",
+    close: "Suche schließen",
+  },
   niches: {
     "b2b-saas": {
       name: "Business-Software",

@@ -12,6 +12,13 @@ export const ptBr: Messages = {
     home: "Início",
     language: "Idioma",
   },
+  search: {
+    label: "Buscar produtos",
+    placeholder: "Buscar produtos…",
+    empty: "Nenhum produto encontrado.",
+    open: "Abrir busca",
+    close: "Fechar busca",
+  },
   niches: {
     "b2b-saas": {
       name: "Software empresarial",

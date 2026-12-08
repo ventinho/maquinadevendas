@@ -5,6 +5,7 @@ import { localePath, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import { StickyHeader } from "./effects";
 import { LanguageMenu } from "./LanguageMenu";
+import { SearchBox } from "./SearchBox";
 import { Mark } from "./icons";
 
 /** `path` (without locale) is the page's own address, used by the language menu until the URL is known. */
@@ -33,6 +34,13 @@ export function Masthead({ locale, current, path = "/" }: { locale: Locale; curr
           </ul>
         </nav>
         <div className="order-2 md:order-3">
+          <SearchBox
+            locale={locale}
+            t={t.search}
+            nicheNames={Object.fromEntries((Object.keys(NICHES) as NicheSlug[]).map((s) => [s, t.niches[s].name])) as Record<NicheSlug, string>}
+          />
+        </div>
+        <div className="order-2 md:order-4">
           {/* usePathname needs a Suspense boundary on routes with request-time params. */}
           <Suspense fallback={<LanguageMenu locale={locale} label={t.nav.language} path={path} />}>
             <LanguageMenu locale={locale} label={t.nav.language} path={path} />
