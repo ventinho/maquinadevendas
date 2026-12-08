@@ -26,21 +26,36 @@ async function loadFonts() {
   }
 }
 
-// Satori draws only PNG/JPEG/GIF; anything else (webp, avif) is decoded by ffmpeg into a PNG, at most 1080 px wide.
+// Satori draws only PNG/JPEG/GIF. WebP (checked by magic bytes, never auto-probed) is decoded by ffmpeg into a PNG
+// that fits 1080x1920; anything else is dropped and the frame uses the lettered tile.
+const MAX_PNG_BYTES = 10 * 1024 * 1024;
 function toDrawable(uri: string | undefined): Promise<string | undefined> {
   if (!uri || /^data:image\/(png|jpe?g|gif);/.test(uri)) return Promise.resolve(uri);
+  const bytes = Buffer.from(uri.slice(uri.indexOf(",") + 1), "base64");
+  const isWebp = bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP";
+  if (!isWebp) return Promise.resolve(undefined);
   return new Promise((resolve) => {
-    const child = spawn(/*turbopackIgnore: true*/ ffmpegBin(), ["-v", "error", "-i", "pipe:0", "-frames:v", "1", "-vf", "scale='min(1080,iw)':-2", "-f", "image2pipe", "-c:v", "png", "pipe:1"], { stdio: ["pipe", "pipe", "ignore"] });
+    const child = spawn(
+      /*turbopackIgnore: true*/ ffmpegBin(),
+      ["-v", "error", "-protocol_whitelist", "pipe", "-f", "webp_pipe", "-i", "pipe:0", "-frames:v", "1",
+        "-vf", "scale=w='min(1080,iw)':h='min(1920,ih)':force_original_aspect_ratio=decrease", "-f", "image2pipe", "-c:v", "png", "pipe:1"],
+      { stdio: ["pipe", "pipe", "ignore"] },
+    );
     const out: Buffer[] = [];
+    let size = 0;
     const timer = setTimeout(() => child.kill("SIGKILL"), 20_000);
-    child.stdout.on("data", (d: Buffer) => out.push(d));
+    child.stdout.on("data", (d: Buffer) => {
+      size += d.length;
+      if (size > MAX_PNG_BYTES) child.kill("SIGKILL");
+      else out.push(d);
+    });
     child.on("error", () => { clearTimeout(timer); resolve(undefined); });
     child.on("close", (code) => {
       clearTimeout(timer);
-      resolve(code === 0 && out.length ? `data:image/png;base64,${Buffer.concat(out).toString("base64")}` : undefined);
+      resolve(code === 0 && size <= MAX_PNG_BYTES && out.length ? `data:image/png;base64,${Buffer.concat(out).toString("base64")}` : undefined);
     });
     child.stdin.on("error", () => {});
-    child.stdin.end(Buffer.from(uri.slice(uri.indexOf(",") + 1), "base64"));
+    child.stdin.end(bytes);
   });
 }
 

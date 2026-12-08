@@ -6,21 +6,37 @@ import { NICHES, nicheSlug } from "@/lib/site";
 import { renderVideo } from "./render";
 import { writeVideoScript } from "./script";
 import { videoPath } from "./storage";
+import { endVideoJob, setVideoStep, type VideoSource } from "./progress";
 
 /** Script (Sonnet, logged in AgentRun) + render (ffmpeg). The row is saved either way: RENDERED, or FAILED with the script kept. */
-export async function generateProductVideo(productId: string): Promise<{ id: string; ok: boolean; message: string }> {
-  const p = await prisma.product.findUnique({ where: { id: productId }, include: { tab: { select: { name: true } } } });
+export async function generateProductVideo(productId: string, source: VideoSource = "manual"): Promise<{ id: string; ok: boolean; message: string }> {
+  const p = await loadProduct(productId);
   if (!p) throw new Error("Este produto já não existe.");
+  const job = { productId: p.id, title: p.title, source, startedAt: Date.now() };
+  const step = (s: string) => setVideoStep({ ...job, step: s });
+  await step("A escrever o guião");
+  try {
+    return await build(p, step);
+  } finally {
+    await endVideoJob(p.id);
+  }
+}
 
+type ProductRow = NonNullable<Awaited<ReturnType<typeof loadProduct>>>;
+const loadProduct = (id: string) => prisma.product.findUnique({ where: { id }, include: { tab: { select: { name: true } } } });
+
+async function build(p: ProductRow, step: (s: string) => Promise<void>): Promise<{ id: string; ok: boolean; message: string }> {
   const run = await writeVideoScript(p); // throws a pt-PT message; the failed run is already in AgentRun
   const id = `v${randomBytes(12).toString("hex")}`;
   const meta = { script: run.script, run: { costUsd: run.costUsd, inputTokens: run.inputTokens, outputTokens: run.outputTokens } };
   const price = priceOf(p.priceLabel, toComparable(p).specs);
   // More product photos for the scenes, from the sales page; a failed fetch just leaves the main photo.
+  await step("A recolher fotos da página de vendas");
   const { fetchSalesPage, landingUrl } = await import("@/lib/page-images");
   const page = await fetchSalesPage(landingUrl(p.affiliateUrl, p.id)).catch(() => null);
   const gallery = [...new Set([p.imageUrl, ...(page?.images ?? [])].filter((u): u is string => Boolean(u)))].slice(0, 6);
 
+  await step("A compor o vídeo: imagens, voz e música");
   try {
     const out = await renderVideo({
       videoId: id,

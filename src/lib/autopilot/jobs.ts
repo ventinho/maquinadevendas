@@ -17,7 +17,7 @@ export async function videoForMissingProduct(): Promise<TaskResult> {
     select: { id: true, title: true },
   });
   if (!p) return { status: "SKIPPED", summary: "Todos os produtos publicados já têm vídeo." };
-  const r = await generateProductVideo(p.id);
+  const r = await generateProductVideo(p.id, "auto");
   return { status: r.ok ? "SUCCESS" : "FAILED", summary: r.message, detail: { productId: p.id, videoId: r.id } };
 }
 
@@ -25,7 +25,7 @@ export async function videoForMissingProduct(): Promise<TaskResult> {
 export async function videoOnPublish(productId: string): Promise<void> {
   const has = await prisma.productVideo.findFirst({ where: { productId, status: "RENDERED" }, select: { id: true } });
   if (has) return;
-  const r = await generateProductVideo(productId).catch((e) => ({ ok: false, message: e instanceof Error ? e.message : String(e) }));
+  const r = await generateProductVideo(productId, "publish").catch((e) => ({ ok: false, message: e instanceof Error ? e.message : String(e) }));
   if (!r.ok) console.error("videoOnPublish: falhou, o agente 'Vídeos em falta' tenta outra vez", r.message);
 }
 
