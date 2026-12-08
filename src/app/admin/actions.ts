@@ -73,6 +73,9 @@ const refreshPortal = () => {
 const videoAfterPublish = (id: string) =>
   after(async () => (await import("@/lib/autopilot/jobs")).videoOnPublish(id));
 
+/** Asks Bing & co. (IndexNow) to recrawl the product's pages, after the response. */
+const indexNowAfter = (id: string) => after(async () => (await import("@/lib/indexnow")).pingProduct(id));
+
 const isUnique = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 
 export async function saveProduct(_prev: ProductFormState, form: FormData): Promise<ProductFormState> {
@@ -93,10 +96,10 @@ export async function saveProduct(_prev: ProductFormState, form: FormData): Prom
         where: { id },
         data: { ...data, publishedAt: data.status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt },
       });
-      if (data.status === "PUBLISHED") videoAfterPublish(id);
+      if (data.status === "PUBLISHED") { videoAfterPublish(id); indexNowAfter(id); }
     } else {
       const created = await prisma.product.create({ data: { ...data, publishedAt: data.status === "PUBLISHED" ? new Date() : null } });
-      if (data.status === "PUBLISHED") videoAfterPublish(created.id);
+      if (data.status === "PUBLISHED") { videoAfterPublish(created.id); indexNowAfter(created.id); }
     }
   } catch (e) {
     if (isUnique(e)) return { errors: { slug: "Outro produto desta secção já usa este slug." }, values: parsed.values };
@@ -118,6 +121,7 @@ export async function setProductStatus(form: FormData) {
     data: { status, publishedAt: status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt },
   });
   if (status === "PUBLISHED") videoAfterPublish(id);
+  indexNowAfter(id); // also when a page goes offline, so it drops out of the index sooner
   refreshPortal();
 }
 
@@ -184,7 +188,7 @@ export async function runAgent(_prev: AgentFormState, form: FormData): Promise<A
       const input = StructureInput.safeParse(fields);
       if (!input.success) return { error: input.error.issues[0].message, values: fields };
       const p = await structureProduct(input.data);
-      if (input.data.publish) videoAfterPublish(p.id);
+      if (input.data.publish) { videoAfterPublish(p.id); indexNowAfter(p.id); }
       revalidatePath("/admin", "layout");
       return { done: { ...p, text: input.data.publish ? "Produto publicado no site." : "Rascunho criado. Reveja-o e depois publique." } };
     }
