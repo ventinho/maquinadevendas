@@ -54,10 +54,10 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
             <Brand className="[&>span]:text-brand-deep" />
             <div className="ml-auto flex items-center gap-4 text-[13px]">
-              <Link href="/" className="no-underline hover:underline">
+              <Link href="/" className="inline-block py-2.5 no-underline hover:underline">
                 Ver site
               </Link>
-              <LogoutButton className="font-semibold hover:underline" />
+              <LogoutButton className="py-2.5 font-semibold hover:underline" />
             </div>
             <div className="w-full min-w-0">
               <Suspense fallback={<NavList path="" />}>

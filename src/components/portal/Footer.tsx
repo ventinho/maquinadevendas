@@ -9,7 +9,7 @@ import { InstallPrompt } from "@/components/Pwa";
 
 export function Footer({ locale }: { locale: Locale }) {
   const t = getMessages(locale);
-  const link = "text-[#cfc4ef] no-underline hover:text-white hover:underline";
+  const link = "inline-block py-2 text-[#cfc4ef] no-underline hover:text-white hover:underline";
   return (
     <footer className="mt-auto bg-night text-[#ebe5fb]">
       <div className="mx-auto grid max-w-[1320px] gap-10 px-5 py-12 sm:px-10 md:grid-cols-[1.4fr_1fr]">
@@ -21,7 +21,7 @@ export function Footer({ locale }: { locale: Locale }) {
         </div>
         <nav aria-label={t.footer.label}>
           <p className="text-sm font-bold text-white">{t.footer.comparisons}</p>
-          <ul className="mt-3 space-y-2 text-sm">
+          <ul className="mt-2 text-sm">
             {(Object.keys(NICHES) as NicheSlug[]).map((slug) => (
               <li key={slug}>
                 <Link href={localePath(locale, `/${slug}`)} className={link}>
@@ -32,11 +32,11 @@ export function Footer({ locale }: { locale: Locale }) {
           </ul>
         </nav>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-white/10 px-5 py-5 text-xs text-[#ab9fd3]">
+      <div className="flex flex-wrap items-center justify-center gap-x-5 border-t border-white/10 px-5 py-3 text-[13px] text-[#ab9fd3]">
         <span>© 2026 {BRAND}</span>
         <Link href={localePath(locale, "/terms")} className={link}>{t.footer.terms}</Link>
         <Link href={localePath(locale, "/cookie-policy")} className={link}>{t.footer.cookiePolicy}</Link>
-        <CookieSettingsButton label={t.footer.cookieSettings} className="text-[#cfc4ef] hover:text-white hover:underline" />
+        <CookieSettingsButton label={t.footer.cookieSettings} className="py-2 text-[#cfc4ef] hover:text-white hover:underline" />
       </div>
       <CookieConsent t={t.cookieBanner} policyHref={localePath(locale, "/cookie-policy")} />
       <InstallPrompt copy={{ ...t.install, title: fmt(t.install.title, { brand: BRAND }) }} icon="/icon-192.png" waitForConsent />

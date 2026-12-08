@@ -32,7 +32,7 @@ export type NicheOption = { slug: string; name: string; href: string; items: Off
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const btnPrimary =
-  "group inline-flex items-center justify-center gap-2 rounded-full bg-brand-deep px-5 py-2.5 text-[14.5px] font-bold text-white no-underline shadow-soft transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:bg-brand-darker hover:shadow-lift";
+  "group inline-flex items-center justify-center gap-2 rounded-full bg-brand-deep px-5 py-3 text-[14.5px] font-bold text-white no-underline shadow-soft transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:bg-brand-darker hover:shadow-lift";
 
 function OfferLink({ id, className = btnPrimary, children }: { id: string; className?: string; children: ReactNode }) {
   return (
@@ -181,7 +181,7 @@ export function NicheShowcase({ niches, t }: { niches: NicheOption[]; t: HomeUi 
                 setNi(i);
                 setPi(0);
               }}
-              className="flex-1 rounded-full px-3 py-2 text-[13.5px] font-bold transition-colors duration-300 aria-selected:bg-brand-deep aria-selected:text-white aria-selected:shadow-soft [&[aria-selected=false]]:text-ink-soft [&[aria-selected=false]]:hover:text-ink"
+              className="min-h-11 flex-1 rounded-full px-3 py-2 text-[13.5px] font-bold transition-colors duration-300 aria-selected:bg-brand-deep aria-selected:text-white aria-selected:shadow-soft [&[aria-selected=false]]:text-ink-soft [&[aria-selected=false]]:hover:text-ink"
             >
               {n.name}
             </button>
@@ -215,7 +215,7 @@ export function NicheShowcase({ niches, t }: { niches: NicheOption[]; t: HomeUi 
                 )}
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   <OfferLink id={p.id}>{t.seeOffer}</OfferLink>
-                  <Link href={p.href} className="inline-flex items-center gap-1.5 text-[14.5px] font-bold text-brand-darker no-underline hover:underline">
+                  <Link href={p.href} className="inline-flex min-h-11 items-center gap-1.5 text-[14.5px] font-bold text-brand-darker no-underline hover:underline">
                     {t.readComparison} <ArrowRight width={15} height={15} />
                   </Link>
                 </div>
@@ -229,7 +229,7 @@ export function NicheShowcase({ niches, t }: { niches: NicheOption[]; t: HomeUi 
                       type="button"
                       aria-pressed={i === pi}
                       onClick={() => setPi(i)}
-                      className="max-w-full truncate rounded-full border border-rule px-3 py-1 text-[13px] font-semibold transition-colors duration-200 hover:border-brand aria-pressed:border-brand-deep aria-pressed:bg-brand-soft aria-pressed:text-brand-darker"
+                      className="min-h-11 max-w-full truncate rounded-full border border-rule px-3 py-1 text-[13px] font-semibold transition-colors duration-200 hover:border-brand aria-pressed:border-brand-deep aria-pressed:bg-brand-soft aria-pressed:text-brand-darker"
                     >
                       {s.title}
                     </button>
@@ -279,7 +279,7 @@ export function OfferFinder({ items, t }: { items: OfferItem[]; t: HomeUi }) {
               type="button"
               aria-pressed={cat === c.key}
               onClick={() => setCat(c.key)}
-              className="inline-flex items-center gap-2 rounded-full border border-rule bg-surface px-4 py-2 text-[14px] font-semibold transition-[background-color,border-color,color] duration-200 hover:border-brand aria-pressed:border-brand-deep aria-pressed:bg-brand-deep aria-pressed:text-white"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rule bg-surface px-4 py-2 text-[14px] font-semibold transition-[background-color,border-color,color] duration-200 hover:border-brand aria-pressed:border-brand-deep aria-pressed:bg-brand-deep aria-pressed:text-white"
             >
               {c.label}
               <span className="text-[12px] opacity-75 tabular-nums">{c.count}</span>
@@ -325,7 +325,7 @@ export function OfferFinder({ items, t }: { items: OfferItem[]; t: HomeUi }) {
                 <OfferLink id={feat.id} className={`${btnPrimary} px-6 py-3 text-[15px]`}>
                   {t.seeOffer}
                 </OfferLink>
-                <Link href={feat.href} className="font-bold text-brand-darker no-underline hover:underline">
+                <Link href={feat.href} className="inline-flex min-h-11 items-center font-bold text-brand-darker no-underline hover:underline">
                   {t.fullComparison}
                 </Link>
               </div>
@@ -358,7 +358,7 @@ export function OfferFinder({ items, t }: { items: OfferItem[]; t: HomeUi }) {
                       <p className="mt-2 line-clamp-2 text-sm text-ink-soft">{p.bestFor}</p>
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-3 sm:flex-col sm:items-stretch sm:pt-4">
                         <span className="min-h-6 text-[16px] font-extrabold tabular-nums">{p.price ?? ""}</span>
-                        <OfferLink id={p.id} className={`${btnPrimary} relative z-10 px-4 py-2 text-[13.5px] whitespace-nowrap`}>
+                        <OfferLink id={p.id} className={`${btnPrimary} relative z-10 min-h-11 px-4 py-2 text-[13.5px] whitespace-nowrap`}>
                           {t.seeOffer}
                         </OfferLink>
                       </div>

@@ -25,7 +25,7 @@ export function Masthead({ locale, current, path = "/" }: { locale: Locale; curr
                 <Link
                   href={localePath(locale, `/${slug}`)}
                   aria-current={slug === current ? "page" : undefined}
-                  className="block rounded-full px-3.5 py-1.5 font-semibold no-underline transition-colors duration-200 hover:bg-band aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-darker"
+                  className="block rounded-full px-3.5 py-2.5 font-semibold md:py-1.5 no-underline transition-colors duration-200 hover:bg-band aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-darker"
                 >
                   {t.niches[slug].name}
                 </Link>

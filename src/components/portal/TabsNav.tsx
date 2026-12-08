@@ -37,7 +37,7 @@ export function TabsNav({ base, tabs, active, label }: { base: string; tabs: Tab
               href={`${base}?tab=${tab.slug}`}
               scroll={false}
               aria-current={tab.slug === active ? "page" : undefined}
-              className={`flex items-baseline gap-2 rounded-xl px-4 py-2.5 text-[15px] font-semibold no-underline transition-colors duration-300 hover:bg-band aria-[current=page]:text-white aria-[current=page]:hover:bg-transparent ${pill ? "" : "aria-[current=page]:bg-brand-deep"}`}
+              className={`flex items-baseline gap-2 rounded-xl px-4 py-3 text-[15px] font-semibold no-underline transition-colors duration-300 hover:bg-band aria-[current=page]:text-white aria-[current=page]:hover:bg-transparent ${pill ? "" : "aria-[current=page]:bg-brand-deep"}`}
             >
               {tab.name}
               <span className="rounded-full bg-black/5 px-1.5 text-xs font-bold tabular-nums [[aria-current=page]_&]:bg-white/20">

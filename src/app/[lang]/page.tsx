@@ -201,15 +201,15 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </h2>
           <div className="divide-y divide-rule border-y border-rule">
             {t.home.faq.map(({ q, a }) => (
-              <details key={q} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-md text-[17px] font-bold [&::-webkit-details-marker]:hidden">
+              <details key={q} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-md py-5 text-[17px] font-bold [&::-webkit-details-marker]:hidden">
                   {q}
                   <span aria-hidden className="relative size-5 shrink-0 text-brand-deep">
                     <span className="absolute top-1/2 left-0 h-0.5 w-full -translate-y-1/2 rounded bg-current" />
                     <span className="absolute top-1/2 left-0 h-0.5 w-full -translate-y-1/2 rotate-90 rounded bg-current transition-transform duration-300 ease-[var(--ease-out-expo)] group-open:rotate-0" />
                   </span>
                 </summary>
-                <p className="mt-3 max-w-[62ch] text-ink-soft">{a}</p>
+                <p className="-mt-2 max-w-[62ch] pb-5 text-ink-soft">{a}</p>
               </details>
             ))}
           </div>
@@ -314,7 +314,7 @@ async function Sections({ locale }: { locale: Locale }) {
                       <li key={tab.slug}>
                         <Link
                           href={localePath(locale, `/${slug}?tab=${tab.slug}`)}
-                          className="inline-flex items-center gap-2 rounded-full border border-rule bg-paper px-3.5 py-1.5 text-sm font-semibold no-underline transition-colors duration-200 hover:border-brand hover:bg-brand-soft hover:text-brand-darker"
+                          className="inline-flex items-center gap-2 rounded-full border border-rule bg-paper px-3.5 py-2.5 text-sm font-semibold no-underline transition-colors duration-200 hover:border-brand hover:bg-brand-soft hover:text-brand-darker"
                         >
                           {tab.name}
                           <span className="text-xs text-ink-soft tabular-nums">{tab._count.products}</span>
@@ -328,7 +328,7 @@ async function Sections({ locale }: { locale: Locale }) {
               )}
               <Link
                 href={localePath(locale, `/${slug}`)}
-                className="mt-8 inline-flex items-center gap-2 self-start font-bold text-brand-deep no-underline hover:underline"
+                className="mt-8 inline-flex min-h-11 items-center gap-2 self-start font-bold text-brand-deep no-underline hover:underline"
               >
                 {t.home.openComparisons} <ArrowRight width={17} height={17} className="transition-transform duration-300 group-hover:translate-x-1" />
               </Link>

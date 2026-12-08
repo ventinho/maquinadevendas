@@ -60,7 +60,7 @@ export function LanguageMenu({ locale, label, path: fallbackPath = "/" }: { loca
         aria-controls={listId}
         aria-label={`${label}: ${current.name}`}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-2 rounded-full border border-rule bg-surface py-1.5 pr-2.5 pl-3 text-[14px] font-semibold shadow-soft transition-colors duration-200 hover:border-brand aria-expanded:border-brand"
+        className="inline-flex items-center gap-2 rounded-full border border-rule bg-surface py-2.5 pr-2.5 pl-3 text-[14px] md:py-1.5 font-semibold shadow-soft transition-colors duration-200 hover:border-brand aria-expanded:border-brand"
       >
         <Flag code={current.flag} />
         <span className="hidden sm:inline">{current.name}</span>

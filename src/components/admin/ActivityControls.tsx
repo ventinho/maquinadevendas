@@ -57,7 +57,7 @@ export function DraftCard({ d, rejectAction, blockAction }: { d: DraftView; reje
         </h3>
         <p className="text-xs text-ink-soft tabular-nums">{d.created}</p>
       </div>
-      <p className="mt-1 text-[13px]">
+      <p className="mt-1 text-[13px] break-words">
         Para <strong>{d.email}</strong>
         {d.city ? ` · ${d.city}` : ""}
         {d.category ? ` · ${d.category}` : ""} · recomenda <strong>{d.product}</strong>
@@ -89,7 +89,7 @@ export function DraftCard({ d, rejectAction, blockAction }: { d: DraftView; reje
       ) : (
         <details className="mt-3 rounded-xl bg-band">
           <summary className="cursor-pointer px-3 py-2 text-[13px] font-semibold">“{d.subject}” · ver o email completo</summary>
-          <pre className="px-3 pb-3 font-sans text-[13px] whitespace-pre-wrap">{d.preview}</pre>
+          <pre className="px-3 pb-3 font-sans text-[13px] break-words whitespace-pre-wrap">{d.preview}</pre>
         </details>
       )}
 

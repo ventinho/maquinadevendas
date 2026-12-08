@@ -8,13 +8,13 @@ export const td = "px-3 py-2 align-top";
 export const tdNum = "px-3 py-2 text-right align-top whitespace-nowrap tabular-nums";
 export const row = "border-b border-rule last:border-b-0";
 export const input =
-  "w-full rounded-lg border border-rule bg-surface px-2.5 py-1.5 text-sm aria-invalid:border-brand-darker aria-invalid:border-2 focus-visible:outline-offset-0";
+  "w-full rounded-lg border border-rule bg-surface px-2.5 py-2 text-base sm:py-1.5 sm:text-sm aria-invalid:border-brand-darker aria-invalid:border-2 focus-visible:outline-offset-0";
 export const btn =
-  "inline-flex items-center justify-center rounded-full bg-brand-deep px-4 py-1.5 text-[13px] font-semibold text-white no-underline transition-colors duration-150 hover:bg-brand-darker disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center rounded-full bg-brand-deep px-4 py-1.5 sm:min-h-0 text-[13px] font-semibold text-white no-underline transition-colors duration-150 hover:bg-brand-darker disabled:opacity-50";
 export const btnQuiet =
-  "inline-flex items-center justify-center rounded-full border border-rule bg-surface px-4 py-1.5 text-[13px] font-semibold no-underline transition-colors duration-150 hover:border-brand hover:bg-band disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center rounded-full border border-rule bg-surface px-4 py-1.5 sm:min-h-0 text-[13px] font-semibold no-underline transition-colors duration-150 hover:border-brand hover:bg-band disabled:opacity-50";
 export const btnMini =
-  "rounded-md border border-rule bg-surface px-2 py-0.5 text-xs font-semibold whitespace-nowrap transition-colors duration-150 enabled:hover:bg-band disabled:cursor-not-allowed disabled:opacity-40";
+  "min-h-11 rounded-md border border-rule bg-surface px-3 py-0.5 text-xs sm:min-h-0 sm:px-2 font-semibold whitespace-nowrap transition-colors duration-150 enabled:hover:bg-band disabled:cursor-not-allowed disabled:opacity-40";
 
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -45,7 +45,7 @@ export function Segments({ label, items }: { label: string; items: { href: strin
               href={it.href}
               scroll={false}
               aria-current={it.current ? "page" : undefined}
-              className="block px-3 py-1.5 font-semibold whitespace-nowrap no-underline hover:bg-band aria-[current=page]:bg-brand-deep aria-[current=page]:text-white"
+              className="flex min-h-11 items-center px-3 py-1.5 font-semibold whitespace-nowrap sm:min-h-0 no-underline hover:bg-band aria-[current=page]:bg-brand-deep aria-[current=page]:text-white"
             >
               {it.label}
             </Link>

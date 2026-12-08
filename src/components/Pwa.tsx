@@ -98,7 +98,7 @@ export function InstallPrompt({ copy: t, icon, waitForConsent = false }: { copy:
         <button
           type="button"
           onClick={dismiss}
-          className="flex-1 rounded-full border-2 border-ink px-5 py-2 text-[14px] font-bold transition-colors hover:bg-band"
+          className="flex-1 rounded-full border-2 border-ink px-5 py-2.5 text-[14px] font-bold transition-colors hover:bg-band"
         >
           {t.later}
         </button>
@@ -106,7 +106,7 @@ export function InstallPrompt({ copy: t, icon, waitForConsent = false }: { copy:
           <button
             type="button"
             onClick={install}
-            className="flex-1 rounded-full border-2 border-brand-deep bg-brand-deep px-5 py-2 text-[14px] font-bold text-white transition-colors hover:border-brand-darker hover:bg-brand-darker"
+            className="flex-1 rounded-full border-2 border-brand-deep bg-brand-deep px-5 py-2.5 text-[14px] font-bold text-white transition-colors hover:border-brand-darker hover:bg-brand-darker"
           >
             {t.install}
           </button>

@@ -52,7 +52,7 @@ export function NavList({ path, vertical = false }: { path: string; vertical?: b
 
   const linkClass = vertical
     ? "relative z-10 flex items-center gap-3 rounded-xl px-3 py-2 text-[14.5px] font-semibold no-underline text-[#cfc4ef] transition-colors duration-200 hover:text-white aria-[current=page]:text-white"
-    : "relative z-10 block rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap no-underline transition-colors duration-200 hover:text-brand-darker aria-[current=page]:text-white";
+    : "relative z-10 block rounded-full px-3 py-2.5 text-sm font-semibold whitespace-nowrap no-underline transition-colors duration-200 hover:text-brand-darker aria-[current=page]:text-white";
 
   // Until the highlight has measured (and without JS) the current link paints its own background.
   const fallback = box ? "" : vertical ? " aria-[current=page]:bg-brand" : " aria-[current=page]:bg-brand-deep";

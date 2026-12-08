@@ -97,7 +97,7 @@ export function SearchBox({ locale, t, nicheNames }: { locale: Locale; t: Labels
         aria-label={mobileOpen ? t.close : t.open}
         aria-expanded={mobileOpen}
         onClick={() => setMobileOpen((o) => !o)}
-        className="inline-flex size-9 items-center justify-center rounded-full border border-rule bg-surface text-ink shadow-soft transition-colors duration-200 hover:border-brand aria-expanded:border-brand md:hidden"
+        className="inline-flex size-11 items-center justify-center rounded-full border border-rule bg-surface text-ink shadow-soft transition-colors duration-200 hover:border-brand aria-expanded:border-brand md:hidden"
       >
         <SearchIcon />
       </button>
@@ -129,7 +129,7 @@ export function SearchBox({ locale, t, nicheNames }: { locale: Locale; t: Labels
             }}
             onFocus={() => setOpen(true)}
             onKeyDown={onKey}
-            className="w-full rounded-full border border-rule bg-surface py-2 pr-3 pl-9 text-[15px] shadow-soft outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-ink-soft/80 hover:border-lilac focus:border-brand focus:ring-3 focus:ring-brand-soft md:w-56 lg:w-72"
+            className="w-full rounded-full border border-rule bg-surface py-2.5 pr-3 pl-9 text-base shadow-soft md:py-2 md:text-[15px] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-ink-soft/80 hover:border-lilac focus:border-brand focus:ring-3 focus:ring-brand-soft md:w-56 lg:w-72"
           />
         </label>
         <ul

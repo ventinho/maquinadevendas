@@ -51,7 +51,7 @@ function Offer({ p, label, size = "md" }: { p: ComparableProduct; label: string;
     <a
       href={`/api/outbound/${p.id}`}
       rel="sponsored nofollow noopener"
-      className={`group inline-flex items-center gap-2 rounded-full bg-brand-deep font-bold text-white no-underline shadow-soft transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:bg-brand-darker hover:shadow-lift ${size === "md" ? "px-5 py-2.5 text-sm" : "px-4 py-2 text-[13px]"}`}
+      className={`group inline-flex items-center gap-2 rounded-full bg-brand-deep font-bold text-white no-underline shadow-soft transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:bg-brand-darker hover:shadow-lift ${size === "md" ? "px-5 py-3 text-sm" : "px-4 py-2.5 text-[13px]"}`}
     >
       {label}<span className="sr-only">: {p.title}</span>
       <ExternalLink width={15} height={15} className="transition-transform duration-300 group-hover:translate-x-0.5" />
@@ -60,7 +60,7 @@ function Offer({ p, label, size = "md" }: { p: ComparableProduct; label: string;
 }
 
 const rowHead =
-  "sticky left-0 z-10 w-32 min-w-32 bg-surface px-4 py-3 text-left align-top text-[13px] font-semibold text-ink-soft sm:w-48 sm:min-w-48";
+  "sticky left-0 z-10 w-28 min-w-28 bg-surface px-3 py-3 sm:px-4 text-left align-top text-[13px] font-semibold text-ink-soft sm:w-48 sm:min-w-48";
 const cell = "min-w-56 px-4 py-3 align-top";
 
 const same = (vals: unknown[]) => vals.length > 1 && vals.every((v) => JSON.stringify(v) === JSON.stringify(vals[0]));

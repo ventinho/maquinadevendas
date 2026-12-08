@@ -92,7 +92,7 @@ async function Activity() {
           <p className="text-sm font-bold">
             {!enabled ? "Agentes automáticos desligados neste servidor (AGENTS_AUTOPILOT)." : settings.paused ? "Agentes em pausa." : "Agentes a trabalhar 24/7."}
           </p>
-          <div className="mt-2 flex items-center gap-3 text-[13px]">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
             <div className="h-2 w-40 overflow-hidden rounded-full bg-band" role="img" aria-label={`Gasto hoje ${formatUsd(spent)} de ${formatUsd(budget)}`}>
               <div className="h-full bg-brand" style={{ width: `${pct}%` }} />
             </div>

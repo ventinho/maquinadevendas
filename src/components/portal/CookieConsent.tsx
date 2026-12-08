@@ -60,14 +60,14 @@ export function CookieConsent({ t, policyHref }: { t: Messages["cookieBanner"]; 
           <button
             type="button"
             onClick={() => choose("declined")}
-            className="flex-1 rounded-full border-2 border-ink px-5 py-2 text-[14px] font-bold transition-colors hover:bg-band md:flex-none"
+            className="flex-1 rounded-full border-2 border-ink px-5 py-2.5 text-[14px] font-bold transition-colors hover:bg-band md:flex-none"
           >
             {t.decline}
           </button>
           <button
             type="button"
             onClick={() => choose("accepted")}
-            className="flex-1 rounded-full border-2 border-brand-deep bg-brand-deep px-5 py-2 text-[14px] font-bold text-white transition-colors hover:border-brand-darker hover:bg-brand-darker md:flex-none"
+            className="flex-1 rounded-full border-2 border-brand-deep bg-brand-deep px-5 py-2.5 text-[14px] font-bold text-white transition-colors hover:border-brand-darker hover:bg-brand-darker md:flex-none"
           >
             {t.accept}
           </button>

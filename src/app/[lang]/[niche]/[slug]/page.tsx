@@ -109,7 +109,7 @@ async function Product({ params }: { params: Params }) {
           { name: p.title, url: `${SITE_URL}${localePath(locale, `/${niche}/${p.slug}`)}` },
         ])}
       />
-      <nav aria-label={m.nav.breadcrumb} className="text-[13.5px] text-ink-soft">
+      <nav aria-label={m.nav.breadcrumb} className="text-[13.5px] text-ink-soft [&_a]:-my-2.5 [&_a]:inline-block [&_a]:py-2.5">
         <Link href={localePath(locale, "/")} className="no-underline hover:text-brand-deep hover:underline">{m.nav.home}</Link>
         <span aria-hidden className="mx-2">/</span>
         <Link href={nicheHref} className="no-underline hover:text-brand-deep hover:underline">{m.niches[niche].name}</Link>

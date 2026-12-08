@@ -121,7 +121,7 @@ async function Catalog({ locale, slug, searchParams }: { locale: Locale; slug: N
         }}
       />
       <div className="mx-auto max-w-[1320px] px-5 pt-8 pb-6 sm:px-10">
-        <nav aria-label={m.nav.breadcrumb} className="text-[13.5px] text-ink-soft">
+        <nav aria-label={m.nav.breadcrumb} className="text-[13.5px] text-ink-soft [&_a]:-my-2.5 [&_a]:inline-block [&_a]:py-2.5">
           <Link href={localePath(locale, "/")} className="no-underline hover:text-brand-deep hover:underline">{m.nav.home}</Link>
           <span aria-hidden className="mx-2">/</span>
           <span>{m.niches[slug].name}</span>

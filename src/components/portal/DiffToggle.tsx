@@ -18,7 +18,7 @@ export function DiffToggle({ target, label, count }: { target: string; label: st
       aria-checked={on}
       aria-controls={target}
       onClick={toggle}
-      className="mb-3 inline-flex items-center gap-3 rounded-full border border-rule bg-surface py-1.5 pr-4 pl-1.5 text-[13.5px] font-semibold shadow-soft transition-colors hover:border-brand"
+      className="mb-3 inline-flex items-center gap-3 rounded-full border border-rule bg-surface py-2 pr-4 pl-2 text-[13.5px] font-semibold shadow-soft transition-colors hover:border-brand"
     >
       <span className={`relative h-6 w-11 rounded-full transition-colors duration-300 ${on ? "bg-brand-deep" : "bg-black/15"}`}>
         <span
