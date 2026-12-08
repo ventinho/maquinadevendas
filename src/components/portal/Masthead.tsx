@@ -13,7 +13,7 @@ export function Masthead({ locale, current, path = "/" }: { locale: Locale; curr
   const t = getMessages(locale);
   return (
     <StickyHeader>
-      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3.5 sm:px-10">
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-3 gap-y-2 px-5 sm:gap-x-6 py-3.5 sm:px-10">
         <Link href={localePath(locale, "/")} className="order-1 mr-auto flex items-center gap-2.5 no-underline">
           <Mark />
           <span className="text-[22px] leading-none font-extrabold tracking-[-0.02em]">{BRAND}</span>
