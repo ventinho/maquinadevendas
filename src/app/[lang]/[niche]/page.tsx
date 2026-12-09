@@ -139,11 +139,6 @@ async function Catalog({ locale, slug, searchParams }: { locale: Locale; slug: N
             <strong className="font-semibold text-brand-darker">{t.sampleData}</strong>
           )}
         </p>
-        {products.length > 1 && (
-          <p className="mb-3 text-[13px] text-ink-soft md:hidden">
-            {fmt(t.scrollHint, { count: products.length })}
-          </p>
-        )}
         <ComparisonTable locale={locale} caption={fmt(t.caption, { tab: active.name })} products={products} />
       </div>
     </>

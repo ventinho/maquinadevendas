@@ -131,7 +131,6 @@ export const es: Messages = {
     compared: "{tab}, comparado",
     alphabetical: "Orden alfabético · El orden no se paga",
     sampleData: "Datos de ejemplo: los productos, precios y especificaciones son ficticios",
-    scrollHint: "Desplazar hacia los lados para comparar los {count} productos.",
     caption: "{tab}: productos comparados",
     loading: "Cargando la comparativa",
     categories: "Categorías",

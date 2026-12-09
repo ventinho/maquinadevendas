@@ -132,7 +132,6 @@ export const de: Messages = {
     compared: "{tab} im Vergleich",
     alphabetical: "Alphabetisch sortiert · Die Reihenfolge ist nicht bezahlt",
     sampleData: "Beispieldaten: Produkte, Preise und Spezifikationen sind fiktiv",
-    scrollHint: "Seitlich scrollen, um alle {count} Produkte zu vergleichen.",
     caption: "{tab}: Produktvergleich",
     loading: "Vergleich wird geladen",
     categories: "Kategorien",

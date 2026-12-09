@@ -86,7 +86,7 @@ a {
 }
 
 /* "Show only differences" hides rows where every product says the same thing. */
-[data-diff-only="true"] tr[data-same="true"] {
+[data-diff-only="true"] [data-same="true"] {
   display: none;
 }
 

@@ -135,7 +135,6 @@ export const en = {
     compared: "{tab}, compared",
     alphabetical: "Listed alphabetically · Order is not paid for",
     sampleData: "Sample data: products, prices and specs are fictional",
-    scrollHint: "Scroll sideways to compare all {count} products.",
     caption: "{tab}: products compared",
     loading: "Loading comparison",
     categories: "Categories",

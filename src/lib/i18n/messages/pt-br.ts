@@ -132,7 +132,6 @@ export const ptBr: Messages = {
     compared: "{tab}: comparativo",
     alphabetical: "Em ordem alfabética · A ordem não é paga",
     sampleData: "Dados de exemplo: produtos, preços e especificações são fictícios",
-    scrollHint: "Role para o lado para comparar os {count} produtos.",
     caption: "{tab}: produtos comparados",
     loading: "Carregando o comparativo",
     categories: "Categorias",

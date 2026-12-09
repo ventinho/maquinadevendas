@@ -59,113 +59,111 @@ function Offer({ p, label, locale, size = "md" }: { p: ComparableProduct; label:
   );
 }
 
-const rowHead =
-  "sticky left-0 z-10 w-28 min-w-28 bg-surface px-3 py-3 sm:px-4 text-left align-top text-[13px] font-semibold text-ink-soft sm:w-48 sm:min-w-48";
-const cell = "min-w-56 px-4 py-3 align-top";
-
 const same = (vals: unknown[]) => vals.length > 1 && vals.every((v) => JSON.stringify(v) === JSON.stringify(vals[0]));
 
+/** One fact of one product: label left, value right, with a rule above. */
+const row = "grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-4 border-t border-rule px-5 py-2.5";
+const label = "text-[13px] font-semibold text-ink-soft";
+
+/**
+ * Products as columns that wrap instead of scrolling sideways. Each product spans the same number of rows of a
+ * shared grid (subgrid), so a fact sits at the same height in every product of a line: still read across like a table.
+ */
 export function ComparisonTable({ locale, caption, products }: { locale: Locale; caption: string; products: ComparableProduct[] }) {
   const m = getMessages(locale);
   const t = m.table;
-  const keys = specKeys(products);
+  const stated = (p: ComparableProduct, k: string) => p.specs[k] !== undefined && p.specs[k] !== "";
+  // Facts every product states line up across products; the rest (a large union in big tabs) stay with their product, so no column fills with "—".
+  const all = specKeys(products);
+  const keys = all.filter((k) => products.every((p) => stated(p, k)));
+  const extras = (p: ComparableProduct) => all.filter((k) => !keys.includes(k) && stated(p, k));
+  const hasExtras = products.some((p) => extras(p).length > 0);
   const sameCount = keys.filter((k) => same(products.map((p) => p.specs[k]))).length;
   const tableId = "comparison";
+  const rows = keys.length + (hasExtras ? 6 : 5); // head, best for, shared facts, [own facts], strengths, trade-offs, offer
 
   return (
     <div>
       {sameCount > 0 && (
         <DiffToggle target={tableId} label={m.diff.toggle} count={fmt(plural(locale, sameCount, m.diff.identical), { n: sameCount })} />
       )}
-      <div id={tableId} className="scroll-x overflow-x-auto rounded-2xl border border-rule bg-surface shadow-lift">
-        <table className="w-full border-collapse text-[14.5px] leading-snug">
-          <caption className="sr-only">{caption}</caption>
-          <thead>
-            <tr className="border-b border-rule">
-              <td className={`${rowHead} align-bottom`} />
-              {products.map((p) => (
-                <th key={p.id} scope="col" className={`${cell} pt-5 pb-4 text-left font-normal`}>
-                  {/* decorative here: the title right below names the product */}
-                  <span aria-hidden="true" className="mb-4 block max-w-[300px] overflow-hidden rounded-xl border border-rule">
-                    {p.href ? (
-                      <a href={p.href} tabIndex={-1}>
-                        <ProductImage src={p.imageUrl ?? null} title={p.title} className="aspect-[16/10] w-full" />
-                      </a>
-                    ) : (
+      <section aria-label={caption} className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-lift">
+        {/* -m-px hides the outer edge of each product's top/left rule, so only the lines between products show */}
+        <div id={tableId} className="-m-px grid grid-cols-[repeat(auto-fit,minmax(min(100%,290px),1fr))] text-[14.5px] leading-snug">
+          {products.map((p) => (
+            <article key={p.id} aria-label={p.title} className="grid grid-rows-subgrid border-t border-l border-rule" style={{ gridRow: `span ${rows}` }}>
+              <header className="px-5 pt-5 pb-4">
+                {/* decorative here: the title right below names the product */}
+                <span aria-hidden="true" className="mb-4 block overflow-hidden rounded-xl border border-rule">
+                  {p.href ? (
+                    <a href={p.href} tabIndex={-1}>
                       <ProductImage src={p.imageUrl ?? null} title={p.title} className="aspect-[16/10] w-full" />
-                    )}
-                  </span>
-                  <span className="block text-xl leading-tight font-extrabold tracking-[-0.01em] text-ink">
-                    {p.href ? (
-                      <a href={p.href} className="no-underline hover:text-brand-deep hover:underline">
-                        {p.title}
-                      </a>
-                    ) : (
-                      p.title
-                    )}
-                  </span>
-                  <span className="mt-1.5 block max-w-[36ch] text-[13.5px] text-ink-soft">{p.summary}</span>
-                  <span className="mt-4 block">
-                    <Offer p={p} locale={locale} label={m.common.seeOffer} size="sm" />
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="[&>tr]:border-b [&>tr]:border-rule [&>tr:last-child]:border-0 [&>tr]:transition-colors [&>tr:hover]:bg-band/60">
-            <tr className="bg-band">
-              <th scope="row" className={`${rowHead} !bg-band !text-brand-darker`}>
-                {m.common.bestFor}
-              </th>
-              {products.map((p) => (
-                <td key={p.id} className={`${cell} font-semibold text-ink`}>
-                  {p.bestFor}
-                </td>
-              ))}
-            </tr>
-            {keys.map((key) => (
-              <tr key={key} data-same={same(products.map((p) => p.specs[key])) || undefined}>
-                <th scope="row" className={rowHead}>
-                  {key}
-                </th>
-                {products.map((p) => (
-                  <td key={p.id} className={cell}>
-                    <Value value={p.specs[key]} t={t} />
-                  </td>
+                    </a>
+                  ) : (
+                    <ProductImage src={p.imageUrl ?? null} title={p.title} className="aspect-[16/10] w-full" />
+                  )}
+                </span>
+                <h3 className="text-xl leading-tight font-extrabold tracking-[-0.01em] text-ink">
+                  {p.href ? (
+                    <a href={p.href} className="no-underline hover:text-brand-deep hover:underline">
+                      {p.title}
+                    </a>
+                  ) : (
+                    p.title
+                  )}
+                </h3>
+                <p className="mt-1.5 max-w-[48ch] text-[13.5px] text-ink-soft">{p.summary}</p>
+                <div className="mt-4">
+                  <Offer p={p} locale={locale} label={m.common.seeOffer} size="sm" />
+                </div>
+              </header>
+              <dl className="contents">
+                <div className={`${row} bg-band`}>
+                  <dt className="text-[13px] font-semibold text-brand-darker">{m.common.bestFor}</dt>
+                  <dd className="font-semibold text-ink">{p.bestFor}</dd>
+                </div>
+                {keys.map((key) => (
+                  <div key={key} className={row} data-same={same(products.map((q) => q.specs[key])) || undefined}>
+                    <dt className={label}>{key}</dt>
+                    <dd>
+                      <Value value={p.specs[key]} t={t} />
+                    </dd>
+                  </div>
                 ))}
-              </tr>
-            ))}
-            <tr>
-              <th scope="row" className={rowHead}>
-                {m.common.strengths}
-              </th>
-              {products.map((p) => (
-                <td key={p.id} className={cell}>
-                  <Bullets items={p.pros} kind="pro" />
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <th scope="row" className={rowHead}>
-                {m.common.tradeoffs}
-              </th>
-              {products.map((p) => (
-                <td key={p.id} className={cell}>
-                  <Bullets items={p.cons} kind="con" />
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className={rowHead} />
-              {products.map((p) => (
-                <td key={p.id} className={`${cell} pt-4 pb-6`}>
-                  <Offer p={p} locale={locale} label={m.common.seeOffer} />
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              </dl>
+              {hasExtras && (
+                <dl className="border-t border-rule">
+                    {extras(p).map((key) => (
+                      <div key={key} className={`${row} first:border-t-0`}>
+                        <dt className={label}>{key}</dt>
+                        <dd>
+                          <Value value={p.specs[key]} t={t} />
+                        </dd>
+                      </div>
+                    ))}
+                </dl>
+              )}
+              <dl className="contents">
+                <div className="border-t border-rule px-5 py-3">
+                  <dt className={`${label} mb-2`}>{m.common.strengths}</dt>
+                  <dd>
+                    <Bullets items={p.pros} kind="pro" />
+                  </dd>
+                </div>
+                <div className="border-t border-rule px-5 py-3">
+                  <dt className={`${label} mb-2`}>{m.common.tradeoffs}</dt>
+                  <dd>
+                    <Bullets items={p.cons} kind="con" />
+                  </dd>
+                </div>
+              </dl>
+              <div className="border-t border-rule px-5 pt-4 pb-6">
+                <Offer p={p} locale={locale} label={m.common.seeOffer} />
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
       <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-ink-soft">
         <span className="inline-flex items-center gap-2">
           <YesNo on t={t} /> {t.included}
@@ -173,7 +171,6 @@ export function ComparisonTable({ locale, caption, products }: { locale: Locale;
         <span className="inline-flex items-center gap-2">
           <YesNo on={false} t={t} /> {t.notIncluded}
         </span>
-        <span>{t.notStated}</span>
       </p>
     </div>
   );

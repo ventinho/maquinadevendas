@@ -141,7 +141,6 @@ export const fr: Messages = {
     compared: "{tab}, comparés",
     alphabetical: "Classement alphabétique · L’ordre n’est pas payant",
     sampleData: "Données d’exemple : les produits, les prix et les caractéristiques sont fictifs",
-    scrollHint: "Faire défiler horizontalement pour comparer les {count} produits.",
     caption: "{tab} : produits comparés",
     loading: "Chargement du comparatif",
     categories: "Catégories",
