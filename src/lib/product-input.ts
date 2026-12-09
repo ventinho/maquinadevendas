@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { SpecValue } from "./catalog.ts";
+import { TRANSLATED_LOCALES } from "./i18n/config.ts";
 
 // Client bundles import NETWORKS from here: skip zod's `new Function` probe, which the CSP (no unsafe-eval) reports.
 if (typeof window !== "undefined") z.config({ jitless: true });
@@ -86,8 +87,16 @@ export function parseProductForm(form: FormData) {
   if (!parsed.success) for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
   const specs = parseSpecs(values.specs ?? "");
   if (typeof specs === "string") errors.specs = specs;
-  if (!parsed.success || typeof specs === "string") return { ok: false as const, errors, values };
+  // Optional per-locale affiliate links (affiliateUrl_fr …); empty means "use the main link".
+  const affiliateUrls: Record<string, string> = {};
+  for (const l of TRANSLATED_LOCALES) {
+    const u = (values[`affiliateUrl_${l}`] ?? "").trim();
+    if (!u) continue;
+    if (u.length > 1000 || !/^https?:\/\/\S+$/i.test(u) || !URL.canParse(u)) errors[`affiliateUrl_${l}`] = "Tem de ser um URL http(s):// completo.";
+    else affiliateUrls[l] = u;
+  }
+  if (!parsed.success || typeof specs === "string" || Object.keys(errors).length) return { ok: false as const, errors, values };
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- raw specs text is replaced by specsJson
   const { specs: _s, pros, cons, ...rest } = parsed.data;
-  return { ok: true as const, data: { ...rest, specsJson: specs, prosJson: lines(pros), consJson: lines(cons) }, values };
+  return { ok: true as const, data: { ...rest, affiliateUrls, specsJson: specs, prosJson: lines(pros), consJson: lines(cons) }, values };
 }

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { toComparable } from "@/lib/catalog";
 import { specsToText } from "@/lib/product-input";
+import { affiliateUrlFor } from "@/lib/outbound";
+import { TRANSLATED_LOCALES } from "@/lib/i18n/config";
 import { formatDateTime, formatInt, formatUsd } from "@/lib/format";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { PageHead, StatusMark, TableSkeleton } from "@/components/admin/ui";
@@ -45,6 +47,7 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
           pros: c.pros.join("\n"), cons: c.cons.join("\n"),
           affiliateUrl: p.affiliateUrl, network: p.network, payoutMethod: p.payoutMethod, commissionRate: String(p.commissionRate),
           utmSource: p.utmSource, utmMedium: p.utmMedium, utmCampaign: p.utmCampaign,
+          ...Object.fromEntries(TRANSLATED_LOCALES.map((l) => [`affiliateUrl_${l}`, affiliateUrlFor({ affiliateUrl: "", affiliateUrls: p.affiliateUrls }, l)])),
         }}
       />
     </>

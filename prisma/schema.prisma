@@ -61,6 +61,8 @@ model Product {
   prosJson         Json
   consJson         Json
   affiliateUrl     String
+  /// Links de afiliado por língua do site ({ "fr": "https://…" }); sem entrada usa-se affiliateUrl.
+  affiliateUrls    Json          @default("{}")
   network          String
   payoutMethod     PayoutMethod  @default(PAYPAL)
   utmSource        String

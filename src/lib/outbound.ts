@@ -34,6 +34,12 @@ export function buildAffiliateUrl(p: UtmFields): URL | null {
   return url;
 }
 
+/** Link de afiliado para a língua do visitante (ex.: a versão francesa da página de vendas); sem entrada, o principal. */
+export function affiliateUrlFor(p: { affiliateUrl: string; affiliateUrls: unknown }, locale: string | null): string {
+  const u = locale && p.affiliateUrls && typeof p.affiliateUrls === "object" ? (p.affiliateUrls as Record<string, unknown>)[locale] : undefined;
+  return typeof u === "string" && u ? u : p.affiliateUrl;
+}
+
 /** IP do visitante (atrás do Caddy/Nginx) como HMAC: nunca guardamos o IP em claro. Sem IP_HASH_SALT não guarda nada. */
 export function hashIp(headers: Headers): string | null {
   const salt = process.env.IP_HASH_SALT;

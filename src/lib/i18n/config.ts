@@ -36,3 +36,7 @@ export function alternates(locale: Locale, path: string) {
     languages: { ...Object.fromEntries(LOCALES.map((l) => [LOCALE_INFO[l].hreflang, localePath(l, path)])), "x-default": path },
   };
 }
+
+/** Tracked offer link; non-English pages pass their language so /api/outbound can use that locale's affiliate link. */
+export const outboundHref = (id: string, locale: Locale) =>
+  `/api/outbound/${encodeURIComponent(id)}${locale === DEFAULT_LOCALE ? "" : `?lang=${locale}`}`;

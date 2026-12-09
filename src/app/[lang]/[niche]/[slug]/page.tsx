@@ -5,7 +5,7 @@ import { Suspense, cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { isSampleProduct, priceOf, toComparable } from "@/lib/catalog";
 import { NICHES, SITE_URL, isNicheSlug, type NicheSlug } from "@/lib/site";
-import { alternates, isLocale, localePath, type Locale } from "@/lib/i18n/config";
+import { alternates, isLocale, localePath, outboundHref, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import { fmt } from "@/lib/i18n/format";
 import { localizeProducts, localizeTabs } from "@/lib/i18n/content";
@@ -139,7 +139,7 @@ async function Product({ params }: { params: Params }) {
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <a
-              href={`/api/outbound/${p.id}`}
+              href={outboundHref(p.id, locale)}
               rel="sponsored nofollow noopener"
               className="group inline-flex items-center gap-2 rounded-full bg-brand-deep px-6 py-3 text-[15px] font-bold text-white no-underline shadow-soft transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:bg-brand-darker hover:shadow-lift"
             >

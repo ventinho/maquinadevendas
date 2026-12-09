@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
 import { saveProduct } from "@/app/admin/actions";
 import { NETWORKS, type ProductFormState } from "@/lib/product-input";
+import { LOCALE_INFO, TRANSLATED_LOCALES } from "@/lib/i18n/config";
 import { btn, btnQuiet, input } from "./ui";
 
 type Tab = { id: string; name: string; niche: "B2B_SAAS" | "WOMENS_WELLNESS" };
@@ -108,6 +109,15 @@ export function ProductForm({ id, tabs, initial }: { id?: string; tabs: Tab[]; i
 
       <Group title="Link de afiliado">
         {field("affiliateUrl", "URL de afiliado", (p) => <input type="url" {...p} />, "O link com rastreio da rede. Os cliques passam por /api/outbound, que acrescenta os UTMs abaixo.")}
+        <details className="rounded-xl border border-rule px-4 py-3" open={TRANSLATED_LOCALES.some((l) => v[`affiliateUrl_${l}`])}>
+          <summary className="cursor-pointer text-[13px] font-semibold">Links por língua (opcional)</summary>
+          <p className="mt-1 text-xs text-ink-soft">Para quando a rede tem a página de vendas noutra língua. Vazio usa o link principal.</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            {TRANSLATED_LOCALES.map((l) => (
+              <div key={l}>{field(`affiliateUrl_${l}`, `URL de afiliado · ${LOCALE_INFO[l].name}`, (p) => <input type="url" {...p} />)}</div>
+            ))}
+          </div>
+        </details>
         <div className="grid gap-4 sm:grid-cols-3">
           {field("network", "Rede", (p) => (
             <select {...p}>

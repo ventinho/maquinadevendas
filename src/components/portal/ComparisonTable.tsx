@@ -2,7 +2,7 @@ import { specKeys, type ComparableProduct, type SpecValue } from "@/lib/catalog"
 import { Check, Cross, ExternalLink, Minus, Plus } from "./icons";
 import { DiffToggle } from "./DiffToggle";
 import { ProductImage } from "./ProductImage";
-import type { Locale } from "@/lib/i18n/config";
+import { outboundHref, type Locale } from "@/lib/i18n/config";
 import { getMessages, type Messages } from "@/lib/i18n/messages";
 import { fmt, plural } from "@/lib/i18n/format";
 
@@ -46,10 +46,10 @@ function Bullets({ items, kind }: { items: string[]; kind: "pro" | "con" }) {
   );
 }
 
-function Offer({ p, label, size = "md" }: { p: ComparableProduct; label: string; size?: "md" | "sm" }) {
+function Offer({ p, label, locale, size = "md" }: { p: ComparableProduct; label: string; locale: Locale; size?: "md" | "sm" }) {
   return (
     <a
-      href={`/api/outbound/${p.id}`}
+      href={outboundHref(p.id, locale)}
       rel="sponsored nofollow noopener"
       className={`group inline-flex items-center gap-2 rounded-full bg-brand-deep font-bold text-white no-underline shadow-soft transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:bg-brand-darker hover:shadow-lift ${size === "md" ? "px-5 py-3 text-sm" : "px-4 py-2.5 text-[13px]"}`}
     >
@@ -106,7 +106,7 @@ export function ComparisonTable({ locale, caption, products }: { locale: Locale;
                   </span>
                   <span className="mt-1.5 block max-w-[36ch] text-[13.5px] text-ink-soft">{p.summary}</span>
                   <span className="mt-4 block">
-                    <Offer p={p} label={m.common.seeOffer} size="sm" />
+                    <Offer p={p} locale={locale} label={m.common.seeOffer} size="sm" />
                   </span>
                 </th>
               ))}
@@ -159,7 +159,7 @@ export function ComparisonTable({ locale, caption, products }: { locale: Locale;
               <td className={rowHead} />
               {products.map((p) => (
                 <td key={p.id} className={`${cell} pt-4 pb-6`}>
-                  <Offer p={p} label={m.common.seeOffer} />
+                  <Offer p={p} locale={locale} label={m.common.seeOffer} />
                 </td>
               ))}
             </tr>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { buildAffiliateUrl, hashIp } from "@/lib/outbound";
+import { affiliateUrlFor, buildAffiliateUrl, hashIp } from "@/lib/outbound";
 
 export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id]">) {
   const { id } = await ctx.params;
@@ -11,6 +11,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id
       id: true,
       niche: true,
       affiliateUrl: true,
+      affiliateUrls: true,
       network: true,
       utmSource: true,
       utmMedium: true,
@@ -20,7 +21,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id
   });
   if (!product) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
-  const target = buildAffiliateUrl(product);
+  const lang = new URL(request.url).searchParams.get("lang");
+  const target = buildAffiliateUrl({ ...product, affiliateUrl: affiliateUrlFor(product, lang) });
   if (!target) return NextResponse.json({ error: "invalid_affiliate_url" }, { status: 500 });
 
   // Bots e pré-visualizações de links seguem o redirect mas não contam como clique (estragariam o EPC).

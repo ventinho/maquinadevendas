@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildAffiliateUrl, hashIp } from "./outbound.ts";
+import { affiliateUrlFor, buildAffiliateUrl, hashIp } from "./outbound.ts";
 
 const base = { utmSource: "portal", utmMedium: "tab_comparison", utmCampaign: "crm" };
 
@@ -40,4 +40,12 @@ test("subid automático por rede, sem pisar o que já está no URL", () => {
   assert.equal(marked?.searchParams.get("subId2"), id);
   assert.equal(marked?.searchParams.has("subId1"), false);
   assert.equal(buildAffiliateUrl({ ...base, id, network: "Digistore24", affiliateUrl: "https://x.com/a" })?.search.includes(id), false);
+});
+
+test("affiliateUrlFor usa o link da língua e cai no principal", () => {
+  const p = { affiliateUrl: "https://x.com/en", affiliateUrls: { fr: "https://x.com/fr" } };
+  assert.equal(affiliateUrlFor(p, "fr"), "https://x.com/fr");
+  assert.equal(affiliateUrlFor(p, "de"), "https://x.com/en");
+  assert.equal(affiliateUrlFor(p, null), "https://x.com/en");
+  assert.equal(affiliateUrlFor(p, "__proto__"), "https://x.com/en");
 });

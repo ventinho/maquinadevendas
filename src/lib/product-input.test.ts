@@ -47,3 +47,11 @@ test("rejects javascript: URLs, bad slugs and bad UTMs", () => {
   assert.ok(!r.ok);
   assert.ok(r.errors.affiliateUrl && r.errors.slug && r.errors.utmSource);
 });
+
+test("per-locale affiliate links: empty ignored, invalid rejected", () => {
+  const r = parseProductForm(form({ ...valid, affiliateUrl_fr: " https://acme.example/fr ", affiliateUrl_de: "" }));
+  assert.ok(r.ok);
+  assert.deepEqual(r.data.affiliateUrls, { fr: "https://acme.example/fr" });
+  const bad = parseProductForm(form({ ...valid, affiliateUrl_es: "javascript:alert(1)" }));
+  assert.ok(!bad.ok && bad.errors.affiliateUrl_es);
+});

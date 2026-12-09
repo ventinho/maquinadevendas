@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ProductImage } from "./ProductImage";
 import { ArrowRight, Check, ExternalLink } from "./icons";
 import type { Messages } from "@/lib/i18n/messages/en";
 import { fmt } from "@/lib/i18n/format";
+import { outboundHref, splitLocale } from "@/lib/i18n/config";
 
 /** Client copy for these widgets, passed from the server page. */
 export type HomeUi = Messages["homeUi"];
@@ -36,7 +38,7 @@ const btnPrimary =
 
 function OfferLink({ id, className = btnPrimary, children }: { id: string; className?: string; children: ReactNode }) {
   return (
-    <a href={`/api/outbound/${id}`} rel="sponsored nofollow noopener" className={className}>
+    <a href={outboundHref(id, splitLocale(usePathname()).locale)} rel="sponsored nofollow noopener" className={className}>
       {children}
       <ExternalLink width={15} height={15} className="transition-transform duration-300 group-hover:translate-x-0.5" />
     </a>
