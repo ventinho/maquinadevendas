@@ -69,6 +69,15 @@ export const TASKS = [
     estCostUsd: 0.15,
     run: async () => (await import("@/lib/translate")).translateMissing(),
   },
+  {
+    key: "instagram-token",
+    action: "refresh_instagram_token",
+    name: "Token do Instagram",
+    description: "Renova o token do Instagram uma vez por semana para não expirar (dura 60 dias). Não gasta créditos da API.",
+    everyMin: 1440,
+    estCostUsd: 0,
+    run: async () => (await import("@/lib/social/instagram-token")).refreshInstagramToken(),
+  },
 ] as const satisfies readonly Task[];
 
 export type TaskKey = (typeof TASKS)[number]["key"];

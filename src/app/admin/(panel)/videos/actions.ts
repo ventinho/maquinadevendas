@@ -9,7 +9,8 @@ import { generateCarousel, generateProductVideo } from "@/lib/video/generate";
 import { VIDEO_ID } from "@/lib/video/plan";
 import { videoPath } from "@/lib/video/storage";
 import { captionFor } from "@/lib/video/captions";
-import { instagramConfig, publishCarousel, publishReel } from "@/lib/social/instagram";
+import { publishCarousel, publishReel } from "@/lib/social/instagram";
+import { instagramConfigLive } from "@/lib/social/instagram-token";
 import { PRIVACY_LEVELS, publishState, publishVideo } from "@/lib/social/tiktok";
 import { getTikTokAccessToken, tiktokConfigured } from "@/lib/social/tiktok-token";
 
@@ -49,7 +50,7 @@ async function loadVideo(form: FormData) {
 export async function publishInstagramAction(_prev: VideoActionState, form: FormData): Promise<VideoActionState> {
   await requireAdmin();
   try {
-    const cfg = instagramConfig();
+    const cfg = await instagramConfigLive();
     if (!cfg) throw new Error("O Instagram não está configurado (INSTAGRAM_USER_ID, INSTAGRAM_ACCESS_TOKEN, PUBLIC_BASE_URL).");
     const v = await loadVideo(form);
     // Atomic claim: a double click or a second tab cannot post the same Reel twice.
@@ -87,7 +88,7 @@ export async function generateCarouselAction(_prev: VideoActionState, form: Form
 export async function publishCarouselAction(_prev: VideoActionState, form: FormData): Promise<VideoActionState> {
   await requireAdmin();
   try {
-    const cfg = instagramConfig();
+    const cfg = await instagramConfigLive();
     if (!cfg) throw new Error("O Instagram não está configurado (INSTAGRAM_USER_ID, INSTAGRAM_ACCESS_TOKEN, PUBLIC_BASE_URL).");
     const v = await loadVideo(form);
     if (!v.carouselSlides) throw new Error("Gere primeiro o carrossel deste vídeo.");
