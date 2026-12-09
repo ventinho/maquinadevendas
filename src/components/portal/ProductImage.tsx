@@ -1,13 +1,13 @@
 /* eslint-disable @next/next/no-img-element -- images come from vendor/network hosts that are not known at build time */
 
 /** Product photo, or a lettered tile in the brand colours when no image is set. */
-export function ProductImage({ src, title, className = "" }: { src: string | null; title: string; className?: string }) {
+export function ProductImage({ src, title, className = "", eager = false }: { src: string | null; title: string; className?: string; eager?: boolean }) {
   if (src) {
     return (
       <img
         src={src}
         alt={title}
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
         decoding="async"
         referrerPolicy="no-referrer"
         className={`bg-surface object-contain ${className}`}

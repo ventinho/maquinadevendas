@@ -64,13 +64,13 @@ async function Products({ locale }: { locale: Locale }) {
   if (products.length === 0) return <p className="mt-8 text-ink-soft">{t.empty}</p>;
   return (
     <ul className="mt-8 grid gap-3">
-      {products.map((p) => (
+      {products.map((p, i) => (
         <li key={p.id}>
           <Link
             href={localePath(locale, `/${nicheSlug(p.niche)}/${p.slug}`)}
             className="group flex items-center gap-4 rounded-2xl border border-rule bg-surface p-3 no-underline transition-colors hover:border-brand focus-visible:border-brand"
           >
-            <ProductImage src={p.imageUrl} title={p.title} className="size-20 shrink-0 rounded-xl" />
+            <ProductImage src={p.imageUrl} title={p.title} eager={i < 4} className="size-24 shrink-0 rounded-xl border border-rule sm:size-32" />
             <span className="min-w-0 flex-1">
               <span className="block font-semibold text-ink group-hover:text-brand-deep">{p.title}</span>
               <span className="mt-0.5 line-clamp-2 block text-[14px] text-ink-soft">{p.bestFor}</span>
