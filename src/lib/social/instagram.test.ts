@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { containerRequest, instagramConfig, mapContainerStatus } from "./instagram.ts";
+import { carouselRequests, containerRequest, instagramConfig, mapContainerStatus } from "./instagram.ts";
 
 const env = { INSTAGRAM_USER_ID: "123", INSTAGRAM_ACCESS_TOKEN: "tok", PUBLIC_BASE_URL: "https://x.example.com/" };
 
@@ -24,4 +24,16 @@ test("estados do contentor", () => {
   assert.equal(mapContainerStatus("FINISHED"), "ready");
   assert.equal(mapContainerStatus("ERROR"), "failed");
   assert.equal(mapContainerStatus("EXPIRED"), "failed");
+});
+
+test("pedidos do carrossel: uma imagem por slide, legenda só no contentor", () => {
+  const r = carouselRequests(instagramConfig(env)!, "vabc", 3, "hello");
+  assert.equal(r.items.length, 3);
+  assert.equal(r.items[2].get("image_url"), "https://x.example.com/api/videos/vabc/slides/3");
+  assert.equal(r.items[0].get("is_carousel_item"), "true");
+  assert.equal(r.items[0].get("caption"), null);
+  const c = r.carousel(["1", "2", "3"]);
+  assert.equal(c.get("media_type"), "CAROUSEL");
+  assert.equal(c.get("children"), "1,2,3");
+  assert.equal(c.get("caption"), "hello");
 });

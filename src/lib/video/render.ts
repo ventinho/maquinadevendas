@@ -5,12 +5,12 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactElement } from "react";
 import { BRAND } from "@/lib/site";
-import { CtaFrame, HookFrame, SceneFrame } from "./frames";
-import { VIDEO, ffmpegArgs, fitDurations, frameDurations, totalSeconds, voiceStarts } from "./plan";
+import { CtaFrame, HookFrame, SAFE, SceneFrame } from "./frames";
+import { CAROUSEL, VIDEO, ffmpegArgs, fitDurations, frameDurations, totalSeconds, voiceStarts } from "./plan";
 import { musicWav, narrationLines } from "./audio";
 import { speak, ttsConfigured } from "./tts";
 import { fetchImageDataUri } from "./safe-fetch";
-import { videoDir, videoPath } from "./storage";
+import { slidePath, videoDir, videoPath } from "./storage";
 import type { VideoScript } from "./script";
 
 async function loadFonts() {
@@ -89,7 +89,7 @@ function run(args: string[]): Promise<void> {
       clearTimeout(timer);
       if (code === 0) return resolve();
       console.error("ffmpeg falhou:", err);
-      reject(new Error(signal ? "O ffmpeg demorou demasiado e foi interrompido." : "O ffmpeg falhou a compor o vídeo."));
+      reject(new Error(signal ? "O ffmpeg demorou demasiado e foi interrompido." : "O ffmpeg falhou a compor as imagens."));
     });
   });
 }
@@ -105,38 +105,70 @@ export type RenderInput = {
   script: VideoScript;
 };
 
-/** Renders the script to <VIDEO_DIR>/<id>.mp4 (1080x1920, H.264, 30 fps, AAC: narration when Piper is set up + generated music). Temp files are always removed. */
-export async function renderVideo(input: RenderInput): Promise<{ fileName: string; durationSec: number; voice: boolean }> {
+/** Draws the hook, scene and closing frames as 1080x1920 PNGs in dir; returns their paths in order. */
+async function renderFrames(input: RenderInput, dir: string): Promise<string[]> {
+  const { script } = input;
+  const [image, fonts, shots] = await Promise.all([
+    input.imageUrl ? fetchImageDataUri(input.imageUrl).then(toDrawable) : undefined,
+    loadFonts(),
+    Promise.all((input.gallery ?? []).map((u) => fetchImageDataUri(u).then(toDrawable))),
+  ]);
+  const photos = [...new Set([...shots, image].filter((u): u is string => Boolean(u)))];
+  const total = script.scenes.length + 2;
+  const common = (index: number) => ({ brand: BRAND, section: input.sectionName, index, total, productTitle: input.title });
+  const build = (img?: string, pics: string[] = []): ReactElement[] => [
+    HookFrame({ ...common(0), title: input.title, hook: script.hook, image: img, priceLabel: input.priceLabel }),
+    ...script.scenes.map((s, i) => SceneFrame({ ...common(i + 1), headline: s.headline, line: s.line, step: i + 1, image: pics.length ? pics[i % pics.length] : undefined })),
+    CtaFrame({ ...common(total - 1), title: input.title, cta: script.cta, price: input.priceLabel, image: img }),
+  ];
+  // Satori cannot draw every image (e.g. some webp): retry once without the photo, using the lettered tile.
+  let pngs: Buffer[];
+  try {
+    pngs = await Promise.all(build(image, photos).map((el) => png(el, fonts)));
+  } catch (e) {
+    if (!image && !photos.length) throw e;
+    pngs = await Promise.all(build().map((el) => png(el, fonts)));
+  }
+  const files: string[] = [];
+  for (const [i, buf] of pngs.entries()) {
+    const f = path.join(dir, `f${i}.png`);
+    await writeFile(f, buf);
+    files.push(f);
+  }
+  return files;
+}
+
+/** Instagram carousel: each frame cropped to 4:5 (the 1260px safe box fits inside 1350) as a JPEG, the only image type the API takes. */
+async function writeCarousel(videoId: string, frames: string[]): Promise<number> {
+  await mkdir(videoDir(), { recursive: true });
+  const top = Math.round(SAFE.top - (CAROUSEL.height - SAFE.height) / 2);
+  for (const [i, f] of frames.entries()) {
+    await run(["-y", "-v", "error", "-i", f, "-vf", `crop=${CAROUSEL.width}:${CAROUSEL.height}:0:${top}`, "-q:v", "2", slidePath(videoId, i + 1)]);
+  }
+  return frames.length;
+}
+
+/** Carousel only, for a video made before carousels existed. */
+export async function renderCarousel(input: RenderInput): Promise<number> {
+  const dir = await mkdtemp(path.join(tmpdir(), "mdv-carousel-"));
+  try {
+    return await writeCarousel(input.videoId, await renderFrames(input, dir));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** Renders the script to <VIDEO_DIR>/<id>.mp4 (1080x1920, H.264, 30 fps, AAC: narration when Piper is set up + generated music) plus the carousel JPEGs. Temp files are always removed. */
+export async function renderVideo(input: RenderInput): Promise<{ fileName: string; durationSec: number; voice: boolean; slides: number | null }> {
   const { script } = input;
   const dir = await mkdtemp(path.join(tmpdir(), "mdv-video-"));
   try {
-    const [image, fonts, shots] = await Promise.all([
-      input.imageUrl ? fetchImageDataUri(input.imageUrl).then(toDrawable) : undefined,
-      loadFonts(),
-      Promise.all((input.gallery ?? []).map((u) => fetchImageDataUri(u).then(toDrawable))),
-    ]);
-    const photos = [...new Set([...shots, image].filter((u): u is string => Boolean(u)))];
-    const total = script.scenes.length + 2;
-    const common = (index: number) => ({ brand: BRAND, section: input.sectionName, index, total, productTitle: input.title });
-    const build = (img?: string, pics: string[] = []): ReactElement[] => [
-      HookFrame({ ...common(0), title: input.title, hook: script.hook, image: img, priceLabel: input.priceLabel }),
-      ...script.scenes.map((s, i) => SceneFrame({ ...common(i + 1), headline: s.headline, line: s.line, step: i + 1, image: pics.length ? pics[i % pics.length] : undefined })),
-      CtaFrame({ ...common(total - 1), title: input.title, cta: script.cta, price: input.priceLabel, image: img }),
-    ];
-    // Satori cannot draw every image (e.g. some webp): retry once without the photo, using the lettered tile.
-    let pngs: Buffer[];
-    try {
-      pngs = await Promise.all(build(image, photos).map((el) => png(el, fonts)));
-    } catch (e) {
-      if (!image && !photos.length) throw e;
-      pngs = await Promise.all(build().map((el) => png(el, fonts)));
-    }
-    const files: string[] = [];
-    for (const [i, buf] of pngs.entries()) {
-      const f = path.join(dir, `f${i}.png`);
-      await writeFile(f, buf);
-      files.push(f);
-    }
+    const files = await renderFrames(input, dir);
+    // The carousel is a bonus: if it fails the video still ships and the admin can retry it.
+    const slides = await writeCarousel(input.videoId, files).catch((e) => {
+      console.error("video: carrossel falhou", e);
+      return null;
+    });
 
     // Narration first: each frame is stretched to fit its line, then the music is made to the final length.
     const voice = ttsConfigured();
@@ -159,7 +191,7 @@ export async function renderVideo(input: RenderInput): Promise<{ fileName: strin
       await writeFile(dest, await readFile(tmpOut));
     });
     if ((await stat(dest)).size === 0) throw new Error("O ficheiro de vídeo ficou vazio.");
-    return { fileName: `${input.videoId}.mp4`, durationSec: duration, voice };
+    return { fileName: `${input.videoId}.mp4`, durationSec: duration, voice, slides };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

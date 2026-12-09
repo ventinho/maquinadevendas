@@ -1,6 +1,8 @@
 // Pure helpers (no imports) so node:test can load them.
 
 export const VIDEO = { width: 1080, height: 1920, fps: 30, fade: 0.4 } as const;
+/** Instagram feed carousel, 4:5. */
+export const CAROUSEL = { width: 1080, height: 1350, maxSlides: 10 } as const;
 
 export const HOOK_SEC = 3;
 export const SCENE_SEC = 3;
