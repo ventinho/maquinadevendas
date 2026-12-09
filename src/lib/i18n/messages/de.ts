@@ -162,6 +162,11 @@ export const de: Messages = {
     notIncluded: "Nicht enthalten",
     strengthsAndTradeoffs: "Stärken und Kompromisse",
   },
+  links: {
+    title: "Produkte aus den Videos",
+    intro: "Alle Produkte aus den {brand}-Videos, die neuesten zuerst. Jedes öffnet Preis, technische Daten und Nachteile.",
+    empty: "Es wurden noch keine Produktvideos veröffentlicht.",
+  },
   footer: {
     label: "Fußbereich",
     blurb:

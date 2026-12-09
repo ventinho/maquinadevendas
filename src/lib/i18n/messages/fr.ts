@@ -171,6 +171,11 @@ export const fr: Messages = {
     notIncluded: "Non inclus",
     strengthsAndTradeoffs: "Points forts et compromis",
   },
+  links: {
+    title: "Produits des vidéos",
+    intro: "Tous les produits présentés dans les vidéos {brand}, du plus récent au plus ancien. Chacun ouvre son prix, ses caractéristiques et ses compromis.",
+    empty: "Aucune vidéo de produit n’a encore été publiée.",
+  },
   footer: {
     label: "Pied de page",
     blurb:

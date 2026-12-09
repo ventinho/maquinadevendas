@@ -162,6 +162,11 @@ export const ptBr: Messages = {
     notIncluded: "Não incluído",
     strengthsAndTradeoffs: "Pontos fortes e contrapartidas",
   },
+  links: {
+    title: "Produtos dos vídeos",
+    intro: "Todos os produtos mostrados nos vídeos da {brand}, do mais recente ao mais antigo. Cada um abre o preço, as especificações e os prós e contras.",
+    empty: "Nenhum vídeo de produto foi publicado ainda.",
+  },
   footer: {
     label: "Rodapé",
     blurb:

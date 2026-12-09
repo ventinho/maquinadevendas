@@ -161,6 +161,11 @@ export const es: Messages = {
     notIncluded: "No incluido",
     strengthsAndTradeoffs: "Puntos fuertes y contrapartidas",
   },
+  links: {
+    title: "Productos de los vídeos",
+    intro: "Todos los productos que aparecen en los vídeos de {brand}, del más reciente al más antiguo. Cada uno abre su precio, sus especificaciones y sus contrapartidas.",
+    empty: "Todavía no se ha publicado ningún vídeo de producto.",
+  },
   footer: {
     label: "Pie de página",
     blurb:

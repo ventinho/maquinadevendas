@@ -163,6 +163,11 @@ export const it: Messages = {
     notIncluded: "Non incluso",
     strengthsAndTradeoffs: "Punti di forza e compromessi",
   },
+  links: {
+    title: "Prodotti dei video",
+    intro: "Tutti i prodotti mostrati nei video di {brand}, dal più recente. Ognuno apre prezzo, specifiche e compromessi.",
+    empty: "Non è ancora stato pubblicato nessun video di prodotto.",
+  },
   footer: {
     label: "Piè di pagina",
     blurb:

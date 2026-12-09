@@ -9,7 +9,7 @@ import { DEFAULT_LOCALE, splitLocale } from "@/lib/i18n/config";
 // Any path that matches no route (4 segments: deeper than /[lang]/[niche]/[slug]); Next answers with a real 404.
 const NOT_FOUND = "/_404/not/found/x";
 // Single-segment routes that are not niches; anything else at /<x> is an unknown niche.
-const TOP_LEVEL = new Set(["terms", "cookie-policy"]);
+const TOP_LEVEL = new Set(["terms", "cookie-policy", "links"]);
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

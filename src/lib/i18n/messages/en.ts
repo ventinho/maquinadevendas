@@ -165,6 +165,11 @@ export const en = {
     notIncluded: "Not included",
     strengthsAndTradeoffs: "Strengths and trade-offs",
   },
+  links: {
+    title: "Products from the videos",
+    intro: "Every product shown in the {brand} videos, newest first. Each one opens its price, specs and trade-offs.",
+    empty: "No product videos have been posted yet.",
+  },
   footer: {
     label: "Footer",
     blurb:
