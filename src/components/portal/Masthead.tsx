@@ -19,7 +19,7 @@ export function Masthead({ locale, current, path = "/" }: { locale: Locale; curr
           <span className="truncate text-[22px] leading-none font-extrabold tracking-[-0.02em]">{BRAND}</span>
         </Link>
         <nav aria-label={t.nav.sections} className="order-3 w-full md:order-2 md:w-auto">
-          <ul className="scroll-x flex gap-1 overflow-x-auto text-[15px]">
+          <ul className="flex flex-wrap gap-x-1 text-[15px]">
             {(Object.keys(NICHES) as NicheSlug[]).map((slug) => (
               <li key={slug}>
                 <Link
