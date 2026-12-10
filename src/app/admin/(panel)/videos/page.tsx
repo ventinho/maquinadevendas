@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { formatDateTime, formatUsd } from "@/lib/format";
 import { instagramConfig } from "@/lib/social/instagram";
 import { tiktokConfigured } from "@/lib/social/tiktok-token";
+import { youtubeConfigured } from "@/lib/social/youtube-token";
+import { pinterestConfigured } from "@/lib/social/pinterest-token";
 import type { StoredMeta } from "@/lib/video/generate";
 import { captionFor, linksFor } from "@/lib/video/captions";
 import { VideoCard, type VideoItem } from "@/components/admin/VideoCard";
@@ -20,7 +22,7 @@ export default function VideosPage() {
     <>
       <PageHead title="Vídeos" />
       <p className="-mt-3 mb-8 max-w-[70ch] text-sm text-ink-soft">
-        Gera um vídeo vertical em inglês (cerca de 20 s) com o que o produto faz e as suas vantagens, pronto para Instagram Reels e TikTok.
+        Gera um vídeo vertical em inglês (cerca de 20 s) com o que o produto faz e as suas vantagens, pronto para Instagram Reels, TikTok e YouTube Shorts.
         Os agentes publicam-no sozinhos (Instagram como Reel público, TikTok como privado); os botões abaixo publicam à mão. A legenda inclui sempre o aviso de afiliado.
       </p>
       <Suspense fallback={<TableSkeleton rows={8} />}>
@@ -32,7 +34,7 @@ export default function VideosPage() {
 
 async function Videos() {
   await connection();
-  const [products, videos, jobs] = await Promise.all([
+  const [products, videos, jobs, pinned, published] = await Promise.all([
     prisma.product.findMany({
       where: { status: { in: ["PUBLISHED", "DRAFT"] } },
       orderBy: [{ niche: "asc" }, { title: "asc" }],
@@ -40,9 +42,12 @@ async function Videos() {
     }),
     prisma.productVideo.findMany({ orderBy: { createdAt: "desc" }, take: 30, include: { product: { select: { id: true, title: true, status: true, niche: true, slug: true } } } }),
     activeVideoJobs(),
+    prisma.product.count({ where: { status: "PUBLISHED", pinterestPublishedAt: { not: null } } }),
+    prisma.product.count({ where: { status: "PUBLISHED" } }),
   ]);
   const igReady = instagramConfig() !== null;
   const ttReady = tiktokConfigured();
+  const ytReady = youtubeConfigured();
 
   const items: VideoItem[] = videos.map((v) => {
     const meta = v.scriptJson as unknown as StoredMeta;
@@ -60,6 +65,7 @@ async function Videos() {
       createdLabel: formatDateTime(v.createdAt),
       errorMessage: v.errorMessage,
       instagram: v.instagramMediaId ? { id: v.instagramMediaId, at: v.instagramPublishedAt ? formatDateTime(v.instagramPublishedAt) : null } : null,
+      youtube: v.youtubeVideoId ? { id: v.youtubeVideoId, at: v.youtubePublishedAt ? formatDateTime(v.youtubePublishedAt) : null } : null,
       tiktok: v.tiktokPublishId ? { id: v.tiktokPublishId, at: v.tiktokPublishedAt ? formatDateTime(v.tiktokPublishedAt) : null } : null,
     };
   });
@@ -72,7 +78,7 @@ async function Videos() {
         </p>
       )}
       <p className="mb-4 text-xs text-ink-soft">
-        claude-sonnet-4-6 · cerca de 0,01 a 0,03 US$ por guião · Instagram: {igReady ? "configurado" : "não configurado"} · TikTok: {ttReady ? "configurado" : "não configurado"}
+        claude-sonnet-4-6 · cerca de 0,01 a 0,03 US$ por guião · Instagram: {igReady ? "configurado" : "não configurado"} · TikTok: {ttReady ? "configurado" : "não configurado"} · YouTube: {ytReady ? "configurado" : "não configurado"} · Pinterest: {pinterestConfigured() ? `configurado, ${pinned} de ${published} produtos com pin` : "não configurado"}
       </p>
       <VideoGenerate
         disabled={!process.env.ANTHROPIC_API_KEY}
@@ -104,7 +110,7 @@ async function Videos() {
       {items.length === 0 ? (
         <p className="text-sm text-ink-soft">Ainda não há vídeos.</p>
       ) : (
-        items.map((v) => <VideoCard key={v.id} v={v} igReady={igReady} ttReady={ttReady} />)
+        items.map((v) => <VideoCard key={v.id} v={v} igReady={igReady} ttReady={ttReady} ytReady={ytReady} />)
       )}
     </>
   );

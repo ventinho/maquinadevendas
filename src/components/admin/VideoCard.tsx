@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { checkTikTokAction, publishInstagramAction, publishTikTokAction, type VideoActionState } from "@/app/admin/(panel)/videos/actions";
+import { checkTikTokAction, publishInstagramAction, publishTikTokAction, publishYouTubeAction, type VideoActionState } from "@/app/admin/(panel)/videos/actions";
 import { StatusMark, btn, btnMini, btnQuiet, input } from "./ui";
 
 export type VideoItem = {
@@ -20,6 +20,7 @@ export type VideoItem = {
   errorMessage: string | null;
   instagram: { id: string; at: string | null } | null;
   tiktok: { id: string; at: string | null } | null;
+  youtube: { id: string; at: string | null } | null;
 };
 
 const PRIVACY = [
@@ -29,7 +30,7 @@ const PRIVACY = [
   ["PUBLIC_TO_EVERYONE", "Público"],
 ] as const;
 
-export function VideoCard({ v, igReady, ttReady }: { v: VideoItem; igReady: boolean; ttReady: boolean }) {
+export function VideoCard({ v, igReady, ttReady, ytReady }: { v: VideoItem; igReady: boolean; ttReady: boolean; ytReady: boolean }) {
   return (
     <article className="grid gap-4 border-b border-rule py-5 sm:grid-cols-[160px_1fr] sm:gap-6">
       <div>
@@ -92,6 +93,14 @@ export function VideoCard({ v, igReady, ttReady }: { v: VideoItem; igReady: bool
               videoId={v.id}
               privacy
             />
+            <Publish
+              name="YouTube"
+              done={v.youtube}
+              ready={ytReady && v.productPublished && Boolean(v.pageLink)}
+              hint={!ytReady ? "Defina YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET e YOUTUBE_REFRESH_TOKEN no .env." : !v.productPublished ? "Publique primeiro o produto no site." : undefined}
+              action={publishYouTubeAction}
+              videoId={v.id}
+            />
           </div>
         )}
       </div>
@@ -140,7 +149,7 @@ function CheckTikTok({ videoId }: { videoId: string }) {
 }
 
 function Publish(props: {
-  name: "Instagram" | "TikTok";
+  name: "Instagram" | "TikTok" | "YouTube";
   done: { id: string; at: string | null } | null;
   ready: boolean;
   hint?: string;
