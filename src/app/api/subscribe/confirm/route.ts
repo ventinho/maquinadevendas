@@ -17,8 +17,8 @@ const page = (locale: Locale, body: string, status = 200) =>
 async function read(url: URL, form?: FormData) {
   const e = String(form?.get("e") ?? url.searchParams.get("e") ?? "").trim().toLowerCase();
   const s = String(form?.get("s") ?? url.searchParams.get("s") ?? "");
-  const valid = e.length <= 254 && s.length <= 100 && isConfirmSignature(e, s);
-  const row = valid ? await prisma.subscriber.findUnique({ where: { email: e } }) : null;
+  const found = e.length <= 254 && s.length <= 100 ? await prisma.subscriber.findUnique({ where: { email: e } }) : null;
+  const row = found && found.status !== "UNSUBSCRIBED" && isConfirmSignature(e, found.confirmSentAt, s) ? found : null;
   const locale: Locale = row && isLocale(row.locale) ? row.locale : DEFAULT_LOCALE;
   return { e, s, row, locale, t: getMessages(locale).newsletter };
 }

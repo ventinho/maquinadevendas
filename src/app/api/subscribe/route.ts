@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { hashIp } from "@/lib/outbound";
 import { isLocale } from "@/lib/i18n/config";
-import { sendConfirmation } from "@/lib/newsletter";
+import { EMAIL, sendConfirmation } from "@/lib/newsletter";
+import { isBlocked } from "@/lib/outreach/send";
 
 // Newsletter sign-up (double opt-in). Always answers the same way, so it never reveals whether an address is listed.
-const EMAIL = /^[^\s@<>"']{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 const HOUR = 3_600_000;
 const ok = () => Response.json({ ok: true });
 
@@ -25,6 +25,7 @@ export async function POST(request: Request) {
   ]);
   if (fromIp >= 5 || lastHour >= 100) return Response.json({ ok: false }, { status: 429 });
 
+  if (await isBlocked(email)) return ok(); // asked never to be contacted: not even a confirmation email
   const row = await prisma.subscriber.findUnique({ where: { email } });
   if (row?.status === "CONFIRMED") return ok();
   if (row?.confirmSentAt && row.confirmSentAt.getTime() > Date.now() - 10 * 60_000) return ok(); // no resend storms

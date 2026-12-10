@@ -5,7 +5,7 @@ import { getMessages } from "@/lib/i18n/messages";
 import { fmt } from "@/lib/i18n/format";
 import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/lib/i18n/config";
 import { localizeProducts } from "@/lib/i18n/content";
-import { missingMailConfig, smtpTransport, unsubscribeHeaders, unsubscribeUrl } from "@/lib/outreach/send";
+import { isBlocked, missingMailConfig, smtpTransport, unsubscribeHeaders, unsubscribeUrl } from "@/lib/outreach/send";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 
 // Weekly newsletter with double opt-in. Content comes only from the catalogue (no AI): the products published since
@@ -16,9 +16,16 @@ const DAY = 86_400_000;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const localeOf = (l: string): Locale => (isLocale(l) ? l : DEFAULT_LOCALE);
 
-export const confirmUrl = (email: string) =>
-  `${SITE_URL}/api/subscribe/confirm?e=${encodeURIComponent(email)}&s=${signFor("newsletter", email.toLowerCase())}`;
-export const isConfirmSignature = (email: string, sig: string) => safeEqual(sig, signFor("newsletter", email.toLowerCase()));
+/** Strict address grammar: nothing a mail library could read as a second recipient or a display name. */
+export const EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
+const CONFIRM_DAYS = 7;
+
+// Bound to the send time: a new request or a later unsubscribe invalidates older links, and links expire.
+const confirmSig = (email: string, sentAt: Date) => signFor("newsletter", `${email.toLowerCase()}|${sentAt.getTime()}`);
+export const confirmUrl = (email: string, sentAt: Date) =>
+  `${SITE_URL}/api/subscribe/confirm?e=${encodeURIComponent(email)}&s=${confirmSig(email, sentAt)}`;
+export const isConfirmSignature = (email: string, sentAt: Date | null, sig: string) =>
+  !!sentAt && Date.now() - sentAt.getTime() < CONFIRM_DAYS * DAY && safeEqual(sig, confirmSig(email, sentAt));
 
 const tracked = (path: string, campaign: string) =>
   `${SITE_URL}${path}?${new URLSearchParams({ utm_source: "newsletter", utm_medium: "email", utm_campaign: campaign })}`;
@@ -61,17 +68,20 @@ ${m.note ? `<p style="margin:16px 0 0;font-size:13px;color:#6b6385">${esc(m.note
 async function send(to: string, locale: Locale, subject: string, m: Mail) {
   const missing = missingMailConfig();
   if (missing.length) throw new Error(`Falta configurar no .env: ${missing.join(", ")}.`);
+  if (!EMAIL.test(to)) throw new Error("Endereço de email inválido.");
+  if (await isBlocked(to)) throw new Error("Endereço na lista de não contactar.");
   const { html, text } = render(locale, to, m);
-  await smtpTransport().sendMail({ from: process.env.OUTREACH_FROM, to, subject, text, html, ...(m.list ? { headers: unsubscribeHeaders(to) } : {}) });
+  await smtpTransport().sendMail({ from: process.env.OUTREACH_FROM, to: { name: "", address: to }, subject, text, html, ...(m.list ? { headers: unsubscribeHeaders(to) } : {}) });
 }
 
-export async function sendConfirmation(s: { email: string; locale: string }) {
+export async function sendConfirmation(s: { email: string; locale: string; confirmSentAt: Date | null }) {
+  if (!s.confirmSentAt) throw new Error("Sem data de envio da confirmação.");
   const locale = localeOf(s.locale);
   const t = getMessages(locale).newsletter;
   await send(s.email, locale, fmt(t.confirmSubject, { brand: BRAND }), {
     heading: fmt(t.confirmSubject, { brand: BRAND }),
     intro: fmt(t.confirmText, { brand: BRAND }),
-    button: { label: t.confirmButton, url: confirmUrl(s.email) },
+    button: { label: t.confirmButton, url: confirmUrl(s.email, s.confirmSentAt) },
     note: t.confirmIgnore,
   });
 }
@@ -111,6 +121,10 @@ export async function sendWeeklyDigest(): Promise<TaskResult> {
   let failed = 0;
   let nothingNew = 0;
   for (const s of subs) {
+    if (await isBlocked(s.email)) {
+      await prisma.subscriber.update({ where: { id: s.id }, data: { status: "UNSUBSCRIBED" } });
+      continue;
+    }
     const locale = localeOf(s.locale);
     if (!byLocale.has(locale)) byLocale.set(locale, await localizeProducts(locale, products));
     const since = s.lastDigestAt?.getTime() ?? now - 7 * DAY;
