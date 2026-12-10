@@ -153,11 +153,12 @@ export async function scoutHotmart(): Promise<TaskResult> {
           continue;
         }
         await sleep(6000);
-        const pageText = await evaluate<string>(`document.body.innerHTML`);
-        const link = findHotlink(tools.responses.slice(from).map((r) => r.body).join("\n") + pageText);
+        // Only the affiliation API's own answers: the page and the marketplace responses carry the producer's
+        // description, which could hold someone else's go.hotmart.com link.
+        const link = findHotlink(tools.responses.slice(from).filter((r) => r.url.startsWith("https://api-affiliation.hotmart.com/")).map((r) => r.body).join("\n"));
         done.add(e.ucode);
-        // shortcut: the link is read from the page or its responses right after the click; if Hotmart only shows it
-        // in "Minhas afiliações", read it from there instead.
+        // shortcut: the link is read from the affiliation API responses right after the click; if Hotmart only shows
+        // it in "Minhas afiliações", read it from that list (filtered by product ucode) instead.
         if (!link) {
           console.error("hotmart-scout: afiliado sem link visível", e.ucode);
           drop(e, "afiliação sem link de afiliado visível");
