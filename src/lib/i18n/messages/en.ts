@@ -302,6 +302,7 @@ export const en = {
           h: "Click counting without cookies",
           p: [
             "When an offer link is followed, the site records the click on its own server to count which comparisons are useful. No cookie is used for this. The visitor’s IP address is not stored; only a one-way hash of it is kept, together with the browser type and the page the click came from.",
+            "Visits are counted the same way: each page view records the page, the language, the type of device and the website the visitor came from. No cookie is used and no IP address is stored; a one-way hash that changes every day is used only to count unique visitors, so a visitor cannot be followed from one day to the next.",
           ],
         },
         {

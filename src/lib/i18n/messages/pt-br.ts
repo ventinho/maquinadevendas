@@ -299,6 +299,7 @@ export const ptBr: Messages = {
           h: "Contagem de cliques sem cookies",
           p: [
             "Quando um link de oferta é seguido, o site registra o clique em seu próprio servidor para contar quais comparativos são úteis. Nenhum cookie é usado para isso. O endereço IP do visitante não é armazenado; apenas um hash unidirecional dele é guardado, junto com o tipo de navegador e a página de onde veio o clique.",
+            "As visitas são contadas da mesma forma: cada página vista registra a página, o idioma, o tipo de dispositivo e o site de onde o visitante veio. Nenhum cookie é usado e nenhum endereço IP é guardado; uma impressão unidirecional que muda todos os dias serve apenas para contar visitantes únicos, de modo que um visitante não pode ser acompanhado de um dia para o outro.",
           ],
         },
         {

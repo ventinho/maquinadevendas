@@ -299,6 +299,7 @@ export const de: Messages = {
           h: "Klickzählung ohne Cookies",
           p: [
             "Wird ein Angebotslink aufgerufen, erfasst die Website den Klick auf ihrem eigenen Server, um zu zählen, welche Vergleiche nützlich sind. Dafür wird kein Cookie verwendet. Die IP-Adresse der besuchenden Person wird nicht gespeichert; es wird nur ein Einweg-Hash davon aufbewahrt, zusammen mit dem Browsertyp und der Seite, von der der Klick ausging.",
+            "Besuche werden auf dieselbe Weise gezählt: Jeder Seitenaufruf erfasst die Seite, die Sprache, die Geräteart und die Website, von der die Besucherin oder der Besucher kommt. Es wird kein Cookie verwendet und keine IP-Adresse gespeichert; ein täglich wechselnder Einweg-Hash dient nur zum Zählen eindeutiger Besuche, sodass niemand von einem Tag zum nächsten verfolgt werden kann.",
           ],
         },
         {

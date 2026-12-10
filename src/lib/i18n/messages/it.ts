@@ -300,6 +300,7 @@ export const it: Messages = {
           h: "Conteggio dei clic senza cookie",
           p: [
             "Quando viene seguito un link a un’offerta, il sito registra il clic sul proprio server per contare quali confronti risultano utili. Per questo non viene utilizzato alcun cookie. L’indirizzo IP del visitatore non viene memorizzato; viene conservato soltanto un hash irreversibile, insieme al tipo di browser e alla pagina da cui proviene il clic.",
+            "Le visite sono contate allo stesso modo: ogni pagina vista registra la pagina, la lingua, il tipo di dispositivo e il sito da cui arriva il visitatore. Non viene usato alcun cookie e non viene conservato alcun indirizzo IP; un’impronta unidirezionale che cambia ogni giorno serve solo a contare i visitatori unici, quindi un visitatore non può essere seguito da un giorno all’altro.",
           ],
         },
         {

@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 const ITEMS = [
   { href: "/admin", label: "Resumo" },
+  { href: "/admin/estatisticas", label: "Estatísticas" },
   { href: "/admin/products", label: "Produtos" },
   { href: "/admin/tabs", label: "Tabs" },
   { href: "/admin/atividade", label: "Atividade" },

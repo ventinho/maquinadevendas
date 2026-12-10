@@ -298,6 +298,7 @@ export const es: Messages = {
           h: "Recuento de clics sin cookies",
           p: [
             "Cuando se sigue un enlace de oferta, el sitio registra el clic en su propio servidor para contabilizar qué comparativas resultan útiles. Para ello no se usa ninguna cookie. La dirección IP del visitante no se almacena; solo se conserva un hash unidireccional de ella, junto con el tipo de navegador y la página desde la que se hizo el clic.",
+            "Las visitas se cuentan del mismo modo: cada página vista registra la página, el idioma, el tipo de dispositivo y el sitio del que llega el visitante. No se usa ninguna cookie ni se guarda ninguna dirección IP; una huella unidireccional que cambia cada día sirve solo para contar visitantes únicos, de modo que no se puede seguir a un visitante de un día a otro.",
           ],
         },
         {

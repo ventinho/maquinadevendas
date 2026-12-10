@@ -78,6 +78,7 @@ model Product {
   updatedAt        DateTime      @updatedAt
 
   clicks       ClickEvent[]
+  pageViews    PageView[]
   conversions  ConversionWebhook[]
   agentRuns    AgentRun[]
   videos       ProductVideo[]
@@ -102,6 +103,24 @@ model ClickEvent {
 
   @@index([productId, createdAt])
   @@index([niche, createdAt])
+}
+
+/// One public page view, counted without cookies. visitor is an HMAC of IP + user agent + UTC day, so the same
+/// person cannot be followed from one day to the next and no IP is stored.
+model PageView {
+  id           String   @id @default(cuid())
+  path         String
+  locale       String
+  niche        Niche?
+  productId    String?
+  product      Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  referrerHost String?
+  device       String
+  visitor      String
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([productId, createdAt])
 }
 
 model ConversionWebhook {

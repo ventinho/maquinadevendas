@@ -310,6 +310,7 @@ export const fr: Messages = {
           h: "Comptage des clics sans cookies",
           p: [
             "Lorsqu’un lien d’offre est suivi, le site enregistre le clic sur son propre serveur afin de déterminer quels comparatifs sont utiles. Aucun cookie n’est utilisé à cette fin. L’adresse IP du visiteur n’est pas conservée ; seule une empreinte à sens unique de celle-ci est stockée, avec le type de navigateur et la page d’où provient le clic.",
+            "Les visites sont comptées de la même façon : chaque page vue enregistre la page, la langue, le type d’appareil et le site d’où vient le visiteur. Aucun cookie n’est utilisé et aucune adresse IP n’est conservée ; une empreinte à sens unique qui change chaque jour sert uniquement à compter les visiteurs uniques, de sorte qu’un visiteur ne peut pas être suivi d’un jour à l’autre.",
           ],
         },
         {
