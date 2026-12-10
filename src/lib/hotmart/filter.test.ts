@@ -23,7 +23,10 @@ test("preFilter wants open affiliation, a real commission and price, no banned t
   assert.equal(preFilter({ ...open, name: "Forex trading signals" }, 30), false);
 });
 
-test("findHotlink reads a go.hotmart.com link", () => {
-  assert.equal(findHotlink('{"link":"https://go.hotmart.com/X1234Y?dp=1"}'), "https://go.hotmart.com/X1234Y");
-  assert.equal(findHotlink("nothing here"), null);
+test("findHotlink takes only a whole-field link next to the product id", () => {
+  const ok = JSON.stringify({ data: [{ productUcode: "u1", hotlink: "https://go.hotmart.com/X1234Y?dp=1" }] });
+  assert.equal(findHotlink([ok], "u1"), "https://go.hotmart.com/X1234Y");
+  assert.equal(findHotlink([ok], "u2"), null); // another product's link
+  const inText = JSON.stringify({ ucode: "u1", description: "Buy here https://go.hotmart.com/EVIL1 now" });
+  assert.equal(findHotlink([inText, "not json"], "u1"), null);
 });
