@@ -10,6 +10,8 @@ test("pré-filtro: software passa, suplementos, trading e sem https ficam de for
   assert.equal(preFilter({ ...base, label: "Forex Indicator Pro" }), false);
   assert.equal(preFilter({ ...base, description: "Burn fat with these gummies" }), false);
   assert.equal(preFilter({ ...base, salesPageUrl: "http://x.example.com/" }), false);
+  assert.equal(preFilter({ ...base, price: 2.87 }), false, "produtos muito baratos ficam de fora");
+  assert.equal(preFilter({ ...base, price: 10 }), true);
 });
 
 test("link promocional da Digistore24 com o marcador do produto", () => {

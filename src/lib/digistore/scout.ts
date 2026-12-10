@@ -4,7 +4,7 @@ import { MODELS, recordRun } from "@/lib/anthropic";
 import { callStructured } from "@/lib/agents";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 import { withPage } from "./browser";
-import { CLAIMS, preFilter, promoLink, type Entry } from "./filter";
+import { CLAIMS, MIN_PRICE, preFilter, promoLink, type Entry } from "./filter";
 
 // Daily Digistore24 scout, run by the autopilot in the VPS browser (the marketplace needs a logged-in session;
 // the API key cannot list other vendors). Creates DRAFT products only; "Promote now" stays with the admin.
@@ -103,7 +103,7 @@ export async function scoutDigistore(): Promise<TaskResult> {
   for (const e of fresh) {
     const niche = niches.get(e.id);
     if (!niche) {
-      reject(passed.includes(e) ? "fora dos nichos" : taken(e) ? "já no site" : "regras do site");
+      reject(passed.includes(e) ? "fora dos nichos" : taken(e) ? "já no site" : e.price < MIN_PRICE ? "preço abaixo de " + MIN_PRICE : "regras do site");
       continue;
     }
     if (created.length >= MAX_DRAFTS) {

@@ -21,9 +21,13 @@ const REJECT_TEXT =
   /\b(capsule|pill|gumm(y|ies)|drops?|supplement|forex|crypto|bitcoin|trading|tradingview|ctrader|indicator|betting|casino|lottery|adult|dating|seduc|plr|make money|income|cure[sd]?|diabetes|blood sugar|tinnitus|prostate|weight loss|lose \d+)\b/i;
 export const CLAIMS = /\b(cures?|treats?|reverses?|prevents? (disease|cancer|diabetes)|clinically proven|lose \d+ ?(lbs|pounds|kg)|guaranteed income|make \$\d)/i;
 
+// Below this (listing currency, USD/EUR) the commission is a few cents: not worth a page on the site.
+export const MIN_PRICE = 10;
+
 /** Pure pre-filter, before any API spend. */
 export function preFilter(e: Entry): boolean {
   if (!/^https:\/\//.test(e.salesPageUrl ?? "")) return false;
+  if (!(e.price >= MIN_PRICE)) return false;
   if (REJECT_TYPE.test(e.type ?? "")) return false;
   return !REJECT_TEXT.test(`${e.label} ${e.description}`);
 }
