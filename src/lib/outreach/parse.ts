@@ -72,7 +72,16 @@ export function extractEmails(html: string): string[] {
 }
 
 // Role mailboxes, best first. A person's address (jane@, j.smith@) is never kept: no personal data in the leads table.
-const ROLES = ["sales", "hello", "info", "enquiries", "enquiry", "contact", "office", "team", "general", "mail", "admin", "hi", "studio", "reception", "accounts"];
+// Local forms come after the English ones: pt (contato, geral, comercial…), fr (bonjour, commercial), sv (kontakt, hej).
+const ROLES = [
+  "sales", "hello", "info", "enquiries", "enquiry", "contact", "office", "team", "general", "mail", "admin", "hi", "studio", "reception", "accounts",
+  "comercial", "vendas", "contato", "contacto", "geral", "atendimento", "ola", "commercial", "bonjour", "accueil", "kontakt", "hej",
+];
+
+/** Public bodies, courts, universities and professional or non-profit registries: never a buyer of the products. Same text is used as a Postgres regex. */
+export const PUBLIC_DOMAIN = String.raw`(^|\.)(gov|gouv|mil|edu|jus|mp|leg|nhs|ac|sch|police)(\.[a-z]{2,3})*$|\.(org|coop)\.br$`;
+/** OpenStreetMap kinds that are not businesses. */
+export const SKIP_CATEGORIES = ["government", "diplomatic", "hospital", "association", "ngo", "charity", "educational_institution", "research", "political_party", "religion", "union"];
 
 export const isRoleEmail = (email: string) => ROLES.includes(email.split("@")[0]);
 

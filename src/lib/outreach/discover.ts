@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { MARKETS } from "./markets";
+import { PUBLIC_DOMAIN, SKIP_CATEGORIES } from "./parse";
 
 // Businesses come from our own copy of OpenStreetMap (table Business, filled monthly by the osm-businesses task from
 // Geofabrik extracts): the public Overpass servers banned the VPS on 2026-12-10, so no live map queries any more.
@@ -37,6 +38,8 @@ export async function pickBusinesses(country: string, take: number): Promise<Can
     where b.country = ${country}
       and not exists (select 1 from "Lead" l where l.domain = b.domain)
       and not exists (select 1 from "DoNotContact" d where d.value = b.domain)
+      and b.category <> all(${SKIP_CATEGORIES})
+      and b.domain !~ ${PUBLIC_DOMAIN}
     order by random() limit ${take}`;
   return rows.map((r) => ({ ...r, city: `${r.city || "—"}, ${country}` }));
 }

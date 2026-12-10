@@ -92,3 +92,13 @@ test("OpenStreetMap: linha OPL vira empresa", async () => {
   assert.equal(businessOf("n1 v1 Toffice=x,website=https://a.com", domainOf), null);
   assert.equal(businessOf("garbage", domainOf), null);
 });
+
+test("prospeção: emails de função locais e entidades públicas de fora", async () => {
+  const { pickRoleEmail, PUBLIC_DOMAIN } = await import("./parse.ts");
+  assert.equal(pickRoleEmail(["joao@loja.pt", "geral@loja.pt"], "loja.pt"), "geral@loja.pt");
+  assert.equal(pickRoleEmail(["contato@empresa.com.br"], "empresa.com.br"), "contato@empresa.com.br");
+  assert.equal(pickRoleEmail(["kontakt@firma.se", "info@firma.se"], "firma.se"), "info@firma.se");
+  const pub = new RegExp(PUBLIC_DOMAIN);
+  for (const d of ["esportes.sp.gov.br", "mpmg.mp.br", "oabiuna.org.br", "unimed.coop.br", "igamaot.gov.pt", "gov.uk", "cam.ac.uk", "x.gouv.fr"]) assert.ok(pub.test(d), d);
+  for (const d of ["judomadeira.com", "govinda.pt", "sabesp.com.br", "peeco.co.uk", "edufit.ie"]) assert.ok(!pub.test(d), d);
+});
