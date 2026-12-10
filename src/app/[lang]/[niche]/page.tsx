@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { isSampleProduct, scopeLine, specKeys, toComparable } from "@/lib/catalog";
-import { NICHES, SITE_URL, isNicheSlug, type NicheSlug } from "@/lib/site";
+import { BRAND, NICHES, SITE_URL, isNicheSlug, type NicheSlug } from "@/lib/site";
 import { alternates, isLocale, localePath, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import { fmt, joinList, plural } from "@/lib/i18n/format";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[niche]">)
     title: n.title,
     description: n.scope,
     alternates: alternates(lang, `/${niche}`),
-    openGraph: { url: localePath(lang, `/${niche}`), title: n.title, description: n.scope },
+    openGraph: { url: localePath(lang, `/${niche}`), title: n.title, description: n.scope, images: [{ url: "/og.png", width: 1200, height: 630, alt: BRAND }] },
   };
 }
 

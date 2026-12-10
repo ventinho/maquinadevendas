@@ -89,3 +89,11 @@ export function scopeLine(count: number, keys: string[], w: ScopeWords = EN_SCOP
   // Never present a cut list as complete: past four facts, state the total and say "including".
   return facts.length > 4 ? fill(w.many, facts.slice(0, 3)) : fill(w.few, facts);
 }
+
+const CURRENCY: Record<string, string> = { $: "USD", "€": "EUR", "£": "GBP" };
+
+/** schema.org Offer price from a label that starts with a plain amount ("$29 one-time", "€8.99 / month"); null when unclear ("Free; Pro $29", "From $40/mo"). */
+export function offerOf(label: string | null): { price: string; priceCurrency: string } | null {
+  const m = label?.trim().match(/^([$€£])\s?(\d{1,6}(?:\.\d{1,2})?)(?![\d,])/);
+  return m ? { price: m[2], priceCurrency: CURRENCY[m[1]] } : null;
+}

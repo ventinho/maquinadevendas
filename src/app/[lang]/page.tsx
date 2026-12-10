@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, cache } from "react";
 import { prisma } from "@/lib/prisma";
-import { BRAND, NICHES, nicheSlug, type NicheSlug } from "@/lib/site";
+import { BRAND, NICHES, SITE_URL, nicheSlug, type NicheSlug } from "@/lib/site";
+import { JsonLd } from "@/components/portal/JsonLd";
 import { alternates, isLocale, localePath, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import { plural } from "@/lib/i18n/format";
@@ -89,7 +90,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
   return {
     title: { absolute: `${BRAND} — ${t.meta.homeOgTitle}` },
     alternates: alternates(lang, "/"),
-    openGraph: { url: localePath(lang, "/"), title: t.meta.homeOgTitle, description: t.meta.siteDescription },
+    openGraph: { url: localePath(lang, "/"), title: t.meta.homeOgTitle, description: t.meta.siteDescription, images: [{ url: "/og.png", width: 1200, height: 630, alt: BRAND }] },
   };
 }
 
@@ -103,6 +104,23 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   ];
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            { "@type": "Organization", "@id": `${SITE_URL}/#org`, name: BRAND, url: `${SITE_URL}/`, logo: `${SITE_URL}/icon-512.png` },
+            {
+              "@type": "WebSite",
+              "@id": `${SITE_URL}/#site`,
+              name: BRAND,
+              url: `${SITE_URL}${localePath(locale, "/")}`,
+              description: t.meta.siteDescription,
+              inLanguage: locale === "pt-br" ? "pt-BR" : locale,
+              publisher: { "@id": `${SITE_URL}/#org` },
+            },
+          ],
+        }}
+      />
       <ScrollProgress />
       <Masthead locale={locale} />
       <main className="flex-1">

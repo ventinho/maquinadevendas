@@ -30,3 +30,14 @@ test("malformed JSON degrades to empty, never throws", () => {
   assert.deepEqual(p.pros, []);
   assert.deepEqual(p.cons, []);
 });
+
+test("offerOf: só preços claros viram Offer", async () => {
+  const { offerOf } = await import("./catalog.ts");
+  assert.deepEqual(offerOf("$29 one-time"), { price: "29", priceCurrency: "USD" });
+  assert.deepEqual(offerOf("€8.99 / month (220 credits)"), { price: "8.99", priceCurrency: "EUR" });
+  assert.deepEqual(offerOf("£150"), { price: "150", priceCurrency: "GBP" });
+  assert.equal(offerOf("Free; Pro $29/month"), null);
+  assert.equal(offerOf("From $40/mo, billed yearly"), null);
+  assert.equal(offerOf("$1,299"), null);
+  assert.equal(offerOf(null), null);
+});

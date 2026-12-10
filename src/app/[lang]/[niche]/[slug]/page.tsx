@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
 import { prisma } from "@/lib/prisma";
-import { isSampleProduct, priceOf, toComparable } from "@/lib/catalog";
+import { isSampleProduct, offerOf, priceOf, toComparable } from "@/lib/catalog";
 import { NICHES, SITE_URL, isNicheSlug, type NicheSlug } from "@/lib/site";
 import { alternates, isLocale, localePath, outboundHref, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
@@ -98,6 +98,8 @@ async function Product({ params }: { params: Params }) {
   const price = priceOf(p.priceLabel, c.specs);
   const nicheHref = localePath(locale, `/${niche}`);
   const comparisonHref = `${nicheHref}?tab=${p.tab.slug}`;
+  const pageUrl = `${SITE_URL}${localePath(locale, `/${niche}/${p.slug}`)}`;
+  const offer = offerOf(p.priceLabel);
 
   return (
     <div className="mx-auto max-w-[1320px] px-5 pt-8 pb-20 sm:px-10">
@@ -106,8 +108,21 @@ async function Product({ params }: { params: Params }) {
           { name: m.nav.home, url: `${SITE_URL}${localePath(locale, "/")}` },
           { name: m.niches[niche].name, url: `${SITE_URL}${nicheHref}` },
           { name: p.tab.name, url: `${SITE_URL}${comparisonHref}` },
-          { name: p.title, url: `${SITE_URL}${localePath(locale, `/${niche}/${p.slug}`)}` },
+          { name: p.title, url: pageUrl },
         ])}
+      />
+      {/* No ratings or reviews: the site never invents them. */}
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: p.title,
+          description: p.summary,
+          url: pageUrl,
+          category: p.tab.name,
+          ...(p.imageUrl ? { image: p.imageUrl } : {}),
+          ...(offer ? { offers: { "@type": "Offer", ...offer, url: pageUrl } } : {}),
+        }}
       />
       <nav aria-label={m.nav.breadcrumb} className="text-[13.5px] text-ink-soft [&_a]:-my-2.5 [&_a]:inline-block [&_a]:py-2.5">
         <Link href={localePath(locale, "/")} className="no-underline hover:text-brand-deep hover:underline">{m.nav.home}</Link>
