@@ -8,17 +8,24 @@ import { DEFAULT_LOCALE, splitLocale } from "@/lib/i18n/config";
 import { parsePair } from "@/lib/compare";
 import { isToolSlug } from "@/lib/tools";
 
-// Any path that matches no route (5 segments: deeper than /[lang]/[niche]/compare/[pair]); Next answers with a real 404.
-const NOT_FOUND = "/_404/not/found/x/y";
+// Any path that matches no route (4 segments: deeper than any real page); Next answers with a real 404.
+const NOT_FOUND = "/_404/not/found/x";
+// Slugs are ASCII [a-z0-9-]; anything else (incl. malformed %-escapes) can never match.
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // Single-segment routes that are not niches; anything else at /<x> is an unknown niche.
 const TOP_LEVEL = new Set(["terms", "cookie-policy", "links", "tools"]);
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) return guardAdmin(request, pathname);
 
   const url = request.nextUrl.clone();
+  // Share-card images (/og/<niche>/<slug>, no locale, no dot, outside /api/ so crawlers may fetch them).
+  if (pathname.startsWith("/og/")) {
+    const [, , niche, slug, more] = pathname.split("/");
+    const ok = more === undefined && !!niche && isNicheSlug(niche) && !!slug && (await isPublished(`${NICHES[niche].niche}/${slug}`));
+    return ok ? NextResponse.next() : NextResponse.rewrite(new URL(NOT_FOUND, request.url));
+  }
   // /en is only the internal home of the English pages: the public English URL has no prefix.
   if (pathname === "/en" || pathname.startsWith("/en/")) {
     url.pathname = pathname.slice(3) || "/";
@@ -35,42 +42,38 @@ export async function proxy(request: NextRequest) {
 async function pageExists(path: string): Promise<boolean> {
   const [, niche, slug, extra, more] = path.split("/");
   if (!niche) return path === "/";
-  if (more !== undefined) return false;
-  if (slug === undefined) return isNicheSlug(niche) || TOP_LEVEL.has(niche);
-  if (niche === "tools") return extra === undefined && isToolSlug(slug);
-  // Slugs are ASCII [a-z0-9-]; anything else (incl. malformed %-escapes) can never match.
-  if (!isNicheSlug(niche) || !SLUG.test(slug)) return false;
-  const n = NICHES[niche].niche;
-  if (extra === undefined) return !!(await tabOf(`${n}/${slug}`));
-  // /<niche>/compare/<a>-vs-<b>: two published products of the same tab.
-  if (slug === "compare") {
-    const pair = parsePair(extra);
-    if (!pair) return false;
-    const [a, b] = await Promise.all(pair.map((s) => tabOf(`${n}/${s}`)));
-    return !!a && a === b;
+  if (extra !== undefined) {
+    if (more !== undefined || !isNicheSlug(niche) || !SLUG.test(slug) || !SLUG.test(extra)) return false;
+    const tabs = await publishedTabs(5_000);
+    const tabOf = (s: string) => tabs.get(`${NICHES[niche].niche}/${s}`);
+    // /<niche>/compare/<a>-vs-<b>: both published, same tab, canonical order.
+    if (slug === "compare") return parsePair(extra).some(([a, b]) => tabOf(a) !== undefined && tabOf(a) === tabOf(b));
+    // /<niche>/<slug>/alternatives: at least one other published product in the same tab.
+    if (extra !== "alternatives" || tabOf(slug) === undefined) return false;
+    return [...tabs].some(([k, tab]) => tab === tabOf(slug) && k !== `${NICHES[niche].niche}/${slug}`);
   }
-  // /<niche>/<slug>/alternatives: the product has at least one other published product in its tab.
-  if (extra !== "alternatives") return false;
-  const tab = await tabOf(`${n}/${slug}`);
-  return !!tab && [...(await publishedSlugs(60_000)).values()].filter((t) => t === tab).length > 1;
+  if (slug === undefined) return isNicheSlug(niche) || TOP_LEVEL.has(niche);
+  if (niche === "tools") return isToolSlug(slug);
+  return isNicheSlug(niche) && SLUG.test(slug) && (await isPublished(`${NICHES[niche].niche}/${slug}`));
 }
 
 // One query per interval instead of one per product request (a flood of random slugs cannot drain the pool).
 // shortcut: per-process cache; an unpublished product keeps its 200 status for up to 60 s.
-let cache: { at: number; slugs: Promise<Map<string, string>> } | null = null;
-function publishedSlugs(maxAgeMs: number): Promise<Map<string, string>> {
+let cache: { at: number; tabs: Promise<Map<string, string>> } | null = null;
+/** "NICHE/slug" -> tab id of every published product. */
+function publishedTabs(maxAgeMs: number): Promise<Map<string, string>> {
   if (!cache || Date.now() - cache.at > maxAgeMs) {
-    const slugs = prisma.product
+    const tabs = prisma.product
       .findMany({ where: { status: "PUBLISHED" }, select: { niche: true, slug: true, tabId: true } })
       .then((rows) => new Map(rows.map((r) => [`${r.niche}/${r.slug}`, r.tabId])));
-    const entry = { at: Date.now(), slugs };
+    const entry = { at: Date.now(), tabs };
     cache = entry;
-    slugs.catch(() => { if (cache === entry) cache = null; });
+    tabs.catch(() => { if (cache === entry) cache = null; });
   }
-  return cache.slugs;
+  return cache.tabs;
 }
-/** The tab of a published product, or undefined. A miss re-reads at most every 5 s, so a product published a moment ago is found almost at once. */
-const tabOf = async (key: string) => (await publishedSlugs(60_000)).get(key) ?? (await publishedSlugs(5_000)).get(key);
+/** A miss re-reads at most every 5 s, so a product published a moment ago is found almost at once. */
+const isPublished = async (key: string) => (await publishedTabs(60_000)).has(key) || (await publishedTabs(5_000)).has(key);
 
 async function guardAdmin(request: NextRequest, pathname: string) {
   const read = request.method === "GET" || request.method === "HEAD";
