@@ -29,4 +29,7 @@ test("findHotlink takes only a whole-field link next to the product id", () => {
   assert.equal(findHotlink([ok], "u2"), null); // another product's link
   const inText = JSON.stringify({ ucode: "u1", description: "Buy here https://go.hotmart.com/EVIL1 now" });
   assert.equal(findHotlink([inText, "not json"], "u1"), null);
+  const nested = JSON.stringify({ hotlink: "https://go.hotmart.com/OTHER", related: [{ ucode: "u1" }] });
+  assert.equal(findHotlink([nested], "u1"), null); // the id deeper down does not bind the link
+  assert.equal(findHotlink([JSON.stringify({ product: { ucode: "u1" }, link: "https://go.hotmart.com/OK1" })], "u1"), "https://go.hotmart.com/OK1");
 });

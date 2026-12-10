@@ -55,13 +55,13 @@ export function preFilter(e: HmEntry, priceUsd: number | null): boolean {
 const HOTLINK = /^https:\/\/go\.hotmart\.com\/[A-Za-z0-9]+(\?[^\s"]*)?$/;
 
 /** Hotmart affiliate link (hotlink) of product `ucode` in API response bodies: a field whose whole value is a
- * go.hotmart.com link, in an object that also names the product. Links inside free text (descriptions) never count. */
+ * go.hotmart.com link, in an object that names the product itself (own field or product.ucode). Links inside free text (descriptions) never count. */
 export function findHotlink(bodies: string[], ucode: string): string | null {
   const walk = (v: any): string | null => {
     if (!v || typeof v !== "object") return null;
     const fields = Object.values(v);
     const own = fields.find((x): x is string => typeof x === "string" && HOTLINK.test(x));
-    if (own && JSON.stringify(v).includes(`"${ucode}"`)) return own.split("?")[0];
+    if (own && (fields.includes(ucode) || v.product?.ucode === ucode)) return own.split("?")[0];
     for (const x of fields) {
       const found = walk(x);
       if (found) return found;
