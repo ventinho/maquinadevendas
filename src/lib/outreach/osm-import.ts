@@ -58,13 +58,32 @@ export async function importNextCountry(): Promise<TaskResult> {
   const pbf = path.join(dir, `${slug}.osm.pbf`);
   const kinds = path.join(dir, `${slug}.kinds.pbf`);
   const opl = path.join(dir, `${slug}.opl`);
+  // A download that stops sending bytes is cut after 90 s instead of holding the scheduler lease for 30 min.
+  const stall = new AbortController();
+  let timer: NodeJS.Timeout | undefined;
+  const kick = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => stall.abort(new Error(`O download do Geofabrik parou (${region}). Volta a tentar na próxima hora.`)), 90_000);
+  };
   try {
+    kick();
     const res = await fetch(`https://download.geofabrik.de/${region}-latest.osm.pbf`, {
       headers: { "user-agent": `PlainspecxBot/1.0 (${process.env.PUBLIC_BASE_URL?.trim() || "comparison site"}; monthly)` },
-      signal: AbortSignal.timeout(30 * 60_000),
+      signal: AbortSignal.any([stall.signal, AbortSignal.timeout(30 * 60_000)]),
     });
     if (!res.ok || !res.body) throw new Error(`O Geofabrik respondeu ${res.status} para ${region}.`);
-    await pipeline(Readable.fromWeb(res.body as never), createWriteStream(pbf));
+    await pipeline(
+      Readable.fromWeb(res.body as never),
+      async function* (src: AsyncIterable<Buffer>) {
+        for await (const chunk of src) {
+          kick();
+          yield chunk;
+        }
+      },
+      createWriteStream(pbf),
+      { signal: stall.signal },
+    );
+    clearTimeout(timer);
     await run(["tags-filter", pbf, ...KINDS, "-R", "--overwrite", "-o", kinds]);
     await rm(pbf, { force: true });
     await run(["tags-filter", kinds, "nwr/website", "nwr/contact:website", "-R", "--overwrite", "-f", "opl", "-o", opl]);
@@ -83,6 +102,7 @@ export async function importNextCountry(): Promise<TaskResult> {
     await prisma.appState.upsert({ where: { key }, create: { key, value }, update: { value } });
     return { status: "SUCCESS", summary: `${region}: ${rows.length} empresas com website copiadas do OpenStreetMap.`, detail: { country, region, count: rows.length } };
   } finally {
+    clearTimeout(timer);
     await Promise.all([pbf, kinds, opl].map((f) => rm(f, { force: true })));
   }
 }
