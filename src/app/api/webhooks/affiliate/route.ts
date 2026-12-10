@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 }
 
 /**
- * Postback GET das redes que não enviam JSON nem cabeçalhos (Impact, Digistore24, CJ…):
+ * Postback GET das redes que não enviam JSON nem cabeçalhos (Digistore24…):
  * segredo próprio (fica nos painéis das redes e em logs de URL; trocá-lo não mexe no POST).
  * /api/webhooks/affiliate?key=POSTBACK_SECRET&network=impact&order_id=...&commission=...&status=...&product_id=...
  */

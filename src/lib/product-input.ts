@@ -5,7 +5,7 @@ import { TRANSLATED_LOCALES } from "./i18n/config.ts";
 // Client bundles import NETWORKS from here: skip zod's `new Function` probe, which the CSP (no unsafe-eval) reports.
 if (typeof window !== "undefined") z.config({ jitless: true });
 
-export const NETWORKS = ["Impact", "Digistore24", "Rakuten", "CJ", "Direct", "Other"] as const;
+export const NETWORKS = ["Digistore24", "Hotmart", "Kiwify"] as const;
 
 const lines = (s: string) =>
   s

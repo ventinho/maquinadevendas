@@ -20,18 +20,14 @@ Objetivos centrais:
 
 ---
 
-## 2. Melhores Sites & Redes de Afiliados no Estrangeiro (com PayPal)
+## 2. Redes de Afiliados
 
-Ao pesquisar e selecionar ofertas internacionais para `b2b-saas` e `womens-wellness` com recebimento via **PayPal**, priorizar estas plataformas conforme o tipo de produto:
+Só se usam estas três redes (as únicas aceites no admin, `NETWORKS` em `src/lib/product-input.ts`):
 
-### 2.1 Redes & Marketplaces com Pagamento via PayPal
+- **Digistore24:** produtos digitais, software e bem-estar, pagamento por **PayPal**. O URL de afiliado leva `cam={product_id}` para o postback ligar a venda ao produto.
+- **Hotmart** e **Kiwify:** marketplaces de produtos digitais (configuração das contas e das notificações de venda pendente). O `/api/outbound` junta o ID do produto no parâmetro `sck`, que as duas devolvem nas notificações.
 
-- **Impact.com (Impact Marketplace):** Excelente para marcas DTC, bem-estar, beleza e software com *tracking* robusto e suporte a **PayPal** (limiares típicos baixos, a partir de ~$10 conforme configuração/região, e ciclos definidos por anunciante).
-- **Digistore24:** Forte alternativa internacional para produtos digitais, software e bem-estar com **PayPal** (limiares baixos/instantâneos conforme região e múltiplos ciclos mensais).
-- **Rakuten Advertising & CJ Affiliate:** Grandes redes de retalho, *lifestyle* e marcas internacionais (muitos anunciantes suportam **PayPal** ou transferência direta, com ciclos mensais/Net).
-- **Programas SaaS Diretos com PayPal:** Muitas ferramentas de marketing, automação, alojamento e produtividade têm programas próprios com comissões recorrentes pagas mensalmente via **PayPal**.
-
-> **Só redes gratuitas para o afiliado:** ClickBank (custos por pagamento e por conta parada), Awin (depósito na inscrição) e PartnerStack (candidatura rejeitada) foram retirados do admin e não se usam. Nas outras redes, verificar sempre o método de pagamento ativo (nem todos os anunciantes pagam por PayPal) antes de escalar um anunciante.
+> Impact, Rakuten, CJ, ClickBank, Awin, PartnerStack e programas diretos foram retirados e não se usam. Antes de escalar um produto, confirmar o método de pagamento ativo na rede.
 
 > **Nota sobre taxas e câmbio no PayPal:** O PayPal pode aplicar comissão de levantamento/transferência e *spread* cambial (frequentemente ~3%–4% na conversão de moeda). Manter saldos na moeda de origem (USD/EUR/GBP) quando possível e consolidar levantamentos reduz perdas por taxa.
 
@@ -45,7 +41,7 @@ Ao pesquisar e selecionar ofertas internacionais para `b2b-saas` e `womens-welln
 - **VPS Contabo (`167.86.69.59`, domínio `plainspecx.com`):** o HAProxy partilhado (`/home/ubuntu/edge-router`, rede Docker `edge-router`) é dono das portas 80/443 e encaminha por SNI/Host para o Caddy deste projeto (`deploy/Caddyfile`, HTTPS automático Let's Encrypt, PROXY protocol). A porta 3000 nunca é exposta. Código em `/opt/maquinadevendas`; segredos só no `.env` (chmod 600), nunca no Git.
 - **Rotas essenciais:**
   - `GET /api/outbound/[id]`: regista `ClickEvent` (ignora bots e pré-visualizações), incrementa `clicksCount`, anexa UTMs (`utm_source`, `utm_medium`, `utm_campaign`) ao URL de afiliado e devolve `302`.
-  - `POST /api/webhooks/affiliate`: valida `x-webhook-secret` (`WEBHOOK_SECRET`, 32+ caracteres), deduplica por `externalOrderId`, grava `ConversionWebhook`; uma venda `pending` pode passar a `confirmed` e só as confirmadas somam `revenueUsd`. `GET` no mesmo endereço é o postback das redes (`?key=POSTBACK_SECRET&network=…&order_id=…&commission=…&status=…&product_id=…`, nomes alternativos em `src/lib/postback.ts`; outras moedas convertidas para USD pela taxa diária do BCE com `currency=EUR`, reversões ignoradas); o `/api/outbound` junta o subid da rede com o ID do produto (Impact `subId1`, Rakuten `u1`, CJ `sid`); nas outras redes usar `{product_id}` no URL de afiliado.
+  - `POST /api/webhooks/affiliate`: valida `x-webhook-secret` (`WEBHOOK_SECRET`, 32+ caracteres), deduplica por `externalOrderId`, grava `ConversionWebhook`; uma venda `pending` pode passar a `confirmed` e só as confirmadas somam `revenueUsd`. `GET` no mesmo endereço é o postback das redes (`?key=POSTBACK_SECRET&network=…&order_id=…&commission=…&status=…&product_id=…`, nomes alternativos em `src/lib/postback.ts`; outras moedas convertidas para USD pela taxa diária do BCE com `currency=EUR`, reversões ignoradas); o `/api/outbound` junta o subid da rede com o ID do produto (Hotmart e Kiwify `sck`); na Digistore24 usar `{product_id}` no URL de afiliado (`cam={product_id}`).
   - `GET /api/videos/[id]`: serve o MP4 de um vídeo (com *Range*), público só para produtos publicados (as APIs do Instagram/TikTok vão buscá-lo por URL).
 
 ---

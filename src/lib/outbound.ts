@@ -4,16 +4,15 @@ import { clientIp } from "./rate-limit.ts";
 type UtmFields = { id?: string; network?: string; affiliateUrl: string; utmSource: string; utmMedium: string; utmCampaign: string };
 
 // Parâmetro de subid de cada rede: a rede devolve o valor no postback, que liga a venda ao produto.
-// Digistore24 e programas diretos variam por programa: aí usa-se {product_id} no URL.
+// Hotmart e Kiwify devolvem o "sck" nas notificações de venda. Na Digistore24 usa-se {product_id} no URL (ex.: cam={product_id}).
 const SUBID: Record<string, { param: string; max?: number }> = {
-  Impact: { param: "subId1" },
-  Rakuten: { param: "u1" },
-  CJ: { param: "sid" },
+  Hotmart: { param: "sck" },
+  Kiwify: { param: "sck" },
 };
 
 /**
  * Anexa os UTMs ao URL de afiliado. Devolve null se o URL não for http(s) (evita redirect para javascript:/data:).
- * `{product_id}` no URL (ex.: ?subId1={product_id}) passa a ser o ID do produto, que a rede devolve no postback;
+ * `{product_id}` no URL (ex.: ?cam={product_id}) passa a ser o ID do produto, que a rede devolve no postback;
  * sem marcador, junta o subid da rede (SUBID) se o URL ainda não o tiver.
  */
 export function buildAffiliateUrl(p: UtmFields): URL | null {

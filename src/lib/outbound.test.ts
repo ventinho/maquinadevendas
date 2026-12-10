@@ -34,11 +34,11 @@ test("{product_id} no URL passa a ser o ID do produto", () => {
 
 test("subid automático por rede, sem pisar o que já está no URL", () => {
   const id = "cmabc1234567890abcdefghij"; // 25 caracteres, como um cuid
-  assert.equal(buildAffiliateUrl({ ...base, id, network: "Impact", affiliateUrl: "https://x.com/a" })?.searchParams.get("subId1"), id);
-  assert.equal(buildAffiliateUrl({ ...base, id, network: "CJ", affiliateUrl: "https://x.com/a?sid=meu" })?.searchParams.get("sid"), "meu");
-  const marked = buildAffiliateUrl({ ...base, id, network: "Impact", affiliateUrl: "https://x.com/a?subId2={product_id}" });
-  assert.equal(marked?.searchParams.get("subId2"), id);
-  assert.equal(marked?.searchParams.has("subId1"), false);
+  assert.equal(buildAffiliateUrl({ ...base, id, network: "Hotmart", affiliateUrl: "https://x.com/a" })?.searchParams.get("sck"), id);
+  assert.equal(buildAffiliateUrl({ ...base, id, network: "Kiwify", affiliateUrl: "https://x.com/a?sck=meu" })?.searchParams.get("sck"), "meu");
+  const marked = buildAffiliateUrl({ ...base, id, network: "Hotmart", affiliateUrl: "https://x.com/a?src={product_id}" });
+  assert.equal(marked?.searchParams.get("src"), id);
+  assert.equal(marked?.searchParams.has("sck"), false);
   assert.equal(buildAffiliateUrl({ ...base, id, network: "Digistore24", affiliateUrl: "https://x.com/a" })?.search.includes(id), false);
 });
 
