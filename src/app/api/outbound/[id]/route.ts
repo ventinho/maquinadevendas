@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { SITE_URL } from "@/lib/site";
 import { affiliateUrlFor, buildAffiliateUrl, hashIp } from "@/lib/outbound";
 import { ADMIN_COOKIE, DEVICE_COOKIE } from "@/lib/auth";
 import { clientIp } from "@/lib/rate-limit";
-import { isAdminRequest, isAutomated, visitorId } from "@/lib/pageview";
+import { fromOwnPage, isAdminRequest, isAutomated, visitorId } from "@/lib/pageview";
 
 /**
- * A click counts only from a person: not a bot or link scanner, not the admin, after a page of the site was viewed from
- * the same browser in the last 2 hours (scanners call this URL straight from an email or a list, without opening the
- * page), and not the 4th+ click from one IP in a minute.
+ * A click counts only from a person: not a bot or link scanner, not the admin, coming from a page of the site (Referer)
+ * or after a page view from the same browser in the last 2 hours (scanners call this URL straight from an email or a
+ * list, without opening the page), and not the 4th+ click from one IP in a minute.
  */
 async function countable(request: Request, ipHash: string | null): Promise<boolean> {
   const ua = request.headers.get("user-agent") ?? "";
@@ -20,7 +21,7 @@ async function countable(request: Request, ipHash: string | null): Promise<boole
     prisma.pageView.count({ where: { visitor, createdAt: { gte: new Date(Date.now() - 2 * 3_600_000) } } }),
     prisma.clickEvent.count({ where: { ipHash, createdAt: { gte: new Date(Date.now() - 60_000) } } }),
   ]);
-  return viewed > 0 && recent < 3;
+  return (viewed > 0 || fromOwnPage(request.headers.get("referer"), new URL(SITE_URL).hostname)) && recent < 3;
 }
 
 export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id]">) {

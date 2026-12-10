@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { clientIp } from "@/lib/rate-limit";
 import { splitLocale } from "@/lib/i18n/config";
-import { NICHES, isNicheSlug } from "@/lib/site";
+import { NICHES, SITE_URL, isNicheSlug } from "@/lib/site";
 import { ADMIN_COOKIE, DEVICE_COOKIE } from "@/lib/auth";
 import { countablePath, deviceOf, isAdminRequest, isAutomated, referrerHostOf, visitorId } from "@/lib/pageview";
 
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
         locale,
         niche,
         productId: product?.id ?? null,
-        referrerHost: referrerHostOf(body?.r, new URL(request.url).hostname),
+        referrerHost: referrerHostOf(body?.r, new URL(SITE_URL).hostname),
         device: deviceOf(ua),
         visitor,
       },

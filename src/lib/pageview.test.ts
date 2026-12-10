@@ -35,3 +35,12 @@ test("visitas e cliques: robôs, scanners e admin não contam", async () => {
   assert.equal(visitorId("s", "1.2.3.4", "ua", "2026-12-10"), visitorId("s", "1.2.3.4", "ua", "2026-12-10"));
   assert.notEqual(visitorId("s", "1.2.3.4", "ua", "2026-12-10"), visitorId("s", "1.2.3.4", "ua", "2026-12-11"));
 });
+
+test("cliques: só contam vindos de uma página do site", async () => {
+  const { fromOwnPage } = await import("./pageview.ts");
+  assert.equal(fromOwnPage("https://plainspecx.com/fr/b2b-saas/x", "plainspecx.com"), true);
+  assert.equal(fromOwnPage("https://www.plainspecx.com/b2b-saas", "plainspecx.com"), true);
+  assert.equal(fromOwnPage("https://plainspecx.com/api/outbound/abc", "plainspecx.com"), false);
+  assert.equal(fromOwnPage("https://mail.example.com/", "plainspecx.com"), false);
+  assert.equal(fromOwnPage(null, "plainspecx.com"), false);
+});

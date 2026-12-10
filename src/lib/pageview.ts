@@ -22,6 +22,17 @@ export function isAutomated(ua: string): boolean {
 export const isAdminRequest = (cookie: string | null, names: string[]) =>
   !!cookie && cookie.split(";").some((c) => names.includes(c.split("=")[0].trim()));
 
+/** The click came from a page of this site (the Referer), not from an email, a list or the redirect itself. */
+export function fromOwnPage(referer: string | null, ownHost: string): boolean {
+  if (!referer) return false;
+  try {
+    const u = new URL(referer);
+    return u.hostname.replace(/^www\./, "") === ownHost.replace(/^www\./, "") && !u.pathname.startsWith("/api/");
+  } catch {
+    return false;
+  }
+}
+
 /** Daily one-way visitor id (IP + user agent + UTC day); the same person cannot be followed to the next day. */
 export const visitorId = (salt: string, ip: string, ua: string, day = new Date().toISOString().slice(0, 10)) =>
   createHmac("sha256", salt).update(`${ip}|${ua}|${day}`).digest("hex").slice(0, 32);
