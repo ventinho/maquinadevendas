@@ -70,6 +70,15 @@ export const TASKS = [
     run: async () => (await import("@/lib/translate")).translateMissing(),
   },
   {
+    key: "tiktok-publisher",
+    action: "publish_tiktok_private",
+    name: "TikTok (privado)",
+    description: "Publica no TikTok, como privado (“Só eu”), os vídeos de produtos publicados que ainda lá não estão, até 10 por execução. É o único modo que o TikTok permite a apps sem auditoria. Se o TikTok recusar por limite diário, tenta na execução seguinte. Não gasta créditos da API.",
+    everyMin: 360,
+    estCostUsd: 0,
+    run: async () => (await import("@/lib/social/tiktok-auto")).publishPendingTikTok(),
+  },
+  {
     key: "instagram-token",
     action: "refresh_instagram_token",
     name: "Token do Instagram",
