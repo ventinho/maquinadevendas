@@ -1,0 +1,66 @@
+import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import type { Conversion } from "@/lib/postback";
+
+/** Grava uma venda (idempotente por externalOrderId) e soma a receita ao produto quando fica confirmada. */
+export async function recordConversion(c: Conversion, raw: Prisma.InputJsonValue) {
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      // As redes enviam a mesma venda primeiro como pending e depois como confirmed: só a passagem a confirmed soma receita.
+      const existing = await tx.conversionWebhook.findUnique({
+        where: { externalOrderId: c.externalOrderId },
+        select: { id: true, productId: true, status: true },
+      });
+      if (existing) {
+        if (existing.status !== "pending" || c.status !== "confirmed") return { kind: "duplicate" as const, id: existing.id };
+        const { count } = await tx.conversionWebhook.updateMany({
+          where: { id: existing.id, status: "pending" },
+          data: { status: "confirmed", commissionUsd: c.commissionUsd, rawPayload: raw },
+        });
+        if (count === 1 && existing.productId) {
+          await tx.product.update({ where: { id: existing.productId }, data: { revenueUsd: { increment: c.commissionUsd } } });
+        }
+        return { kind: "confirmed" as const, id: existing.id };
+      }
+
+      // productId desconhecido não deve perder a comissão: grava sem ligação ao produto.
+      const product = c.productId ? await tx.product.findUnique({ where: { id: c.productId }, select: { id: true } }) : null;
+
+      const created = await tx.conversionWebhook.create({
+        data: {
+          productId: product?.id ?? null,
+          network: c.network,
+          payoutMethod: c.payoutMethod,
+          externalOrderId: c.externalOrderId,
+          rawPayload: raw,
+          commissionUsd: c.commissionUsd,
+          status: c.status,
+        },
+        select: { id: true, productId: true },
+      });
+
+      if (product) {
+        await tx.product.update({
+          where: { id: product.id },
+          data: {
+            conversionsCount: { increment: 1 },
+            ...(c.status === "confirmed" ? { revenueUsd: { increment: c.commissionUsd } } : {}),
+          },
+        });
+      }
+      return { kind: "created" as const, id: created.id, linkedProduct: created.productId !== null };
+    });
+
+    if (result.kind === "duplicate") return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
+    if (result.kind === "confirmed") return NextResponse.json({ ok: true, id: result.id, confirmed: true }, { status: 200 });
+    return NextResponse.json({ ok: true, id: result.id, linkedProduct: result.linkedProduct }, { status: 201 });
+  } catch (err) {
+    // externalOrderId é unique: duas entregas em simultâneo = sucesso idempotente, sem voltar a somar receita.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      return NextResponse.json({ ok: true, duplicate: true }, { status: 200 });
+    }
+    console.error("webhook: falha ao gravar conversão", c.externalOrderId, err);
+    return NextResponse.json({ error: "internal_error" }, { status: 500 });
+  }
+}
