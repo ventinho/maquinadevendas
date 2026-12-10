@@ -21,7 +21,7 @@ export type Entry = {
 
 // Never fit the two niches or the site's rules (no supplements, money-making, medical promises).
 const REJECT_TYPE = /supplement|physical|book \(printed\)/i;
-const REJECT_TEXT =
+export const REJECT_TEXT =
   /\b(capsule|pill|gumm(y|ies)|drops?|supplement|forex|crypto|bitcoin|trading|tradingview|ctrader|indicator|betting|casino|lottery|adult|dating|seduc|plr|make money|income|cure[sd]?|diabetes|blood sugar|tinnitus|prostate|weight loss|lose \d+)\b/i;
 export const CLAIMS = /\b(cures?|treats?|reverses?|prevents? (disease|cancer|diabetes)|clinically proven|lose \d+ ?(lbs|pounds|kg)|guaranteed income|make \$\d)/i;
 

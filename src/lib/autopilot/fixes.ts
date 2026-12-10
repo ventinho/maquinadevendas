@@ -3,6 +3,9 @@
 const VPS = "na VPS (/opt/maquinadevendas)";
 
 const RULES: [RegExp, string][] = [
+  [/sessão da hotmart fechada/i, "Abra “Abrir o browser da VPS” (cartão Produtos novos da Hotmart), entre em app.hotmart.com e depois carregue em “Correr agora” nesse cartão."],
+  [/cadastro da hotmart incompleto/i, "Entre na Hotmart, carregue em “Completar meu cadastro”, mude o País de Residência para Portugal e preencha os dados (só você os pode escrever). Depois carregue em “Correr agora” no cartão Produtos novos da Hotmart."],
+  [/caixa de pesquisa do mercado da hotmart/i, "A página do Mercado da Hotmart mudou: o explorador precisa de ser atualizado no código (src/lib/hotmart/scout.ts)."],
   [/sessão da digistore24 fechada/i, "Abra “Abrir o browser da VPS” (cartão Sessão da Digistore24), entre na Digistore24 e depois carregue em “Correr agora” nesse cartão."],
   [/browser da vps indisponível|ECONNREFUSED|getaddrinfo|9223|CDP|WebSocket/i, `O contentor do browser parou. Peça ao Claude para o reiniciar ${VPS}: docker compose … up -d browser.`],
   // YouTube first: their messages also contain words ("refresh", "token") that the generic rules below catch.

@@ -142,6 +142,15 @@ export const TASKS = [
     run: async () => (await import("@/lib/digistore/browser")).refreshDigistoreSession(),
   },
   {
+    key: "hotmart-scout",
+    action: "scout_hotmart",
+    name: "Produtos novos da Hotmart",
+    description: "Uma vez por dia pesquisa o Mercado de Afiliação da Hotmart no browser da VPS (produtividade, IA, marketing, skincare, ioga, planos de refeições…), fica só com produtos em inglês de afiliação aberta que servem os nichos (preço a partir de 10 USD, sem promessas médicas ou de rendimento), afilia-se pelo botão da página, cria até 3 produtos com o link de afiliado, traduz e publica-os depois da revisão do supervisor. Precisa da sessão da Hotmart aberta no browser da VPS e do cadastro da Hotmart completo.",
+    everyMin: 1440,
+    estCostUsd: 0.5,
+    run: async () => (await import("@/lib/hotmart/scout")).scoutHotmart(),
+  },
+  {
     key: "supervisor",
     action: "supervise",
     name: "Supervisor",

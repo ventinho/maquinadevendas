@@ -12,6 +12,13 @@ export const SESSION_KEY = "digistore:session";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Evaluate = <T = unknown>(expression: string) => Promise<T>;
+/** Extra page controls: real keyboard input, same-tab navigation and the bodies of captured API responses. */
+export type PageTools = {
+  type: (text: string) => Promise<void>;
+  enter: () => Promise<void>;
+  navigate: (url: string) => Promise<void>;
+  responses: { url: string; body: string }[];
+};
 
 async function connect() {
   const { address } = await lookup(HOST, { family: 4 });
@@ -24,9 +31,11 @@ async function connect() {
   });
   let seq = 0;
   const pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void }>();
+  const listeners = new Set<(m: any) => void>();
   ws.onmessage = (e) => {
     const m = JSON.parse(String(e.data));
-    const p = m.id ? pending.get(m.id) : undefined;
+    if (!m.id) return listeners.forEach((l) => l(m));
+    const p = pending.get(m.id);
     if (!p) return;
     pending.delete(m.id);
     if (m.error) p.reject(new Error(m.error.message));
@@ -39,11 +48,12 @@ async function connect() {
       pending.set(id, { resolve: (v) => (clearTimeout(timer), resolve(v)), reject: (e) => (clearTimeout(timer), reject(e)) });
       ws.send(JSON.stringify({ id, method, params, sessionId }));
     });
-  return { send, close: () => ws.close() };
+  return { send, on: (l: (m: any) => void) => listeners.add(l), close: () => ws.close() };
 }
 
-/** Opens `url` in a new tab of the shared profile (same cookies as the noVNC window), runs `fn`, closes the tab. */
-export async function withPage<T>(url: string, fn: (evaluate: Evaluate) => Promise<T>): Promise<T> {
+/** Opens `url` in a new tab of the shared profile (same cookies as the noVNC window), runs `fn`, closes the tab.
+ * With `capture`, the bodies of responses whose URL matches it (from then on) land in `tools.responses`. */
+export async function withPage<T>(url: string, fn: (evaluate: Evaluate, tools: PageTools) => Promise<T>, capture?: RegExp): Promise<T> {
   const c = await connect();
   const { targetId } = await c.send("Target.createTarget", { url });
   try {
@@ -53,9 +63,32 @@ export async function withPage<T>(url: string, fn: (evaluate: Evaluate) => Promi
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
       return r.result.value;
     };
-    for (let i = 0; i < 30 && (await evaluate("document.readyState").catch(() => "")) !== "complete"; i++) await sleep(1000);
-    await sleep(5000); // the Digistore24 app is an SPA: let it render and redirect to the login if the session is gone
-    return await fn(evaluate);
+    const settle = async () => {
+      for (let i = 0; i < 30 && (await evaluate("document.readyState").catch(() => "")) !== "complete"; i++) await sleep(1000);
+      await sleep(5000); // SPAs: let it render and redirect to the login if the session is gone
+    };
+    const responses: PageTools["responses"] = [];
+    if (capture) {
+      const urls = new Map<string, string>();
+      c.on((m) => {
+        if (m.sessionId !== sessionId) return;
+        if (m.method === "Network.responseReceived" && capture.test(m.params.response.url)) urls.set(m.params.requestId, m.params.response.url);
+        if (m.method === "Network.loadingFinished" && urls.has(m.params.requestId))
+          c.send("Network.getResponseBody", { requestId: m.params.requestId }, sessionId)
+            .then((b) => responses.push({ url: urls.get(m.params.requestId)!, body: b.base64Encoded ? Buffer.from(b.body, "base64").toString() : b.body }))
+            .catch(() => {});
+      });
+      await c.send("Network.enable", {}, sessionId);
+    }
+    await settle();
+    const key = (type: string) =>
+      c.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" ? { text: "\r" } : {}) }, sessionId);
+    return await fn(evaluate, {
+      type: async (text) => void (await c.send("Input.insertText", { text }, sessionId)),
+      enter: async () => void (await key("keyDown"), await key("keyUp")),
+      navigate: async (to) => void (await c.send("Page.navigate", { url: to }, sessionId), await settle()),
+      responses,
+    });
   } finally {
     await c.send("Target.closeTarget", { targetId }).catch(() => {});
     c.close();
