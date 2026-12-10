@@ -160,6 +160,7 @@ export const es: Messages = {
     included: "Incluido",
     notIncluded: "No incluido",
     strengthsAndTradeoffs: "Puntos fuertes y contrapartidas",
+    faq: "Preguntas y respuestas",
   },
   links: {
     title: "Productos de los vídeos",

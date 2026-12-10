@@ -17,6 +17,7 @@ const ok = {
   specs: [{ label: "Offre gratuite", value: "yes" }, { label: "Postes", value: "5" }, { label: "Assistance", value: "Par e-mail uniquement" }],
   pros: ["Mise en route rapide"],
   cons: ["Pas d'assistance telephonique", "Peu d'integrations"],
+  faq: [],
   tabName: "CRM",
 };
 

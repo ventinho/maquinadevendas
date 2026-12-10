@@ -162,6 +162,7 @@ export const it: Messages = {
     included: "Incluso",
     notIncluded: "Non incluso",
     strengthsAndTradeoffs: "Punti di forza e compromessi",
+    faq: "Domande e risposte",
   },
   links: {
     title: "Prodotti dei video",

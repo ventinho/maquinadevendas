@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { productSourceHash, tabSourceHash } from "@/lib/translate-core";
 import { DEFAULT_LOCALE, type Locale } from "./config";
 
-type EnglishProductText = { id: string; summary: string; bestFor: string; priceLabel: string | null; specsJson: unknown; prosJson: unknown; consJson: unknown };
+type EnglishProductText = { id: string; summary: string; bestFor: string; priceLabel: string | null; specsJson: unknown; prosJson: unknown; consJson: unknown; faqJson?: unknown };
 
 /** Swaps in the stored translation when it was made from the current English; stale or missing keeps the English. */
 export async function localizeProducts<T extends EnglishProductText>(locale: Locale, products: T[]): Promise<T[]> {
@@ -12,7 +12,7 @@ export async function localizeProducts<T extends EnglishProductText>(locale: Loc
   return products.map((p) => {
     const t = byId.get(p.id);
     if (!t || t.sourceHash !== productSourceHash(p)) return p;
-    return { ...p, summary: t.summary, bestFor: t.bestFor, priceLabel: t.priceLabel, specsJson: t.specsJson, prosJson: t.prosJson, consJson: t.consJson };
+    return { ...p, summary: t.summary, bestFor: t.bestFor, priceLabel: t.priceLabel, specsJson: t.specsJson, prosJson: t.prosJson, consJson: t.consJson, faqJson: t.faqJson ?? p.faqJson };
   });
 }
 

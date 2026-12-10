@@ -41,3 +41,20 @@ test("offerOf: só preços claros viram Offer", async () => {
   assert.equal(offerOf("$1,299"), null);
   assert.equal(offerOf(null), null);
 });
+
+test("faqProblems e hash: FAQ só entra no hash quando existe", async () => {
+  const { faqProblems } = await import("./faq-core.ts");
+  const { productSourceHash, factsHash } = await import("./translate-core.ts");
+  const good = [
+    { q: "What does Acme Planner include?", a: "Acme Planner includes a 28-day schedule, 39 recipes and weekly grocery lists in one PDF." },
+    { q: "How much does Acme Planner cost?", a: "Acme Planner costs $27 as a one-time payment, according to the vendor page." },
+    { q: "Who is Acme Planner for?", a: "Acme Planner suits busy adults who want a fixed weekly meal plan with shopping lists." },
+  ];
+  assert.deepEqual(faqProblems(good, "Acme Planner"), []);
+  assert.ok(faqProblems([{ ...good[0], a: "You will love it, it cures stress and more things." }, good[1], good[2]], "Acme Planner").includes("primeira ou segunda pessoa"));
+  assert.ok(faqProblems(good.slice(0, 2), "Acme Planner").includes("número de perguntas fora de 3 a 5"));
+  const base = { summary: "s", bestFor: "b", priceLabel: null, specsJson: [], prosJson: [], consJson: [] };
+  assert.equal(productSourceHash(base), productSourceHash({ ...base, faqJson: null }));
+  assert.notEqual(productSourceHash(base), productSourceHash({ ...base, faqJson: good }));
+  assert.equal(factsHash({ ...base, faqJson: good }), productSourceHash(base));
+});

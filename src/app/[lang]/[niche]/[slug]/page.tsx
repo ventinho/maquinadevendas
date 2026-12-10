@@ -10,6 +10,7 @@ import { getMessages } from "@/lib/i18n/messages";
 import { fmt } from "@/lib/i18n/format";
 import { localizeProducts, localizeTabs } from "@/lib/i18n/content";
 import { JsonLd, breadcrumbs } from "@/components/portal/JsonLd";
+import { Faq, factsHash } from "@/lib/translate-core";
 import { Masthead } from "@/components/portal/Masthead";
 import { Disclosure } from "@/components/portal/Disclosure";
 import { Footer } from "@/components/portal/Footer";
@@ -25,8 +26,10 @@ const load = cache(async (lang: string, niche: string, slug: string) => {
     include: { tab: { select: { id: true, slug: true, name: true } } },
   });
   if (!p) return null;
+  // Freshness is judged on the English facts, before the copy is swapped for a translation.
+  const faqFresh = !!p.faqJson && p.faqHash === factsHash(p);
   const [[local], [tab]] = await Promise.all([localizeProducts(lang, [p]), localizeTabs(lang, [p.tab])]);
-  return { ...local, tab };
+  return { ...local, tab, faqFresh };
 });
 
 // Blocking on purpose: the locale and product come from params outside <Suspense>; the proxy already 404s unknown products.
@@ -100,6 +103,7 @@ async function Product({ params }: { params: Params }) {
   const comparisonHref = `${nicheHref}?tab=${p.tab.slug}`;
   const pageUrl = `${SITE_URL}${localePath(locale, `/${niche}/${p.slug}`)}`;
   const offer = offerOf(p.priceLabel);
+  const faq = p.faqFresh ? (Faq.safeParse(p.faqJson).data ?? []) : [];
 
   return (
     <div className="mx-auto max-w-[1320px] px-5 pt-8 pb-20 sm:px-10">
@@ -124,6 +128,15 @@ async function Product({ params }: { params: Params }) {
           ...(offer ? { offers: { "@type": "Offer", ...offer, url: pageUrl } } : {}),
         }}
       />
+      {faq.length > 0 && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+          }}
+        />
+      )}
       <nav aria-label={m.nav.breadcrumb} className="text-[13.5px] text-ink-soft [&_a]:-my-2.5 [&_a]:inline-block [&_a]:py-2.5">
         <Link href={localePath(locale, "/")} className="no-underline hover:text-brand-deep hover:underline">{m.nav.home}</Link>
         <span aria-hidden className="mx-2">/</span>
@@ -219,6 +232,20 @@ async function Product({ params }: { params: Params }) {
           ))}
         </section>
       </div>
+
+      {faq.length > 0 && (
+        <section aria-labelledby="faq" className="mt-14 max-w-[860px]">
+          <h2 id="faq" className="text-2xl font-extrabold tracking-[-0.02em]">{t.faq}</h2>
+          <div className="mt-4 divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-surface shadow-soft">
+            {faq.map((f) => (
+              <div key={f.q} className="px-5 py-4">
+                <h3 className="text-[16px] font-bold text-ink">{f.q}</h3>
+                <p className="mt-1.5 text-[15.5px] leading-relaxed text-ink-soft">{f.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

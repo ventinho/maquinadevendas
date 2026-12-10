@@ -164,6 +164,7 @@ export const en = {
     included: "Included",
     notIncluded: "Not included",
     strengthsAndTradeoffs: "Strengths and trade-offs",
+    faq: "Questions and answers",
   },
   links: {
     title: "Products from the videos",

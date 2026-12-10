@@ -161,6 +161,7 @@ export const ptBr: Messages = {
     included: "Incluído",
     notIncluded: "Não incluído",
     strengthsAndTradeoffs: "Pontos fortes e contrapartidas",
+    faq: "Perguntas e respostas",
   },
   links: {
     title: "Produtos dos vídeos",

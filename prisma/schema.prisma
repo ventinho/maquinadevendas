@@ -60,6 +60,10 @@ model Product {
   specsJson        Json
   prosJson         Json
   consJson         Json
+  /// Questions and answers written from the product facts by the faq-writer agent: [{ q, a }]
+  faqJson          Json?
+  /// factsHash() of the English copy the FAQ was written from; a different hash means the FAQ is stale
+  faqHash          String?
   affiliateUrl     String
   /// Links de afiliado por língua do site ({ "fr": "https://…" }); sem entrada usa-se affiliateUrl.
   affiliateUrls    Json          @default("{}")
@@ -387,6 +391,7 @@ model ProductTranslation {
   specsJson  Json
   prosJson   Json
   consJson   Json
+  faqJson    Json?
   sourceHash String
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

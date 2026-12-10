@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AgentError, MODELS, recordRun } from "@/lib/anthropic";
 import { afterCall, callStructured } from "@/lib/agents";
@@ -16,6 +17,7 @@ const RULES = `You translate comparison-site product copy from English. Follow .
 - Specs: translate every label. Translate a value only when it is words; numbers, units, model names and other proper names stay unchanged. Keep the same number of specs, pros and cons, in the same order.
 - Locale conventions: fr = French (France); es = neutral Spanish; de = German, impersonal or "Sie", never "du"; it = Italian; pt-br = Brazilian Portuguese (never European): "aplicativo", "celular", "cadastro".
 - priceLabel is null when the source is null. tabName is the category name, translated.
+- faq: translate every question and answer, same number and order; an empty list stays empty.
 Return one object keyed by locale code, containing exactly the requested locales.`;
 
 type Opts = { force?: boolean };
@@ -45,7 +47,7 @@ export async function translateProduct(productId: string, opts: Opts = {}): Prom
       messages: [
         {
           role: "user",
-          content: `Locales to produce: ${need.map((l) => `${l} (${LOCALE_INFO[l].english})`).join(", ")}\n\n<product>\n${JSON.stringify({ name: p.title, tabName: p.tab.name, summary: p.summary, bestFor: p.bestFor, priceLabel: p.priceLabel, specs: src.specs, pros: src.pros, cons: src.cons })}\n</product>`,
+          content: `Locales to produce: ${need.map((l) => `${l} (${LOCALE_INFO[l].english})`).join(", ")}\n\n<product>\n${JSON.stringify({ name: p.title, tabName: p.tab.name, summary: p.summary, bestFor: p.bestFor, priceLabel: p.priceLabel, specs: src.specs, pros: src.pros, cons: src.cons, faq: src.faq })}\n</product>`,
         },
       ],
     });
@@ -59,7 +61,7 @@ export async function translateProduct(productId: string, opts: Opts = {}): Prom
           continue;
         }
         const d = v.data;
-        const body = { summary: d.summary, bestFor: d.bestFor, priceLabel: d.priceLabel, specsJson: d.specs, prosJson: d.pros, consJson: d.cons, sourceHash: hash };
+        const body = { summary: d.summary, bestFor: d.bestFor, priceLabel: d.priceLabel, specsJson: d.specs, prosJson: d.pros, consJson: d.cons, faqJson: d.faq.length ? d.faq : Prisma.DbNull, sourceHash: hash };
         await prisma.productTranslation.upsert({ where: { productId_locale: { productId: p.id, locale: l } }, create: { productId: p.id, locale: l, ...body }, update: body });
         await prisma.tabTranslation.upsert({
           where: { tabId_locale: { tabId: p.tab.id, locale: l } },

@@ -11,9 +11,12 @@ export type SourceText = {
   specsJson: unknown;
   prosJson: unknown;
   consJson: unknown;
+  faqJson?: unknown;
 };
+export const Faq = z.array(z.object({ q: z.string(), a: z.string() }));
+export type FaqItem = z.infer<typeof Faq>[number];
 export type Spec = { label: string; value: string | number | boolean };
-export type Translated = { summary: string; bestFor: string; priceLabel: string | null; specs: Spec[]; pros: string[]; cons: string[] };
+export type Translated = { summary: string; bestFor: string; priceLabel: string | null; specs: Spec[]; pros: string[]; cons: string[]; faq: FaqItem[] };
 
 /** JSON with sorted object keys, so equal content always hashes equal (jsonb reorders keys). */
 function canonical(v: unknown): string {
@@ -27,8 +30,13 @@ function canonical(v: unknown): string {
 }
 const sha = (v: unknown) => createHash("sha256").update(canonical(v)).digest("hex");
 
-export const productSourceHash = (p: SourceText) =>
-  sha({ summary: p.summary, bestFor: p.bestFor, priceLabel: p.priceLabel, specs: sourceParts(p).specs, pros: sourceParts(p).pros, cons: sourceParts(p).cons });
+// The FAQ joins the hash only when there is one, so products without a FAQ keep the hash their translations were made with.
+export const productSourceHash = (p: SourceText) => {
+  const s = sourceParts(p);
+  return sha({ summary: p.summary, bestFor: p.bestFor, priceLabel: p.priceLabel, specs: s.specs, pros: s.pros, cons: s.cons, ...(s.faq.length ? { faq: s.faq } : {}) });
+};
+/** Hash of the English facts alone: the FAQ is rewritten when it no longer matches. */
+export const factsHash = (p: SourceText) => productSourceHash({ ...p, faqJson: null });
 export const tabSourceHash = (name: string) => sha({ name });
 
 /** The English text in the shape the model sees; malformed JSON degrades to empty lists like toComparable. */
@@ -37,6 +45,7 @@ export function sourceParts(p: SourceText) {
     specs: (Specs.safeParse(p.specsJson).data ?? []) as Spec[],
     pros: List.safeParse(p.prosJson).data ?? [],
     cons: List.safeParse(p.consJson).data ?? [],
+    faq: Faq.safeParse(p.faqJson).data ?? [],
   };
 }
 
@@ -47,6 +56,7 @@ const Out = z.object({
   specs: z.array(z.object({ label: z.string(), value: z.string() })),
   pros: z.array(z.string()),
   cons: z.array(z.string()),
+  faq: Faq,
   tabName: z.string(),
 });
 export type LocaleOut = z.infer<typeof Out>;
@@ -65,6 +75,7 @@ export function validateLocale(src: SourceText, out: LocaleOut): { ok: true; dat
   if (out.specs.length !== s.specs.length) return { ok: false, error: "número de especificações diferente" };
   if (out.pros.length !== s.pros.length || out.cons.length !== s.cons.length) return { ok: false, error: "número de pontos diferente" };
   if ([...out.pros, ...out.cons].some(blank)) return { ok: false, error: "ponto vazio" };
+  if (out.faq.length !== s.faq.length || out.faq.some((f) => blank(f.q) || blank(f.a))) return { ok: false, error: "perguntas frequentes incompletas" };
   if ((src.priceLabel === null) !== (out.priceLabel === null) || (out.priceLabel !== null && blank(out.priceLabel)))
     return { ok: false, error: "preço inconsistente com o original" };
   const specs: Spec[] = [];
@@ -78,6 +89,6 @@ export function validateLocale(src: SourceText, out: LocaleOut): { ok: true; dat
   return {
     ok: true,
     tabName: out.tabName.trim(),
-    data: { summary: out.summary.trim(), bestFor: out.bestFor.trim(), priceLabel: out.priceLabel?.trim() ?? null, specs, pros: out.pros.map((x) => x.trim()), cons: out.cons.map((x) => x.trim()) },
+    data: { summary: out.summary.trim(), bestFor: out.bestFor.trim(), priceLabel: out.priceLabel?.trim() ?? null, specs, pros: out.pros.map((x) => x.trim()), cons: out.cons.map((x) => x.trim()), faq: out.faq.map((f) => ({ q: f.q.trim(), a: f.a.trim() })) },
   };
 }

@@ -70,6 +70,15 @@ export const TASKS = [
     run: async () => (await import("./jobs")).proposeOldestComparison(),
   },
   {
+    key: "faq-writer",
+    action: "write_faq",
+    name: "Perguntas frequentes",
+    description: "Escreve 3 a 5 perguntas e respostas por produto publicado, só com os factos da ficha, e volta a escrevê-las quando a ficha muda. O tradutor trata das outras línguas.",
+    everyMin: 60,
+    estCostUsd: 0.1,
+    run: async () => (await import("@/lib/faq")).fillMissingFaqs(),
+  },
+  {
     key: "translator",
     action: "translate_missing",
     name: "Traduções",

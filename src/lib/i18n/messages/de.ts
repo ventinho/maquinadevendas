@@ -161,6 +161,7 @@ export const de: Messages = {
     included: "Enthalten",
     notIncluded: "Nicht enthalten",
     strengthsAndTradeoffs: "Stärken und Kompromisse",
+    faq: "Fragen und Antworten",
   },
   links: {
     title: "Produkte aus den Videos",
