@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -8,6 +9,8 @@ import { formatDateTime, formatUsd } from "@/lib/format";
 import { autoSpentTodayUsd, dailyBudgetUsd } from "@/lib/autopilot/budget";
 import { autopilotEnabled, getSettings, lastRuns } from "@/lib/autopilot/scheduler";
 import { TASKS } from "@/lib/autopilot/tasks";
+import { howToFix } from "@/lib/autopilot/fixes";
+import type { Issue } from "@/lib/autopilot/supervisor";
 import type { LinkIssue } from "@/lib/autopilot/jobs";
 import { fullText, maxSendsPerDay, missingMailConfig } from "@/lib/outreach/send";
 import { PageHead, SectionHead, StatusMark, TableSkeleton, btnMini, btnQuiet, row, td, tdNum, th, thNum } from "@/components/admin/ui";
@@ -31,8 +34,9 @@ export default function ActivityPage() {
     <>
       <PageHead title="Atividade dos agentes" />
       <p className="-mt-3 mb-8 max-w-[75ch] text-sm text-ink-soft">
-        Os agentes trabalham sozinhos 24 horas por dia, dentro do teto diário de gasto. Tudo o que fica público ou sai para fora
-        (emails, texto publicado, publicações nas redes) espera aqui pela sua aprovação.
+        Os agentes trabalham sozinhos 24 horas por dia, dentro do teto diário de gasto: encontram e publicam produtos, fazem e
+        publicam os vídeos e enviam os emails de prospeção. O supervisor verifica tudo de hora a hora; qualquer erro aparece aqui a
+        vermelho, com a forma de o corrigir. As propostas de comparação continuam a esperar pela sua aprovação.
       </p>
       <Suspense fallback={<TableSkeleton rows={12} />}>
         <Activity />
@@ -75,6 +79,9 @@ async function Activity() {
   const pct = budget > 0 ? Math.min(100, (spent / budget) * 100) : 100;
   const missingMail = missingMailConfig();
   const issues = ((audit?.detailJson as { issues?: LinkIssue[] } | null)?.issues ?? []) as LinkIssue[];
+  // The last check that produced a list: a skipped (budget) or crashed run must not hide the problems.
+  const check = await prisma.agentActivity.findFirst({ where: { agent: "supervisor", status: { in: ["SUCCESS", "FAILED"] }, NOT: { detailJson: { equals: Prisma.DbNull } } }, orderBy: { createdAt: "desc" } });
+  const problems = ((check?.detailJson as { issues?: Issue[] } | null)?.issues ?? []) as Issue[];
   const count = (s: string) => leadCounts.find((c) => c.status === s)?._count ?? 0;
 
   const timeline = [
@@ -108,6 +115,28 @@ async function Activity() {
         )}
       </section>
 
+      {/* Problemas encontrados pelo supervisor */}
+      {problems.length > 0 && check && (
+        <section aria-labelledby="problemas" className="mt-6 rounded-2xl border border-alert/40 bg-alert-soft p-4 sm:p-5">
+          <h2 id="problemas" className="text-base font-extrabold text-alert">
+            Problemas a corrigir (<span className="tabular-nums">{problems.length}</span>)
+          </h2>
+          <p className="mt-1 text-[13px] text-ink-soft">Verificado pelo supervisor em {formatDateTime(check.createdAt)}.</p>
+          <ul className="mt-3 divide-y divide-alert/20">
+            {problems.map((p, i) => (
+              <li key={i} className="py-3 first:pt-0 last:pb-0">
+                <p className="text-sm">
+                  <span className="font-bold text-alert">{p.area}:</span> {p.problem}
+                </p>
+                <p className="mt-1 text-[13px]">
+                  <span className="font-bold">Como corrigir:</span> {p.fix}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Agentes */}
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {TASKS.map((t, i) => {
@@ -129,8 +158,13 @@ async function Activity() {
                 {enabled && !settings.paused && !off && next ? ` · próxima ${formatDateTime(next < new Date() ? new Date() : next)}` : ""}
               </p>
               {l && (
-                <p className="text-[13px]">
+                <p className={`text-[13px] ${l.status === "FAILED" ? "text-alert" : ""}`}>
                   <StatusMark status={l.status} /> {l.summary}
+                </p>
+              )}
+              {l?.status === "FAILED" && (t.key !== "supervisor" || !l.detailJson) && (
+                <p className="rounded-lg bg-alert-soft px-3 py-2 text-[13px]">
+                  <span className="font-bold text-alert">Como corrigir:</span> {howToFix(l.summary)}
                 </p>
               )}
               <div className="mt-auto flex flex-wrap gap-2 pt-1">
@@ -147,9 +181,9 @@ async function Activity() {
         })}
       </div>
 
-      {/* Emails para aprovar */}
+      {/* Emails por enviar (os que falharam ou ficaram para amanhã) */}
       <SectionHead
-        title={`Emails para aprovar (${drafts.length})`}
+        title={`Emails por enviar (${drafts.length})`}
         note={
           <span className="tabular-nums">
             {count("DRAFTED") + count("SENT") + count("SKIPPED") + count("OPTED_OUT")} empresas vistas · {count("SENT")} contactadas · {count("OPTED_OUT")} não contactar · máx. {maxSendsPerDay()} envios/dia
@@ -158,11 +192,11 @@ async function Activity() {
       />
       {missingMail.length > 0 && (
         <p className="mb-4 rounded-xl border border-brand bg-brand-soft px-4 py-2.5 text-sm text-brand-darker">
-          Para enviar, falta no .env: <strong>{missingMail.join(", ")}</strong>. Os rascunhos continuam a ser escritos.
+          Para enviar, falta no .env: <strong>{missingMail.join(", ")}</strong>. Os emails continuam a ser escritos e ficam aqui.
         </p>
       )}
       {drafts.length === 0 ? (
-        <p className="text-sm text-ink-soft">Sem rascunhos à espera. O agente de prospeção escreve novos a cada 3 horas.</p>
+        <p className="text-sm text-ink-soft">Nenhum email por enviar. O agente de prospeção escreve e envia novos a cada 3 horas.</p>
       ) : (
         <div className="flex flex-col gap-4">
           {drafts.map((d) => (

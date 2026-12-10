@@ -56,6 +56,21 @@ async function call(url: string, init?: RequestInit): Promise<Record<string, unk
   return json;
 }
 
+/** media_publish was sent but its answer was lost: the Reel may be live. Never retry blindly. */
+export class PublishUncertain extends Error {
+  containerId: string;
+  constructor(containerId: string, message: string) {
+    super(message);
+    this.containerId = containerId; // no parameter property: node --test strips types only
+  }
+}
+
+/** True when the container was published (used to settle a PublishUncertain). */
+export async function containerPublished(cfg: InstagramConfig, containerId: string): Promise<boolean> {
+  const s = await call(`https://${cfg.host}/${cfg.version}/${containerId}?fields=status_code&access_token=${encodeURIComponent(cfg.token)}`);
+  return s.status_code === "PUBLISHED";
+}
+
 /** Publishes the Reel and returns the media id. Instagram downloads the video from PUBLIC_BASE_URL itself. */
 export async function publishReel(cfg: InstagramConfig, videoId: string, caption: string, opts = { intervalMs: 5000, maxPolls: 60 }): Promise<string> {
   const req = containerRequest(cfg, videoId, caption);
@@ -78,6 +93,8 @@ async function waitAndPublish(cfg: InstagramConfig, containerId: string, opts: P
       const pub = await call(`https://${cfg.host}/${cfg.version}/${cfg.userId}/media_publish`, {
         method: "POST",
         body: new URLSearchParams({ creation_id: containerId, access_token: cfg.token }),
+      }).catch((e) => {
+        throw new PublishUncertain(containerId, e instanceof Error ? e.message : String(e));
       });
       const id = String(pub.id ?? "");
       if (!id) throw new Error("O Instagram não devolveu o identificador da publicação.");

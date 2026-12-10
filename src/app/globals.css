@@ -14,6 +14,9 @@
   --color-brand-soft: #ede9fe;
   --color-lilac: #c4b5fd;
   --color-night: #1a1030;
+  /* Errors only (admin): the one colour outside the violet family. */
+  --color-alert: #b42318;
+  --color-alert-soft: #fef3f2;
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --shadow-lift: 0 14px 34px -14px rgb(76 29 149 / 0.32), 0 2px 6px -2px rgb(29 20 51 / 0.08);
   --shadow-soft: 0 6px 18px -10px rgb(76 29 149 / 0.28);

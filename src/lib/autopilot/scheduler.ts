@@ -106,7 +106,7 @@ export async function tick(): Promise<void> {
     const held = await acquireLock();
     if (!held) return;
     try {
-      for (const t of due) await execute(t, "auto");
+      await execute(due[0], "auto"); // one per tick: long tasks (publishing, renders) never outlive the lock
     } finally {
       await releaseLock(held);
     }

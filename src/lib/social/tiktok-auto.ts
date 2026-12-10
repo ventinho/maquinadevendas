@@ -17,12 +17,13 @@ const GAP_MS = 60_000;
 export async function publishPendingTikTok(): Promise<TaskResult> {
   if (!tiktokConfigured()) return { status: "SKIPPED", summary: "O TikTok não está configurado (TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_REFRESH_TOKEN)." };
   if (!process.env.PUBLIC_BASE_URL?.trim()) return { status: "SKIPPED", summary: "Defina PUBLIC_BASE_URL: sem ele a legenda ficaria sem o link do produto." };
-  const videos = await prisma.productVideo.findMany({
-    where: { status: "RENDERED", tiktokPublishId: null, product: { status: "PUBLISHED" } },
+  // One video per product: a regenerated video never posts the product twice.
+  const candidates = await prisma.productVideo.findMany({
+    where: { status: "RENDERED", tiktokPublishId: null, product: { status: "PUBLISHED", videos: { none: { tiktokPublishId: { not: null } } } } },
     include: { product: { select: { id: true, niche: true, slug: true, title: true } } },
     orderBy: { createdAt: "asc" },
-    take: PER_RUN,
   });
+  const videos = candidates.filter((v, i) => candidates.findIndex((x) => x.productId === v.productId) === i).slice(0, PER_RUN);
   if (!videos.length) return { status: "SKIPPED", summary: "Todos os vídeos já estão no TikTok." };
 
   const token = await getTikTokAccessToken();
@@ -44,7 +45,10 @@ export async function publishPendingTikTok(): Promise<TaskResult> {
       break;
     }
   }
-  const left = await prisma.productVideo.count({ where: { status: "RENDERED", tiktokPublishId: null, product: { status: "PUBLISHED" } } });
-  const summary = `${done.length} vídeos publicados no TikTok (privado)${left ? `, faltam ${left}` : ""}.${stopped ? ` Parou: ${stopped.slice(0, 200)}` : ""}`;
-  return { status: done.length ? "SUCCESS" : stopped ? "FAILED" : "SKIPPED", summary, detail: { done } };
+  const left = (await prisma.productVideo.findMany({ where: { status: "RENDERED", tiktokPublishId: null, product: { status: "PUBLISHED", videos: { none: { tiktokPublishId: { not: null } } } } }, select: { productId: true }, distinct: ["productId"] })).length;
+  // TikTok's daily cap is the queue working, not an error: the videos wait for the next run.
+  const capped = /excesso de publicações/i.test(stopped);
+  const tail = capped ? ` Limite diário do TikTok: ficam na fila e seguem na próxima execução.` : stopped ? ` Parou: ${stopped.slice(0, 200)}` : "";
+  const summary = `${done.length} vídeos publicados no TikTok (privado)${left ? `, ${left} na fila` : ""}.${tail}`;
+  return { status: stopped && !capped ? "FAILED" : done.length ? "SUCCESS" : "SKIPPED", summary, detail: { done } };
 }

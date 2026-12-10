@@ -4,10 +4,12 @@ import { MODELS, recordRun } from "@/lib/anthropic";
 import { callStructured } from "@/lib/agents";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 import { withPage } from "./browser";
+import { addAutoDraft, publishAutoDrafts } from "@/lib/autopilot/publish";
 import { CLAIMS, MIN_PRICE, preFilter, promoLink, type Entry } from "./filter";
 
 // Daily Digistore24 scout, run by the autopilot in the VPS browser (the marketplace needs a logged-in session;
-// the API key cannot list other vendors). Creates DRAFT products only; "Promote now" stays with the admin.
+// the API key cannot list other vendors). Promotes each kept offer ("Promote now", vendors who approve affiliates
+// automatically only), creates the draft and publishes it once it has its image, translations and the supervisor review.
 const MARKETPLACE_URL = "https://www.digistore24-app.com/app/en/affiliate/account/marketplace/all?language%5B%5D=en";
 const SEEN_KEY = "digistore:seen";
 const MAX_DRAFTS = 5;
@@ -25,8 +27,27 @@ const LIST_ALL = `(async () => {
   // DOMParser, not innerHTML: vendor HTML must never run in the logged-in tab.
   const text = (h) => { return (new DOMParser().parseFromString(h || "", "text/html").body.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 500); };
   return items.map((i) => ({ id: String(i.id), productId: i.productId, label: i.label, type: i.type, description: text(i.description),
-    salesPageUrl: i.salesPageUrl, price: i.price, currency: i.currency, commission: i.commission, createdAt: i.createdAt }));
+    salesPageUrl: i.salesPageUrl, price: i.price, currency: i.currency, commission: i.commission, createdAt: i.createdAt,
+    autoAccept: !!i.acceptsAffiliationsAutomatically, approved: i.affiliationStatus === "approved" }));
 })()`;
+
+// "Promote now": the same request the app sends, then reads the entry back to confirm the affiliation.
+const promoteScript = (e: Entry) => `(async () => {
+  const xsrf = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
+  const h = { "X-DS24-GUI-VIEW": "affiliate", "X-Ds24-Language": "en", Accept: "application/json", "Content-Type": "application/json" };
+  if (xsrf) h["X-XSRF-TOKEN"] = decodeURIComponent(xsrf[1]);
+  const r = await fetch("/v2/api/marketplace/affiliation/request/" + ${JSON.stringify(String(e.productId))}, { method: "POST", headers: h, body: "{}" });
+  const d = await fetch("/v2/api/marketplace/results/" + ${JSON.stringify(e.id)}, { headers: h }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  return { status: r.status, affiliation: (d && ((d.result && d.result.affiliationStatus) || d.affiliationStatus)) || null };
+})()`;
+
+/** null = promoted; "retry" = browser error or unreadable answer (try next run); otherwise the refusal. */
+async function promote(e: Entry): Promise<string | null> {
+  if (e.approved) return null;
+  const r = await withPage(MARKETPLACE_URL, (evaluate) => evaluate<{ status: number; affiliation: string | null }>(promoteScript(e))).catch(() => null);
+  if (!r || !r.affiliation) return "retry";
+  return r.affiliation === "approved" ? null : `a afiliação não ficou aprovada (pedido ${r.status}, estado ${r.affiliation})`;
+}
 
 const Verdicts = z.object({
   items: z.array(z.object({ id: z.string(), niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS", "NONE"]) })),
@@ -125,6 +146,17 @@ export async function scoutDigistore(): Promise<TaskResult> {
       reject("sem imagem");
       continue;
     }
+    const notPromoted = await promote(e);
+    if (notPromoted === "retry") {
+      deferred.add(e.id);
+      reject("afiliação por confirmar (tenta amanhã)");
+      continue;
+    }
+    if (notPromoted) {
+      console.error("digistore-scout:", e.productId, notPromoted);
+      reject("afiliação não aprovada");
+      continue;
+    }
     try {
       const saved = await structureProduct({
         niche,
@@ -137,6 +169,7 @@ export async function scoutDigistore(): Promise<TaskResult> {
         publish: false,
       });
       created.push(saved.title);
+      await addAutoDraft(saved.id);
     } catch (err) {
       console.error("digistore-scout: estruturar falhou", e.id, err);
       deferred.add(e.id); // retried next run
@@ -149,11 +182,13 @@ export async function scoutDigistore(): Promise<TaskResult> {
   await prisma.appState.upsert({ where: { key: SEEN_KEY }, create: { key: SEEN_KEY, value }, update: { value } });
 
   const why = Object.entries(rejected).map(([k, n]) => `${n} ${k}`).join(", ");
-  return created.length
-    ? {
-        status: "SUCCESS",
-        summary: `${created.length} rascunhos novos da Digistore24: ${created.join("; ")}. Cada um precisa de “Promote now” na Digistore24 e de revisão antes de publicar.${why ? ` Rejeitadas: ${why}.` : ""}`,
-        detail: { created, rejected },
-      }
-    : { status: "SKIPPED", summary: `Nenhum produto novo serviu (${fresh.length} ofertas novas vistas${why ? `: ${why}` : ""}).`, detail: { rejected } };
+  const pub = await publishAutoDrafts();
+  const after = [
+    pub.published.length ? `Publicados: ${pub.published.join("; ")}.` : "",
+    pub.waiting.length ? `À espera: ${pub.waiting.map((w) => `${w.title} (${w.why})`).join("; ")}.` : "",
+    why ? `Rejeitadas: ${why}.` : "",
+  ].filter(Boolean).join(" ");
+  return created.length || pub.published.length
+    ? { status: "SUCCESS", summary: `${created.length} produtos novos da Digistore24 promovidos${created.length ? `: ${created.join("; ")}` : ""}. ${after}`.trim(), detail: { created, rejected, ...pub } }
+    : { status: "SKIPPED", summary: `Nenhum produto novo serviu (${fresh.length} ofertas novas vistas). ${after}`.trim(), detail: { rejected, ...pub } };
 }

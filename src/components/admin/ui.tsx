@@ -61,7 +61,7 @@ export function StatusMark({ status }: { status: string }) {
     status === "PUBLISHED" || status === "SUCCESS"
       ? "bg-brand-soft text-brand-darker"
       : status === "FAILED"
-        ? "bg-ink text-white"
+        ? "bg-alert text-white"
         : "border border-rule text-ink-soft";
   return <span className={`inline-block rounded-full px-2 py-px text-[11px] font-bold tracking-[0.04em] uppercase ${style}`}>{STATUS_LABEL[status] ?? status.toLowerCase()}</span>;
 }

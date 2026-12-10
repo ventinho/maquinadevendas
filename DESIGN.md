@@ -14,6 +14,8 @@ colors:
   surface: "#ffffff"
   band: "#f3eefd"
   rule: "#e7e0f6"
+  alert: "#b42318" # admin errors only (Atividade), the one colour outside the violet family
+  alert-soft: "#fef3f2"
 typography:
   display:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"

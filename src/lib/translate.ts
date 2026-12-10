@@ -78,6 +78,21 @@ export async function translateProduct(productId: string, opts: Opts = {}): Prom
   });
 }
 
+/** Locales whose product or tab translation is missing or stale (empty = fully translated). */
+export async function untranslatedLocales(productId: string): Promise<Locale[]> {
+  const p = await prisma.product.findUnique({
+    where: { id: productId },
+    include: { tab: { select: { id: true, name: true } }, translations: { select: { locale: true, sourceHash: true } } },
+  });
+  if (!p) return [...TRANSLATED_LOCALES];
+  const tabTr = await prisma.tabTranslation.findMany({ where: { tabId: p.tab.id }, select: { locale: true, sourceHash: true } });
+  const hash = productSourceHash(p);
+  const tHash = tabSourceHash(p.tab.name);
+  return TRANSLATED_LOCALES.filter(
+    (l) => !p.translations.some((t) => t.locale === l && t.sourceHash === hash) || !tabTr.some((t) => t.locale === l && t.sourceHash === tHash),
+  );
+}
+
 /** Autopilot job: up to 3 published products whose translations are missing or stale, oldest first. */
 export async function translateMissing(): Promise<TaskResult> {
   const products = await prisma.product.findMany({

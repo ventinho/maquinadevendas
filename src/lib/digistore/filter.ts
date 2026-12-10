@@ -13,6 +13,10 @@ export type Entry = {
   currency: string;
   commission: number;
   createdAt: string;
+  /** The vendor approves affiliates automatically, so "Promote now" works at once. */
+  autoAccept: boolean;
+  /** Already promoted on this account. */
+  approved: boolean;
 };
 
 // Never fit the two niches or the site's rules (no supplements, money-making, medical promises).
@@ -28,6 +32,8 @@ export const MIN_PRICE = 10;
 export function preFilter(e: Entry): boolean {
   if (!/^https:\/\//.test(e.salesPageUrl ?? "")) return false;
   if (!(e.price >= MIN_PRICE)) return false;
+  if (!e.autoAccept && !e.approved) return false; // a vendor who approves by hand could leave a live page without a working link
+
   if (REJECT_TYPE.test(e.type ?? "")) return false;
   return !REJECT_TEXT.test(`${e.label} ${e.description}`);
 }

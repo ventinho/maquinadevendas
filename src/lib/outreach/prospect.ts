@@ -119,7 +119,41 @@ async function skip(c: Candidate, domain: string, note: string, city: string) {
 }
 
 /** One prospecting cycle: one city, up to PER_RUN new drafts. */
+/** Prospecting run: new drafts, then every unsent draft goes out by SMTP (the admin asked for automatic sending, 2026-12-10). */
 export async function prospectOnce(): Promise<TaskResult> {
+  // Discovery down (Nominatim/Overpass) must not stop the queued emails from going out.
+  const drafted = await draftOnce().catch((e): TaskResult => ({ status: "FAILED", summary: e instanceof Error ? e.message.slice(0, 300) : "A prospeção falhou." }));
+  const { sent, failed } = await sendPending();
+  const parts = [drafted.summary, sent.length ? `${sent.length} emails enviados.` : "", failed.length ? `Envio falhou: ${failed[0]}` : ""].filter(Boolean);
+  return {
+    status: failed.length || drafted.status === "FAILED" ? "FAILED" : sent.length ? "SUCCESS" : drafted.status,
+    summary: parts.join(" "),
+    detail: { ...(drafted.detail as object | undefined), sent, failed },
+  };
+}
+
+/** Sends the drafts in order; stops at the first refusal (SMTP down or daily limit) so a broken server is not hammered. */
+async function sendPending(): Promise<{ sent: string[]; failed: string[] }> {
+  const { missingMailConfig, sendOutreach } = await import("./send");
+  const drafts = await prisma.outreachEmail.findMany({ where: { status: "DRAFT" }, orderBy: { createdAt: "asc" }, select: { id: true }, take: 20 });
+  if (!drafts.length) return { sent: [], failed: [] };
+  const missing = missingMailConfig();
+  if (missing.length) return { sent: [], failed: [`Falta configurar no .env: ${missing.join(", ")}.`] };
+  const sent: string[] = [];
+  for (const d of drafts) {
+    try {
+      sent.push(await sendOutreach(d.id));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/já foi enviado|não ser contactado/.test(msg)) continue; // this row only, not the server
+      if (/Limite diário de envios/.test(msg)) break; // the rest go out tomorrow: a queue, not an error
+      return { sent, failed: [msg] };
+    }
+  }
+  return { sent, failed: [] };
+}
+
+async function draftOnce(): Promise<TaskResult> {
   const products = await prisma.product.findMany({
     where: { status: "PUBLISHED", niche: "B2B_SAAS" },
     include: { tab: { select: { name: true } } },
@@ -176,7 +210,7 @@ export async function prospectOnce(): Promise<TaskResult> {
   }
   return {
     status: "SUCCESS",
-    summary: `${city}: ${byDomain.size} empresas encontradas, ${attempts} analisadas, ${drafted.length} rascunhos novos para aprovar.`,
+    summary: `${city}: ${byDomain.size} empresas encontradas, ${attempts} analisadas, ${drafted.length} emails novos escritos.`,
     detail: { city, drafted, skipped },
   };
 }
