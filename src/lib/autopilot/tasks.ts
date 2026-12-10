@@ -28,7 +28,7 @@ export const TASKS = [
     key: "image-finder",
     action: "fill_missing_images",
     name: "Imagens em falta",
-    description: "Procura na página de vendas a imagem dos produtos que ainda não têm imagem. Não gasta créditos da API.",
+    description: "Guarda no site uma cópia da imagem de cada produto (a do vendedor ou a da página de vendas), para não partir quando o vendedor muda o endereço. Não gasta créditos da API.",
     everyMin: 360,
     estCostUsd: 0,
     run: async () => (await import("./jobs")).fillMissingImages(),

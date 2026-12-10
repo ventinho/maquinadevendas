@@ -29,29 +29,38 @@ export async function videoOnPublish(productId: string): Promise<void> {
   if (!r.ok) console.error("videoOnPublish: falhou, o agente 'Vídeos em falta' tenta outra vez", r.message);
 }
 
-/** Products without a photo get the sales page's og:image / first large image. No API cost. */
+/** Products without a photo, or with one still on the vendor's site, get a copy on our volume (their own image, else the
+ * sales page's og:image / first large image). Vendor URLs expire or block hotlinking. No API cost. */
 export async function fillMissingImages(): Promise<TaskResult> {
+  const ours = `${process.env.PUBLIC_BASE_URL?.trim().replace(/\/+$/, "")}/api/images/`;
   const products = await prisma.product.findMany({
-    where: { imageUrl: null, status: { in: ["DRAFT", "PUBLISHED"] } },
-    select: { id: true, title: true, affiliateUrl: true },
+    where: { status: { in: ["DRAFT", "PUBLISHED"] }, OR: [{ imageUrl: null }, { NOT: { imageUrl: { startsWith: ours } } }] },
+    select: { id: true, title: true, affiliateUrl: true, imageUrl: true },
     orderBy: { updatedAt: "desc" },
     take: 15,
   });
-  if (!products.length) return { status: "SKIPPED", summary: "Todos os produtos já têm imagem." };
+  if (!products.length) return { status: "SKIPPED", summary: "Todas as imagens dos produtos estão guardadas no site." };
   const { fetchSalesPage, landingUrl } = await import("@/lib/page-images");
+  const { keepImage } = await import("@/lib/image-store");
   const filled: string[] = [];
+  const failed: string[] = [];
   for (const p of products) {
-    const page = await fetchSalesPage(landingUrl(p.affiliateUrl, p.id));
-    const { keepImage } = await import("@/lib/image-store");
-    const imageUrl = page?.images[0] && (await keepImage(page.images[0]));
-    if (!imageUrl) continue;
+    let imageUrl = p.imageUrl && (await keepImage(p.imageUrl));
+    if (!imageUrl) {
+      const page = await fetchSalesPage(landingUrl(p.affiliateUrl, p.id));
+      imageUrl = page?.images[0] ? await keepImage(page.images[0]) : null;
+    }
+    if (!imageUrl) {
+      failed.push(p.title);
+      continue;
+    }
     await prisma.product.update({ where: { id: p.id }, data: { imageUrl } });
     filled.push(p.title);
   }
   return {
     status: "SUCCESS",
-    summary: `${filled.length} de ${products.length} produtos sem imagem ficaram com a imagem da página de vendas.`,
-    detail: { filled },
+    summary: `${filled.length} de ${products.length} imagens guardadas no site.${failed.length ? ` Sem imagem legível: ${failed.join("; ")}.` : ""}`,
+    detail: { filled, failed },
   };
 }
 
