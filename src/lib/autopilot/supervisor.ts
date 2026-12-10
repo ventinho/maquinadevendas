@@ -73,7 +73,7 @@ export async function supervise(): Promise<TaskResult> {
 
   // 5. Broken links from the last audit.
   const audit = await prisma.agentActivity.findFirst({ where: { agent: "link-auditor", status: { not: "SKIPPED" } }, orderBy: { createdAt: "desc" } });
-  const broken = ((audit?.detailJson as { issues?: LinkIssue[] } | null)?.issues ?? []).length;
+  const broken = ((audit?.detailJson as { issues?: LinkIssue[] } | null)?.issues ?? []).filter((i) => !i.problem.startsWith("bloqueado")).length;
   if (broken) add("Links", `${broken} links de produtos com problemas na última auditoria.`, "Veja “Links com problemas” mais abaixo e corrija o link ou a imagem em Produtos.");
 
   const done = pub.published.length ? ` Publicados agora: ${pub.published.join("; ")}.` : "";

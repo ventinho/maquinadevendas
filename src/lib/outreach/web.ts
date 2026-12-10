@@ -18,9 +18,13 @@ const safeLookup = ((host: string, opts: { all?: boolean }, cb: (err: Error | nu
 
 const HEADERS = { "user-agent": "Mozilla/5.0 (compatible; PlainspecxBot/1.0; +comparison site)", accept: "text/html,application/xhtml+xml,*/*;q=0.8" };
 
-function get(u: URL, signal: AbortSignal): Promise<http.IncomingMessage> {
+// Some shops reset the connection for any bot user agent: the link audit retries as a plain browser.
+const BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+
+function get(u: URL, signal: AbortSignal, asBrowser = false): Promise<http.IncomingMessage> {
   return new Promise((resolve, reject) => {
-    const req = (u.protocol === "https:" ? https : http).request(u, { method: "GET", signal, lookup: safeLookup, headers: HEADERS }, resolve);
+    const headers = asBrowser ? { ...HEADERS, "user-agent": BROWSER_UA } : HEADERS;
+    const req = (u.protocol === "https:" ? https : http).request(u, { method: "GET", signal, lookup: safeLookup, headers }, resolve);
     req.on("error", reject);
     req.end();
   });
@@ -40,14 +44,14 @@ async function isPublicUrl(u: URL): Promise<boolean> {
 }
 
 /** null when the URL is not public, DNS fails, the network fails or it times out. maxBytes 0 = do not read the body. */
-export async function publicFetch(url: string, opts: { maxBytes?: number; timeoutMs?: number; maxHops?: number } = {}): Promise<Fetched | null> {
-  const { maxBytes = 1_000_000, timeoutMs = 12_000, maxHops = 5 } = opts;
+export async function publicFetch(url: string, opts: { maxBytes?: number; timeoutMs?: number; maxHops?: number; asBrowser?: boolean } = {}): Promise<Fetched | null> {
+  const { maxBytes = 1_000_000, timeoutMs = 12_000, maxHops = 5, asBrowser = false } = opts;
   try {
     const signal = AbortSignal.timeout(timeoutMs);
     let u = new URL(url);
     for (let hop = 0; hop <= maxHops; hop++) {
       if (!(await isPublicUrl(u))) return null;
-      const res = await get(u, signal);
+      const res = await get(u, signal, asBrowser);
       const status = res.statusCode ?? 0;
       const loc = res.headers.location;
       if (status >= 300 && status < 400 && loc) {

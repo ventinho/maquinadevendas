@@ -79,7 +79,9 @@ export async function auditLinks(): Promise<TaskResult> {
     for (const [kind, url] of [["afiliado", p.affiliateUrl], ["imagem", p.imageUrl]] as const) {
       if (!url) continue;
       checked++;
-      const r = await publicFetch(url, { maxBytes: 0, timeoutMs: 15_000, maxHops: 8 });
+      const r =
+        (await publicFetch(url, { maxBytes: 0, timeoutMs: 15_000, maxHops: 8 })) ??
+        (await publicFetch(url, { maxBytes: 0, timeoutMs: 15_000, maxHops: 8, asBrowser: true }));
       const c = classify(r?.status ?? null);
       if (c === "ok" && kind === "imagem" && r && !r.contentType.startsWith("image/")) {
         issues.push({ productId: p.id, title: p.title, kind, url, problem: `não devolve uma imagem (${r.contentType || "sem tipo"})` });
