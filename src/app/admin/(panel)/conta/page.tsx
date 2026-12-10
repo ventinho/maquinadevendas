@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/admin-session";
 import { SESSION_IDLE_MS } from "@/lib/auth";
 import { PageHead, SectionHead, TableSkeleton, btnMini, btnQuiet, row, td, th } from "@/components/admin/ui";
 import { ChangePasswordForm, RecoveryCodesForm } from "@/components/admin/AccountForms";
-import { endOtherSessions, endSession } from "../../actions";
+import { endOtherSessions, endSession, forgetAllDevices, forgetDevice } from "../../actions";
 
 export const metadata: Metadata = { title: "Conta" };
 
@@ -31,9 +31,10 @@ export default function AccountPage() {
 
 async function Account() {
   const session = await requireAdmin();
-  const [user, sessions] = await Promise.all([
+  const [user, sessions, devices] = await Promise.all([
     prisma.adminUser.findUniqueOrThrow({ where: { id: session.userId }, select: { username: true, lastLoginAt: true, passwordChangedAt: true, recoveryCodes: true } }),
     activeSessions(session.userId),
+    prisma.adminDevice.findMany({ where: { userId: session.userId, expiresAt: { gt: new Date() } }, orderBy: { lastUsedAt: "desc" } }),
   ]);
 
   return (
@@ -85,7 +86,49 @@ async function Account() {
         </form>
       )}
 
-      <SectionHead title="Palavra-passe" note="Alterá-la termina todas as sessões." />
+      <SectionHead title="Dispositivos lembrados" note="Não pedem o código de 2 passos durante 30 dias (a palavra-passe continua a ser pedida)." />
+      {devices.length === 0 ? (
+        <p className="text-sm text-ink-soft">Nenhum. Para lembrar um dispositivo, marque a opção ao entrar.</p>
+      ) : (
+        <>
+          <div className="scroll-x overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead>
+                <tr className="border-b border-rule">
+                  <th className={th}>Navegador</th>
+                  <th className={th}>Lembrado em</th>
+                  <th className={th}>Último uso</th>
+                  <th className={th}>Expira</th>
+                  <th className={th}><span className="sr-only">Ações</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {devices.map((d) => (
+                  <tr key={d.id} className={row}>
+                    <td className={`${td} max-w-[280px] truncate`} title={d.userAgent ?? undefined}>{d.userAgent ?? "Desconhecido"}</td>
+                    <td className={`${td} tabular-nums whitespace-nowrap`}>{when(d.createdAt)}</td>
+                    <td className={`${td} tabular-nums whitespace-nowrap`}>{when(d.lastUsedAt)}</td>
+                    <td className={`${td} tabular-nums whitespace-nowrap`}>{when(d.expiresAt)}</td>
+                    <td className={`${td} text-right`}>
+                      <form action={forgetDevice}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <button type="submit" className={btnMini}>Esquecer</button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {devices.length > 1 && (
+            <form action={forgetAllDevices} className="mt-3">
+              <button type="submit" className={btnQuiet}>Esquecer todos</button>
+            </form>
+          )}
+        </>
+      )}
+
+      <SectionHead title="Palavra-passe" note="Alterá-la termina todas as sessões e esquece todos os dispositivos." />
       <ChangePasswordForm username={user.username} />
 
       <SectionHead title="Códigos de recuperação" />

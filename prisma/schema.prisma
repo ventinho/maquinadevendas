@@ -196,6 +196,21 @@ model AdminUser {
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   sessions          AdminSession[]
+  devices           AdminDevice[]
+}
+
+/// Device remembered at login: skips only the second factor (password still required) until expiresAt.
+/// `id` is the SHA-256 of the random cookie token; the token itself is never stored.
+model AdminDevice {
+  id         String    @id
+  userId     String
+  user       AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime  @default(now())
+  expiresAt  DateTime
+  userAgent  String?
+
+  @@index([userId])
 }
 
 /// Server-side admin session. `id` is the SHA-256 of the random cookie token; the token itself is never stored.

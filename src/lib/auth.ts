@@ -25,6 +25,9 @@ export const ADMIN_COOKIE = process.env.NODE_ENV === "production" ? "__Host-admi
 export const SESSION_ABSOLUTE_MS = 12 * 3600_000;
 export const SESSION_IDLE_MS = 30 * 60_000;
 export const SESSION_TOUCH_MS = 60_000;
+// Remembered device: skips only the second factor at login (password always required), revocable in /admin/conta.
+export const DEVICE_COOKIE = process.env.NODE_ENV === "production" ? "__Host-admin_device" : "admin_device";
+export const DEVICE_TTL_MS = 30 * 24 * 3600_000;
 
 /** 32 random bytes for the cookie; only sha256(token) is stored as AdminSession.id. */
 export function newSessionToken(): { token: string; id: string } {

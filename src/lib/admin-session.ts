@@ -2,7 +2,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { hashIp } from "@/lib/outbound";
-import { ADMIN_COOKIE, SESSION_ABSOLUTE_MS, SESSION_IDLE_MS, newSessionToken, sessionIdFromToken, sessionState } from "@/lib/auth";
+import { ADMIN_COOKIE, DEVICE_TTL_MS, SESSION_ABSOLUTE_MS, SESSION_IDLE_MS, newSessionToken, sessionIdFromToken, sessionState } from "@/lib/auth";
 
 export type AdminSession = { id: string; userId: string; username: string };
 
@@ -50,6 +50,31 @@ export async function createAdminSession(userId: string, h: Headers): Promise<st
     prisma.adminSession.create({
       data: { id, userId, expiresAt: new Date(now + SESSION_ABSOLUTE_MS), ipHash: hashIp(h), userAgent: h.get("user-agent")?.slice(0, 200) ?? null },
     }),
+  ]);
+  return token;
+}
+
+export const deviceCookie = { ...sessionCookie, maxAge: DEVICE_TTL_MS / 1000 };
+
+/** Cookie value -> userId of a remembered, unexpired device (null otherwise). */
+export async function trustedDeviceUser(token: string | undefined): Promise<string | null> {
+  const id = sessionIdFromToken(token);
+  if (!id) return null;
+  const d = await prisma.adminDevice.findUnique({ where: { id }, select: { userId: true, expiresAt: true } });
+  if (!d) return null;
+  if (d.expiresAt.getTime() <= Date.now()) {
+    await prisma.adminDevice.deleteMany({ where: { id } });
+    return null;
+  }
+  return d.userId;
+}
+
+/** Remembers this browser for DEVICE_TTL_MS; also sweeps expired rows. Returns the cookie value. */
+export async function rememberDevice(userId: string, h: Headers): Promise<string> {
+  const { token, id } = newSessionToken();
+  await prisma.$transaction([
+    prisma.adminDevice.deleteMany({ where: { expiresAt: { lt: new Date() } } }),
+    prisma.adminDevice.create({ data: { id, userId, expiresAt: new Date(Date.now() + DEVICE_TTL_MS), userAgent: h.get("user-agent")?.slice(0, 200) ?? null } }),
   ]);
   return token;
 }

@@ -90,7 +90,8 @@ async function consumeSecondFactor(user: AdminUser, code: string, allowRecovery 
 export type LoginResult = { ok: true; userId: string } | { ok: false };
 
 /** Never says which factor failed. Per-IP limiting is done by the caller before this runs. */
-export async function attemptLogin(input: { username: string; password: string; code: string }): Promise<LoginResult> {
+/** `trustedUserId`: user of a remembered device cookie; for that user only the password is checked. */
+export async function attemptLogin(input: LoginInput): Promise<LoginResult> {
   const start = Date.now();
   const r = await checkLogin(input);
   // Every failure answers after the same floor (above the slowest path: scrypt + a few DB round trips),
@@ -101,7 +102,9 @@ export async function attemptLogin(input: { username: string; password: string; 
 
 const FAIL_FLOOR_MS = 2000;
 
-async function checkLogin(input: { username: string; password: string; code: string }): Promise<LoginResult> {
+type LoginInput = { username: string; password: string; code: string; trustedUserId?: string | null };
+
+async function checkLogin(input: LoginInput): Promise<LoginResult> {
   // Both reads up front and failures recorded without awaiting: the response time does not reveal
   // whether the username exists or the password was right.
   const [user, stepRow, factorRow] = await Promise.all([
@@ -125,6 +128,7 @@ async function checkLogin(input: { username: string; password: string; code: str
     return { ok: false };
   };
   if (!(await verifyPassword(input.password, user.passwordHash))) return fail("password");
+  if (input.trustedUserId === user.id) return loginSucceeded(user, input.password, "remembered-device");
   if (factor.until > Date.now()) return fail("second-factor-locked");
   // Reserve the attempt before checking the code (compare-and-swap on the row read above): parallel guesses
   // made from the same stale read lose the swap, so each code tried costs one counted attempt.
@@ -137,16 +141,20 @@ async function checkLogin(input: { username: string; password: string; code: str
   if (!(await consumeSecondFactor(user, input.code, true, stepRow))) return fail("second-factor");
   // Compare-and-delete: only clears the reservation this request made.
   await prisma.appState.deleteMany({ where: { key: FACTOR_LOCK_KEY, value: reserved } });
+  return loginSucceeded(user, input.password);
+}
+
+async function loginSucceeded(user: AdminUser, password: string, via = ""): Promise<LoginResult> {
   await prisma.adminUser.update({
     where: { id: user.id },
     data: {
       failedLogins: 0,
       lockedUntil: null,
       lastLoginAt: new Date(),
-      ...(needsRehash(user.passwordHash) ? { passwordHash: await hashPassword(input.password) } : {}),
+      ...(needsRehash(user.passwordHash) ? { passwordHash: await hashPassword(password) } : {}),
     },
   });
-  log("login", `user=${user.username}`);
+  log("login", `user=${user.username}${via ? ` via=${via}` : ""}`);
   return { ok: true, userId: user.id };
 }
 
@@ -237,6 +245,7 @@ export async function changePassword(userId: string, input: { current: string; n
   await prisma.$transaction([
     prisma.adminUser.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(input.next), passwordChangedAt: new Date(), failedLogins: 0, lockedUntil: null } }),
     prisma.adminSession.deleteMany({ where: { userId: user.id } }),
+    prisma.adminDevice.deleteMany({ where: { userId: user.id } }),
   ]);
   log("password-changed", `user=${user.username}`);
   return null;

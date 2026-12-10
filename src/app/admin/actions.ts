@@ -58,6 +58,19 @@ export async function endSession(form: FormData) {
   revalidatePath("/admin/conta");
 }
 
+export async function forgetDevice(form: FormData) {
+  const session = await requireAdmin();
+  const id = z.string().min(1).parse(form.get("id"));
+  await prisma.adminDevice.deleteMany({ where: { id, userId: session.userId } });
+  revalidatePath("/admin/conta");
+}
+
+export async function forgetAllDevices() {
+  const session = await requireAdmin();
+  await prisma.adminDevice.deleteMany({ where: { userId: session.userId } });
+  revalidatePath("/admin/conta");
+}
+
 export async function endOtherSessions() {
   const session = await requireAdmin();
   await prisma.adminSession.deleteMany({ where: { userId: session.userId, id: { not: session.id } } });
