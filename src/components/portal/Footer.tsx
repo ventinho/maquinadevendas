@@ -29,6 +29,11 @@ export function Footer({ locale }: { locale: Locale }) {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link href={localePath(locale, "/tools")} className={link}>
+                {t.footer.tools}
+              </Link>
+            </li>
           </ul>
         </nav>
       </div>
