@@ -21,7 +21,7 @@ export default function VideosPage() {
       <PageHead title="Vídeos" />
       <p className="-mt-3 mb-8 max-w-[70ch] text-sm text-ink-soft">
         Gera um vídeo vertical em inglês (cerca de 20 s) com o que o produto faz e as suas vantagens, pronto para Instagram Reels e TikTok.
-        Nada é publicado sem um clique e uma confirmação. A legenda inclui sempre o aviso de afiliado.
+        Os agentes publicam-no sozinhos (Instagram como Reel público, TikTok como privado); os botões abaixo publicam à mão. A legenda inclui sempre o aviso de afiliado.
       </p>
       <Suspense fallback={<TableSkeleton rows={8} />}>
         <Videos />

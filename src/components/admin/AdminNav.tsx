@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/admin/atividade", label: "Atividade" },
   { href: "/admin/agents", label: "Agentes" },
   { href: "/admin/videos", label: "Vídeos" },
+  { href: "/admin/emails", label: "Emails" },
   { href: "/admin/conta", label: "Conta" },
 ];
 

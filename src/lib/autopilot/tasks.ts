@@ -100,7 +100,7 @@ export const TASKS = [
     key: "digistore-scout",
     action: "scout_digistore",
     name: "Produtos novos da Digistore24",
-    description: "Uma vez por dia lê o marketplace da Digistore24 no browser da VPS, escolhe até 5 ofertas novas que servem os nichos (preço a partir de 10, sem suplementos nem promessas médicas ou de rendimento) carrega em “Promote now” (só vendedores que aceitam afiliados automaticamente), cria o produto com imagem, traduz e publica-o depois da revisão do supervisor.",
+    description: "Uma vez por dia lê o marketplace da Digistore24 no browser da VPS, escolhe até 5 ofertas novas que servem os nichos (software, bem-estar e cursos de cada um) (preço a partir de 10, sem suplementos nem promessas médicas ou de rendimento) carrega em “Promote now” (só vendedores que aceitam afiliados automaticamente), cria o produto com imagem, traduz e publica-o depois da revisão do supervisor.",
     everyMin: 1440,
     estCostUsd: 0.8,
     run: async () => (await import("@/lib/digistore/scout")).scoutDigistore(),

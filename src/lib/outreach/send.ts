@@ -4,8 +4,9 @@ import { safeEqual, signFor } from "@/lib/auth";
 import { BRAND, nicheSlug } from "@/lib/site";
 import { startOfUtcDay } from "@/lib/autopilot/budget";
 import { composeEmail } from "./parse";
+import { composeEmailHtml } from "./email-html";
 
-// Sending happens only from the admin ("Aprovar e enviar"), one email per click, never from the scheduler.
+// The prospecting agent sends right after writing (2026-12-10); "Aprovar e enviar" in the admin resends a failed one.
 
 const env = (k: string) => process.env[k]?.trim() ?? "";
 export const maxSendsPerDay = () => Number(process.env.OUTREACH_MAX_DAILY_SENDS) || 20;
@@ -25,12 +26,32 @@ export const isUnsubscribeSignature = (email: string, sig: string) => {
 };
 
 type DraftWithLinks = { toEmail: string; body: string; product: { niche: "B2B_SAAS" | "WOMENS_WELLNESS"; slug: string } | null };
+type DraftForHtml = DraftWithLinks & { subject: string; product: (DraftWithLinks["product"] & { title: string; bestFor: string; priceLabel: string | null; imageUrl: string | null }) | null };
+
+const pageUrlOf = (d: DraftWithLinks) => {
+  const slug = d.product?.slug ?? "";
+  const q = new URLSearchParams({ utm_source: "outreach", utm_medium: "email", utm_campaign: slug || "outreach" });
+  return d.product ? `${base()}/${nicheSlug(d.product.niche)}/${slug}?${q}` : base();
+};
+
+/** Branded HTML part (logo, clickable product card and button); the text part stays the fallback. */
+export function fullHtml(d: DraftForHtml): string {
+  return composeEmailHtml({
+    subject: d.subject,
+    body: d.body,
+    brand: BRAND,
+    site: base(),
+    logoUrl: `${base()}/icon-192.png`,
+    pageUrl: pageUrlOf(d),
+    product: d.product && { title: d.product.title, bestFor: d.product.bestFor, priceLabel: d.product.priceLabel, imageUrl: d.product.imageUrl?.startsWith("https://") ? d.product.imageUrl : null },
+    postalAddress: env("OUTREACH_POSTAL_ADDRESS"),
+    unsubscribeUrl: unsubscribeUrl(d.toEmail),
+  });
+}
 
 /** Full text as it will be sent (also used for the preview in the admin). */
 export function fullText(d: DraftWithLinks): string {
-  const slug = d.product?.slug ?? "";
-  const q = new URLSearchParams({ utm_source: "outreach", utm_medium: "email", utm_campaign: slug || "outreach" });
-  const pageUrl = d.product ? `${base()}/${nicheSlug(d.product.niche)}/${slug}?${q}` : base();
+  const pageUrl = pageUrlOf(d);
   return composeEmail({
     body: d.body,
     brand: BRAND,
@@ -56,7 +77,7 @@ export async function sendOutreach(id: string): Promise<string> {
   // Atomic claim: a double click cannot send twice.
   const { count } = await prisma.outreachEmail.updateMany({ where: { id, status: { in: ["DRAFT", "FAILED"] } }, data: { status: "SENDING", errorMessage: null } });
   if (count === 0) throw new Error("Este email já foi enviado, rejeitado ou está a ser enviado.");
-  const d = await prisma.outreachEmail.findUniqueOrThrow({ where: { id }, include: { product: { select: { niche: true, slug: true } }, lead: { select: { id: true, companyName: true } } } });
+  const d = await prisma.outreachEmail.findUniqueOrThrow({ where: { id }, include: { product: { select: { niche: true, slug: true, title: true, bestFor: true, priceLabel: true, imageUrl: true } }, lead: { select: { id: true, companyName: true } } } });
   if (await isBlocked(d.toEmail)) {
     await prisma.outreachEmail.update({ where: { id }, data: { status: "REJECTED", errorMessage: "Na lista de não contactar." } });
     throw new Error("Este endereço pediu para não ser contactado. O rascunho foi rejeitado.");
@@ -78,6 +99,7 @@ export async function sendOutreach(id: string): Promise<string> {
       to: d.toEmail,
       subject: d.subject,
       text: fullText(d),
+      html: fullHtml(d),
       headers: {
         // RFC 8058 one-click unsubscribe, required by Gmail/Yahoo for bulk senders and honoured by most clients.
         "List-Unsubscribe": `<${unsubscribeUrl(d.toEmail)}>, <mailto:${fromAddress}?subject=unsubscribe>`,
