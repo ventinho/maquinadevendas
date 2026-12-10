@@ -8,9 +8,9 @@ import { priceOf, toComparable } from "@/lib/catalog";
 import { BRAND } from "@/lib/site";
 import { autoSpentTodayUsd, dailyBudgetUsd, startOfUtcDay } from "@/lib/autopilot/budget";
 import type { TaskResult } from "@/lib/autopilot/tasks";
-import { findBusinesses, nextCity, type Candidate } from "./discover";
+import { nextCountry, pickBusinesses, type Candidate } from "./discover";
 import { isRegisteredCompany } from "./companies-house";
-import { marketOf, type Market } from "./markets";
+import { MARKETS, type Market } from "./markets";
 import { contactLinks, copyProblems, corporateSignal, domainOf, extractEmails, htmlToText, pickRoleEmail } from "./parse";
 import { publicFetch } from "./web";
 
@@ -126,10 +126,10 @@ async function skip(c: Candidate, domain: string, note: string, city: string) {
     });
 }
 
-/** One prospecting cycle: one city, up to PER_RUN new drafts. */
+/** One prospecting cycle: one country, up to PER_RUN new drafts. */
 /** Prospecting run: new drafts, then every unsent draft goes out by SMTP (the admin asked for automatic sending, 2026-12-10). */
 export async function prospectOnce(): Promise<TaskResult> {
-  // Discovery down (Nominatim/Overpass) must not stop the queued emails from going out.
+  // A failed discovery must not stop the queued emails from going out.
   const drafted = await draftOnce().catch((e): TaskResult => ({ status: "FAILED", summary: e instanceof Error ? e.message.slice(0, 300) : "A prospeção falhou." }));
   const { sent, failed } = await sendPending();
   const parts = [drafted.summary, sent.length ? `${sent.length} emails enviados.` : "", failed.length ? `Envio falhou: ${failed[0]}` : ""].filter(Boolean);
@@ -174,10 +174,10 @@ async function draftOnce(): Promise<TaskResult> {
     id: p.id, slug: p.slug, title: p.title, tab: p.tab.name, summary: p.summary, bestFor: p.bestFor, price: priceOf(p.priceLabel, toComparable(p).specs),
   }));
 
-  const city = await nextCity();
-  const market = marketOf(city);
-  if (!market) return { status: "FAILED", summary: `${city}: país fora da lista autorizada (Reino Unido, EUA, Irlanda, Suécia, Brasil, Portugal, França, Bélgica). Corrija OUTREACH_CITIES.` };
-  const found = await findBusinesses(city);
+  const country = await nextCountry();
+  if (!country) return { status: "SKIPPED", summary: "Ainda não há empresas importadas do OpenStreetMap (tarefa “Lista de empresas”)." };
+  const market = MARKETS[country];
+  const found = await pickBusinesses(country, 80);
   const byDomain = new Map<string, Candidate>();
   for (const c of found) {
     const d = domainOf(c.website);
@@ -201,7 +201,7 @@ async function draftOnce(): Promise<TaskResult> {
     const c = byDomain.get(domain)!;
     const note = async (reason: string) => {
       skipped.push({ domain, reason });
-      await skip(c, domain, reason, city);
+      await skip(c, domain, reason, c.city);
     };
     const site = await inspect(c, domain, market);
     if (!site) { await note("o site não respondeu"); continue; }
@@ -211,7 +211,7 @@ async function draftOnce(): Promise<TaskResult> {
     // The task's estimate covers ~3 drafts; up to MAX_ATTEMPTS model calls can happen, so re-check the budget each time.
     if ((await autoSpentTodayUsd()) + DRAFT_COST_USD > dailyBudgetUsd()) break;
     try {
-      const r = await writeDraft(c, domain, site.email, site.text, offers, city, market);
+      const r = await writeDraft(c, domain, site.email, site.text, offers, c.city, market);
       if (r.fit) drafted.push({ company: c.name, email: site.email, product: r.product });
       else await note(`sem encaixe: ${r.reason}`.slice(0, 300));
     } catch (e) {
@@ -220,7 +220,7 @@ async function draftOnce(): Promise<TaskResult> {
   }
   return {
     status: "SUCCESS",
-    summary: `${city}: ${byDomain.size} empresas encontradas, ${attempts} analisadas, ${drafted.length} emails novos escritos.`,
-    detail: { city, drafted, skipped },
+    summary: `${country}: ${attempts} empresas analisadas, ${drafted.length} emails novos escritos.`,
+    detail: { country, drafted, skipped },
   };
 }

@@ -123,6 +123,23 @@ model PageView {
   @@index([productId, createdAt])
 }
 
+/// A business with a website, copied monthly from OpenStreetMap (Geofabrik extract) for the prospector.
+model Business {
+  id        String   @id @default(cuid())
+  ref       String   @unique
+  country   String
+  city      String?
+  name      String
+  website   String
+  domain    String
+  email     String?
+  category  String
+  createdAt DateTime @default(now())
+
+  @@index([country])
+  @@index([domain])
+}
+
 model ConversionWebhook {
   id              String       @id @default(cuid())
   productId       String?

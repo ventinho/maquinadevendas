@@ -31,7 +31,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf 
 
 FROM base AS runner
 # ffmpeg compõe os vídeos; fonts-dejavu-core dá o tipo de letra (normal e negrito) aos frames
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core osmium-tool && rm -rf /var/lib/apt/lists/*
 COPY --from=piper /opt/piper /opt/piper
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 VIDEO_DIR=/app/data/videos \
     VIDEO_FONT_DIR=/usr/share/fonts/truetype/dejavu \

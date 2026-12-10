@@ -83,3 +83,12 @@ test("mercados: sinal de sociedade e primeira pessoa por país", async () => {
   assert.ok(copyProblems("x", pt + " Nós achamos útil.", br.firstPerson).includes("primeira pessoa"));
   assert.ok(copyProblems("x", pt + " Nosso site.", br.firstPerson).includes("primeira pessoa"));
 });
+
+test("OpenStreetMap: linha OPL vira empresa", async () => {
+  const { businessOf, parseOpl } = await import("./opl.ts");
+  const line = "n42 v3 dV c1 t2026-01-01T00:00:00Z i1 uX Tname=Acme%20%Ltd,office=company,website=https://www.acme.co.uk/,addr:city=Leeds,email=Info@acme.co.uk x-1.5 y53.8";
+  assert.deepEqual(parseOpl("w7 v1 Tname=A%2c%B")?.tags, { name: "A,B" });
+  assert.deepEqual(businessOf(line, domainOf), { ref: "node/42", name: "Acme Ltd", website: "https://www.acme.co.uk/", domain: "acme.co.uk", email: "info@acme.co.uk", city: "Leeds", category: "company" });
+  assert.equal(businessOf("n1 v1 Toffice=x,website=https://a.com", domainOf), null);
+  assert.equal(businessOf("garbage", domainOf), null);
+});

@@ -16,6 +16,15 @@ export type Task = {
 // Order = priority within a tick. Implementations load lazily (the video one pulls in next/og and ffmpeg helpers).
 export const TASKS = [
   {
+    key: "osm-businesses",
+    action: "import_osm_businesses",
+    name: "Lista de empresas",
+    description: "Uma vez por mês e por país, descarrega o mapa do OpenStreetMap (Geofabrik) e guarda as empresas com website que a prospeção usa. Não gasta créditos da API.",
+    everyMin: 60,
+    estCostUsd: 0,
+    run: async () => (await import("@/lib/outreach/osm-import")).importNextCountry(),
+  },
+  {
     key: "prospector",
     action: "prospect_and_draft",
     name: "Prospeção B2B",
