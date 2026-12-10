@@ -64,6 +64,9 @@ model Product {
   faqJson          Json?
   /// factsHash() of the English copy the FAQ was written from; a different hash means the FAQ is stale
   faqHash          String?
+  /// Pinterest pin id; "PENDING" while a pin is being created
+  pinterestPinId       String?
+  pinterestPublishedAt DateTime?
   affiliateUrl     String
   /// Links de afiliado por língua do site ({ "fr": "https://…" }); sem entrada usa-se affiliateUrl.
   affiliateUrls    Json          @default("{}")
@@ -206,6 +209,9 @@ model ProductVideo {
   instagramPublishedAt DateTime?
   tiktokPublishId      String?
   tiktokPublishedAt    DateTime?
+  /// YouTube Shorts video id; "PENDING" while an upload is in flight
+  youtubeVideoId       String?
+  youtubePublishedAt   DateTime?
   createdAt            DateTime    @default(now())
   updatedAt            DateTime    @updatedAt
 

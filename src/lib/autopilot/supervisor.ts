@@ -5,6 +5,11 @@ import { howToFix } from "./fixes";
 import { publishAutoDrafts } from "./publish";
 import { autopilotEnabled, getSettings, lastRuns } from "./scheduler";
 import { TASKS, type TaskResult } from "./tasks";
+import { nicheSlug } from "@/lib/site";
+import { ownImage, pinterestBoard } from "@/lib/social/pinterest";
+import { pinterestConfigured } from "@/lib/social/pinterest-token";
+import { youtubeConfigured } from "@/lib/social/youtube-token";
+import { LOCK_KEY as YOUTUBE_LOCK } from "@/lib/social/youtube-auto";
 
 // The master agent: every hour it finishes the auto-publish step and checks the whole pipeline (agents, products,
 // translations, videos, social posts, emails, links). Each problem goes to Atividade in red with how to fix it.
@@ -12,6 +17,7 @@ export type Issue = { area: string; problem: string; fix: string };
 
 const HOUR = 3_600_000;
 const hoursAgo = (d: Date) => (Date.now() - d.getTime()) / HOUR;
+const since = (d: Date | null) => (d ? hoursAgo(d) : Infinity);
 const names = (list: string[]) => list.slice(0, 5).map((t) => `“${t}”`).join(", ") + (list.length > 5 ? ` e mais ${list.length - 5}` : "");
 
 export async function supervise(): Promise<TaskResult> {
@@ -45,10 +51,12 @@ export async function supervise(): Promise<TaskResult> {
   const { untranslatedLocales } = await import("@/lib/translate");
   const products = await prisma.product.findMany({
     where: { status: "PUBLISHED" },
-    select: { id: true, title: true, imageUrl: true, publishedAt: true, videos: { where: { status: "RENDERED" }, select: { createdAt: true, instagramMediaId: true, tiktokPublishId: true }, orderBy: { createdAt: "asc" } } },
+    select: { id: true, niche: true, title: true, imageUrl: true, publishedAt: true, pinterestPinId: true, videos: { where: { status: "RENDERED" }, select: { createdAt: true, instagramMediaId: true, tiktokPublishId: true, youtubeVideoId: true }, orderBy: { createdAt: "asc" } } },
   });
-  const noImage: string[] = [], untranslated: string[] = [], noVideo: string[] = [], notInstagram: string[] = [], tiktokLate: string[] = [];
+  const noImage: string[] = [], untranslated: string[] = [], noVideo: string[] = [], notInstagram: string[] = [], tiktokLate: string[] = [], youtubeLate: string[] = [], pinLate: string[] = [];
+  const ytOn = youtubeConfigured(), pinOn = pinterestConfigured();
   for (const p of products) {
+    if (pinOn && !p.pinterestPinId && since(p.publishedAt) > 6 && pinterestBoard(nicheSlug(p.niche)) && ownImage(p.imageUrl, process.env.PUBLIC_BASE_URL)) pinLate.push(p.title);
     const age = p.publishedAt ? hoursAgo(p.publishedAt) : Infinity;
     if (!p.imageUrl) noImage.push(p.title);
     if (age > 3 && (await untranslatedLocales(p.id)).length) untranslated.push(p.title);
@@ -60,12 +68,18 @@ export async function supervise(): Promise<TaskResult> {
     if (!p.videos.some((x) => x.instagramMediaId) && hoursAgo(v.createdAt) > 3) notInstagram.push(p.title);
     if (p.videos.some((x) => x.instagramMediaId?.startsWith("UNCERTAIN:"))) notInstagram.push(`${p.title} (a confirmar)`);
     if (!p.videos.some((x) => x.tiktokPublishId) && hoursAgo(v.createdAt) > 72) tiktokLate.push(p.title);
+    if (ytOn && !p.videos.some((x) => x.youtubeVideoId) && hoursAgo(v.createdAt) > 72) youtubeLate.push(p.title);
   }
+  if (ytOn && (await prisma.appState.findUnique({ where: { key: YOUTUBE_LOCK } })))
+    add("YouTube", "O YouTube deixou o último upload privado: o projeto da API ainda não passou a auditoria. Uploads parados.");
   if (noImage.length) add("Produtos", `Publicados sem imagem: ${names(noImage)}.`, howToFix("imagem"));
   if (untranslated.length) add("Traduções", `Ainda sem as 5 traduções: ${names(untranslated)}.`, howToFix("tradução"));
   if (noVideo.length) add("Vídeos", `Publicados há mais de 12 h sem vídeo: ${names(noVideo)}.`, howToFix("vídeo"));
   if (notInstagram.length) add("Instagram", `Vídeos que ainda não estão no Instagram: ${names(notInstagram)}.`, "O agente Instagram publica de hora a hora; se continuar, veja o erro no cartão Instagram e verifique o token (INSTAGRAM_ACCESS_TOKEN).");
   if (tiktokLate.length) add("TikTok", `Vídeos na fila do TikTok há mais de 3 dias: ${names(tiktokLate)}.`, "Veja o erro no cartão TikTok (privado); se for a autorização, volte a autorizar a app e atualize TIKTOK_REFRESH_TOKEN.");
+
+  if (youtubeLate.length) add("YouTube", `Vídeos na fila do YouTube há mais de 3 dias: ${names(youtubeLate)}.`, howToFix("YouTube erro"));
+  if (pinLate.length) add("Pinterest", `Produtos publicados há mais de 6 h sem pin: ${names(pinLate)}.`, howToFix("Pinterest erro"));
 
   // 4. Emails the SMTP server refused.
   const failedMail = await prisma.outreachEmail.findMany({ where: { status: "FAILED" }, orderBy: { createdAt: "desc" }, select: { errorMessage: true } });

@@ -13,6 +13,8 @@ import { publishReel } from "@/lib/social/instagram";
 import { instagramConfigLive } from "@/lib/social/instagram-token";
 import { PRIVACY_LEVELS, publishState, publishVideo } from "@/lib/social/tiktok";
 import { getTikTokAccessToken, tiktokConfigured } from "@/lib/social/tiktok-token";
+import { uploadVideoToYouTube } from "@/lib/social/youtube-auto";
+import { youtubeConfigured } from "@/lib/social/youtube-token";
 
 export type VideoActionState = { error?: string; ok?: string };
 
@@ -39,7 +41,7 @@ export async function generateVideoAction(_prev: VideoActionState, form: FormDat
 async function loadVideo(form: FormData) {
   const id = String(form.get("videoId") ?? "");
   if (!VIDEO_ID.test(id)) throw new Error("Vídeo inválido.");
-  const v = await prisma.productVideo.findUnique({ where: { id }, include: { product: { select: { id: true, niche: true, slug: true, status: true } } } });
+  const v = await prisma.productVideo.findUnique({ where: { id }, include: { product: { select: { id: true, niche: true, slug: true, title: true, status: true } } } });
   if (!v || v.status !== "RENDERED") throw new Error("Este vídeo já não existe ou não foi gerado com sucesso.");
   // The post links to the product page: it would 404 for a draft or paused product.
   if (v.product.status !== "PUBLISHED") throw new Error("Publique primeiro o produto no site: a legenda leva o link direto do produto, que só funciona em produtos publicados.");
@@ -66,6 +68,29 @@ export async function publishInstagramAction(_prev: VideoActionState, form: Form
     await prisma.productVideo.update({ where: { id: v.id }, data: { instagramMediaId: mediaId, instagramPublishedAt: new Date() } });
     refresh();
     return { ok: "Publicado no Instagram." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function publishYouTubeAction(_prev: VideoActionState, form: FormData): Promise<VideoActionState> {
+  await requireAdmin();
+  try {
+    if (!youtubeConfigured()) throw new Error("O YouTube não está configurado (YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN).");
+    const v = await loadVideo(form);
+    const claim = await prisma.productVideo.updateMany({ where: { id: v.id, youtubeVideoId: null }, data: { youtubeVideoId: CLAIM } });
+    if (claim.count === 0) throw new Error("Este vídeo já foi publicado no YouTube (ou está a ser publicado).");
+    let r: Awaited<ReturnType<typeof uploadVideoToYouTube>>;
+    try {
+      r = await uploadVideoToYouTube(v);
+    } catch (e) {
+      await prisma.productVideo.updateMany({ where: { id: v.id, youtubeVideoId: CLAIM }, data: { youtubeVideoId: null } });
+      throw e;
+    }
+    refresh();
+    return r.privacy === "private"
+      ? { ok: "Enviado, mas o YouTube deixou-o privado: o projeto da API ainda não passou a auditoria. Veja o vídeo no YouTube Studio." }
+      : { ok: "Publicado no YouTube." };
   } catch (e) {
     return fail(e);
   }
