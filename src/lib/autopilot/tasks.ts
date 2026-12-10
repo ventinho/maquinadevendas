@@ -20,7 +20,7 @@ export const TASKS = [
     action: "prospect_and_draft",
     name: "Prospeção B2B",
     description: "Procura empresas que usariam o software publicado, lê o site, guarda só o email geral da empresa e escreve o email, que é enviado logo por SMTP (com opt-out e morada). Limites: OUTREACH_MAX_DRAFTS_PER_DAY e OUTREACH_MAX_DAILY_SENDS.",
-    everyMin: 180,
+    everyMin: 120,
     estCostUsd: 0.12,
     run: async () => (await import("@/lib/outreach/prospect")).prospectOnce(),
   },

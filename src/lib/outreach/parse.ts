@@ -94,6 +94,40 @@ export function corporateSignal(text: string): boolean {
   return /\b(registered in (england|scotland|wales|northern ireland)|company (registration )?(no\.?|number)|registered (office|company)|\bltd\b|\blimited\b|\bllp\b|\bplc\b)/i.test(text);
 }
 
+/** Company name without legal suffixes or punctuation, to compare a site's name with a Companies House record. */
+export function companyKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .split(/\s+/)
+    .filter((w) => w && !["ltd", "limited", "plc", "llp", "the", "uk", "co", "company"].includes(w))
+    .join(" ");
+}
+
+const LINK = /<a\b[^>]{0,500}?href=["']([^"'<>]{1,300})["'][^>]{0,500}>([^<]{0,80})/gi;
+
+/** Up to 3 same-site links to contact/about pages found in the menu or footer. */
+export function contactLinks(html: string, baseUrl: string): string[] {
+  const base = new URL(baseUrl);
+  const host = base.hostname.replace(/^www\./, "");
+  const out: string[] = [];
+  for (const m of html.slice(0, MAX_HTML).matchAll(LINK)) {
+    if (!/contact|get-in-touch|about|enquir/i.test(`${m[1]} ${m[2]}`)) continue;
+    try {
+      const u = new URL(m[1], base);
+      if (u.hostname.replace(/^www\./, "") !== host || !/^https?:$/.test(u.protocol)) continue;
+      u.hash = "";
+      const s = u.toString();
+      if (!out.includes(s) && s !== base.toString()) out.push(s);
+    } catch {
+      // bad href: ignore
+    }
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
 /** Problems that make a draft unusable; empty = fine. Same voice rules as the rest of the site. */
 export function copyProblems(subject: string, body: string): string[] {
   const out: string[] = [];

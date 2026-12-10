@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { composeEmail, copyProblems, corporateSignal, domainOf, extractEmails, htmlToText, isRoleEmail, pickRoleEmail } from "./parse.ts";
+import { companyKey, composeEmail, contactLinks, copyProblems, corporateSignal, domainOf, extractEmails, htmlToText, isRoleEmail, pickRoleEmail } from "./parse.ts";
 
 test("domínio: sem www, só http(s)", () => {
   assert.equal(domainOf("https://www.Acme.co.uk/about"), "acme.co.uk");
@@ -56,4 +56,14 @@ test("blocos fechados removidos, texto à volta mantido; email da OSM validado",
   assert.equal(pickRoleEmail(["info@evil.com,x.acme.co.uk"], "acme.co.uk"), null);
   assert.equal(pickRoleEmail(["info@co.uk"], "acme.co.uk"), null);
   assert.equal(pickRoleEmail(["info@mail.acme.co.uk"], "acme.co.uk"), "info@mail.acme.co.uk");
+});
+
+test("nome da empresa: sem sufixos nem pontuação", () => {
+  assert.equal(companyKey("Wilkinson & Co. Ltd"), "wilkinson and");
+  assert.equal(companyKey("ACME LIMITED"), companyKey("Acme Ltd."));
+});
+
+test("links de contacto: só do próprio site, no máximo 3", () => {
+  const html = `<a href="/contact-us">Contact</a><a href="https://other.com/contact">x</a><a href="/about">About us</a><a href="/blog">Blog</a><a class="n" href="https://www.acme.com/get-in-touch#f">Talk</a>`;
+  assert.deepEqual(contactLinks(html, "https://acme.com/"), ["https://acme.com/contact-us", "https://acme.com/about", "https://www.acme.com/get-in-touch"]);
 });

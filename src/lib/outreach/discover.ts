@@ -1,12 +1,20 @@
 import { prisma } from "@/lib/prisma";
 
-// Business discovery from OpenStreetMap (free, no account): offices with a name and a website in one city.
+// Business discovery from OpenStreetMap (free, no account): offices, trades, clinics and schools with a name and a website in one city.
 // Nominatim resolves the city to an OSM area once (cached in AppState); Overpass lists the offices.
 // Both services ask for a descriptive User-Agent and light use: one city per run, every few hours.
 
 export type Candidate = { name: string; website: string; email: string | null; category: string; ref: string };
 
-const DEFAULT_CITIES = "Manchester, United Kingdom; Leeds, United Kingdom; Bristol, United Kingdom; Birmingham, United Kingdom; Glasgow, United Kingdom; Edinburgh, United Kingdom";
+const DEFAULT_CITIES = [
+  "Manchester", "Leeds", "Bristol", "Birmingham", "Glasgow", "Edinburgh", "Liverpool", "Sheffield", "Newcastle upon Tyne", "Nottingham",
+  "Leicester", "Cardiff", "Belfast", "Southampton", "Brighton and Hove", "Cambridge", "Oxford", "Reading", "York", "Aberdeen",
+]
+  .map((c) => `${c}, United Kingdom`)
+  .join("; ");
+
+// Kinds of business with their own website that may need scheduling, invoicing or client tools.
+const KINDS = ['["office"]', '["craft"]', '["healthcare"]', '["amenity"~"^(clinic|dentist|veterinary|coworking_space|driving_school|language_school|music_school)$"]'];
 
 /** OUTREACH_CITIES: "City, Country; City, Country". UK by default (B2B rules there are clear for limited companies). */
 export const outreachCities = () =>
@@ -47,19 +55,25 @@ async function areaId(city: string): Promise<number> {
 
 export async function findBusinesses(city: string): Promise<Candidate[]> {
   const id = await areaId(city);
-  const query = `[out:json][timeout:90];area(${id})->.a;(nwr(area.a)["office"]["name"]["website"];nwr(area.a)["office"]["name"]["contact:website"];);out tags 400;`;
-  const res = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: { "user-agent": ua(), "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(120_000),
-  });
-  if (!res.ok) throw new Error(`O Overpass (OpenStreetMap) respondeu ${res.status}. Volta a tentar no próximo ciclo.`);
+  const sets = KINDS.map((k) => `nwr(area.a)${k}["name"]["website"];nwr(area.a)${k}["name"]["contact:website"];`).join("");
+  const query = `[out:json][timeout:120];area(${id})->.a;(${sets});out tags 1000;`;
+  // The main public instance is often overloaded (502/504): fall back to a public mirror.
+  let res: Response | null = null;
+  for (const host of ["https://overpass-api.de", "https://overpass.kumi.systems"]) {
+    res = await fetch(`${host}/api/interpreter`, {
+      method: "POST",
+      headers: { "user-agent": ua(), "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ data: query }),
+      signal: AbortSignal.timeout(150_000),
+    }).catch(() => null);
+    if (res?.ok) break;
+  }
+  if (!res?.ok) throw new Error(`O Overpass (OpenStreetMap) respondeu ${res?.status ?? "sem resposta"}. Volta a tentar no próximo ciclo.`);
   const json = (await res.json()) as { elements?: { type: string; id: number; tags?: Record<string, string> }[] };
   return (json.elements ?? []).flatMap((e) => {
     const t = e.tags ?? {};
     const website = t.website || t["contact:website"];
     if (!t.name || !website) return [];
-    return [{ name: t.name, website, email: (t.email || t["contact:email"] || "").toLowerCase() || null, category: t.office, ref: `${e.type}/${e.id}` }];
+    return [{ name: t.name, website, email: (t.email || t["contact:email"] || "").toLowerCase() || null, category: t.office || t.craft || t.healthcare || t.amenity, ref: `${e.type}/${e.id}` }];
   });
 }

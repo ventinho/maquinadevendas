@@ -9,12 +9,13 @@ import { BRAND } from "@/lib/site";
 import { autoSpentTodayUsd, dailyBudgetUsd, startOfUtcDay } from "@/lib/autopilot/budget";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 import { findBusinesses, nextCity, type Candidate } from "./discover";
-import { copyProblems, corporateSignal, domainOf, extractEmails, htmlToText, pickRoleEmail } from "./parse";
+import { isRegisteredCompany } from "./companies-house";
+import { contactLinks, copyProblems, corporateSignal, domainOf, extractEmails, htmlToText, pickRoleEmail } from "./parse";
 import { publicFetch } from "./web";
 
 const PER_RUN = 3;
 const DRAFT_COST_USD = 0.04; // one Sonnet draft, rounded up
-const MAX_ATTEMPTS = 12;
+const MAX_ATTEMPTS = 30;
 const maxDraftsPerDay = () => Number(process.env.OUTREACH_MAX_DRAFTS_PER_DAY) || 10;
 
 const Draft = z.object({
@@ -33,19 +34,24 @@ async function page(url: string) {
   return r && r.status < 400 && r.contentType.includes("html") ? r.body : null;
 }
 
-/** Homepage first, then the usual contact pages, until a role address on the company's domain turns up. */
-async function inspect(c: Candidate, domain: string): Promise<{ text: string; email: string | null } | null> {
+/** Homepage, then its contact/about links and the usual paths, until a role address on the company's domain turns up.
+ * The company signal (Ltd, company number) is looked for in every page read, footer included. */
+async function inspect(c: Candidate, domain: string): Promise<{ text: string; email: string | null; corporate: boolean } | null> {
   const base = /^https?:\/\//i.test(c.website) ? c.website : `https://${c.website}`;
   const home = await page(base);
   if (!home) return null;
-  const text = htmlToText(home).slice(0, 4000);
+  const full = htmlToText(home);
+  let corporate = corporateSignal(full);
   let email = (c.email && pickRoleEmail([c.email], domain)) || pickRoleEmail(extractEmails(home), domain);
-  for (const path of ["/contact", "/contact-us"]) {
-    if (email) break;
-    const html = await page(new URL(path, base).toString());
-    if (html) email = pickRoleEmail(extractEmails(html), domain);
+  const fallback = ["/contact", "/contact-us", "/about", "/about-us", "/get-in-touch"].map((p) => new URL(p, base).toString());
+  for (const url of [...new Set([...contactLinks(home, base), ...fallback])].slice(0, 5)) {
+    if (email && corporate) break;
+    const html = await page(url);
+    if (!html) continue;
+    email ||= pickRoleEmail(extractEmails(html), domain);
+    corporate ||= corporateSignal(htmlToText(html));
   }
-  return { text, email };
+  return { text: full.slice(0, 4000), email, corporate };
 }
 
 async function hasMx(email: string) {
@@ -77,7 +83,7 @@ Rules:
           role: "user",
           content: `<company>
 Name: ${c.name}
-Type (OpenStreetMap office tag): ${c.category}
+Type (OpenStreetMap tag): ${c.category}
 Domain: ${domain}
 </company>
 
@@ -196,7 +202,7 @@ async function draftOnce(): Promise<TaskResult> {
     const site = await inspect(c, domain);
     if (!site) { await note("o site não respondeu"); continue; }
     if (!site.email) { await note("sem email geral da empresa (info@, sales@...) no site"); continue; }
-    if (requireCompany && !corporateSignal(site.text)) { await note("sem sinal de sociedade (Ltd, LLP, número de empresa): pode ser empresário em nome individual"); continue; }
+    if (requireCompany && !site.corporate && !(await isRegisteredCompany(c.name))) { await note("sem sinal de sociedade (Ltd, LLP, número de empresa): pode ser empresário em nome individual"); continue; }
     if (!(await hasMx(site.email))) { await note("o domínio do email não recebe correio (sem MX)"); continue; }
     // The task's estimate covers ~3 drafts; up to MAX_ATTEMPTS model calls can happen, so re-check the budget each time.
     if ((await autoSpentTodayUsd()) + DRAFT_COST_USD > dailyBudgetUsd()) break;
