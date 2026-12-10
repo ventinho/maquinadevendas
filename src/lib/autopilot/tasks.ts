@@ -79,6 +79,15 @@ export const TASKS = [
     run: async () => (await import("@/lib/social/instagram-token")).refreshInstagramToken(),
   },
   {
+    key: "digistore-scout",
+    action: "scout_digistore",
+    name: "Produtos novos da Digistore24",
+    description: "Uma vez por dia lê o marketplace da Digistore24 no browser da VPS, escolhe até 5 ofertas novas que servem os nichos (sem suplementos nem promessas médicas ou de rendimento) e cria-as como rascunho com imagem. Cada uma precisa de “Promote now” na Digistore24 e da sua revisão antes de publicar.",
+    everyMin: 1440,
+    estCostUsd: 0.3,
+    run: async () => (await import("@/lib/digistore/scout")).scoutDigistore(),
+  },
+  {
     key: "digistore-session",
     action: "refresh_digistore_session",
     name: "Sessão da Digistore24",

@@ -2,6 +2,7 @@ import { lookup } from "node:dns/promises";
 import { prisma } from "@/lib/prisma";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 
+/* eslint-disable @typescript-eslint/no-explicit-any -- CDP messages are untyped JSON */
 // Drives the Chromium of the `browser` container (deploy/browser) over the Chrome DevTools Protocol.
 // Chrome only accepts an IP or "localhost" as Host, so the service name is resolved to its IP first.
 const HOST = process.env.BROWSER_CDP_HOST ?? "browser";
