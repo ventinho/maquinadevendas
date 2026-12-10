@@ -58,3 +58,12 @@ test("faqProblems e hash: FAQ só entra no hash quando existe", async () => {
   assert.notEqual(productSourceHash(base), productSourceHash({ ...base, faqJson: good }));
   assert.equal(factsHash({ ...base, faqJson: good }), productSourceHash(base));
 });
+
+test("comparações: um só URL por par", async () => {
+  const { pairSlug, parsePair } = await import("./compare.ts");
+  assert.equal(pairSlug("tubemagic", "clickdesigns-x"), "clickdesigns-x-vs-tubemagic");
+  assert.deepEqual(parsePair("clickdesigns-x-vs-tubemagic"), ["clickdesigns-x", "tubemagic"]);
+  assert.equal(parsePair("tubemagic-vs-clickdesigns-x"), null);
+  assert.equal(parsePair("a-vs-b-vs-c"), null);
+  assert.equal(parsePair("a-vs-a"), null);
+});
