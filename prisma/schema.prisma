@@ -163,10 +163,6 @@ model ProductVideo {
   instagramPublishedAt DateTime?
   tiktokPublishId      String?
   tiktokPublishedAt    DateTime?
-  /// Number of 4:5 JPEG slides on disk (<id>-<n>.jpg); null = no carousel yet.
-  carouselSlides       Int?
-  instagramCarouselId  String?
-  instagramCarouselAt  DateTime?
   createdAt            DateTime    @default(now())
   updatedAt            DateTime    @updatedAt
 

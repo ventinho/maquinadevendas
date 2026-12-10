@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { checkTikTokAction, generateCarouselAction, publishCarouselAction, publishInstagramAction, publishTikTokAction, type VideoActionState } from "@/app/admin/(panel)/videos/actions";
+import { checkTikTokAction, publishInstagramAction, publishTikTokAction, type VideoActionState } from "@/app/admin/(panel)/videos/actions";
 import { StatusMark, btn, btnMini, btnQuiet, input } from "./ui";
 
 export type VideoItem = {
@@ -19,8 +19,6 @@ export type VideoItem = {
   createdLabel: string;
   errorMessage: string | null;
   instagram: { id: string; at: string | null } | null;
-  carouselSlides: number;
-  carousel: { id: string; at: string | null } | null;
   tiktok: { id: string; at: string | null } | null;
 };
 
@@ -96,59 +94,8 @@ export function VideoCard({ v, igReady, ttReady }: { v: VideoItem; igReady: bool
             />
           </div>
         )}
-        {v.status === "RENDERED" && <Carousel v={v} igReady={igReady} />}
       </div>
     </article>
-  );
-}
-
-function Carousel({ v, igReady }: { v: VideoItem; igReady: boolean }) {
-  const n = v.carouselSlides;
-  return (
-    <section className="mt-5 border-t border-rule pt-4" aria-label="Carrossel do Instagram">
-      <p className="text-[13px] font-semibold">
-        Carrossel do Instagram{n ? <span className="font-normal text-ink-soft tabular-nums"> · {n} imagens 4:5 · clique numa imagem para a descarregar</span> : null}
-      </p>
-      {n ? (
-        <>
-          <ul className="mt-2 flex gap-2 overflow-x-auto pb-2">
-            {Array.from({ length: n }, (_, i) => (
-              <li key={i} className="shrink-0">
-                <a href={`/api/videos/${v.id}/slides/${i + 1}?download=1`} className="block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- admin-only preview of a file on this server */}
-                  <img src={`/api/videos/${v.id}/slides/${i + 1}`} alt={`Imagem ${i + 1} de ${n}`} loading="lazy" width={96} height={120} className="aspect-[4/5] w-24 rounded-md bg-band object-cover" />
-                </a>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-2">
-            <Publish
-              name="Instagram"
-              what="carrossel"
-              done={v.carousel}
-              ready={igReady && v.productPublished && Boolean(v.pageLink)}
-              hint={!igReady ? "Defina INSTAGRAM_USER_ID, INSTAGRAM_ACCESS_TOKEN e PUBLIC_BASE_URL no .env." : !v.productPublished ? "Publique primeiro o produto no site." : "Usa a mesma legenda do Instagram, com o aviso #ad."}
-              action={publishCarouselAction}
-              videoId={v.id}
-            />
-          </div>
-        </>
-      ) : (
-        <GenerateCarousel videoId={v.id} />
-      )}
-    </section>
-  );
-}
-
-function GenerateCarousel({ videoId }: { videoId: string }) {
-  const [state, action, pending] = useActionState<VideoActionState, FormData>(generateCarouselAction, {});
-  return (
-    <form action={action} className="mt-2 flex max-w-[420px] flex-col gap-1">
-      <input type="hidden" name="videoId" value={videoId} />
-      <p className="text-xs text-ink-soft">Este vídeo é anterior aos carrosséis. As imagens saem das mesmas cenas, sem nova chamada à IA.</p>
-      <button type="submit" className={`${btnQuiet} self-start`} disabled={pending}>{pending ? "A gerar…" : "Gerar carrossel"}</button>
-      {state.error && <p role="alert" className="text-xs font-semibold text-brand-darker">{state.error}</p>}
-    </form>
   );
 }
 
@@ -200,8 +147,6 @@ function Publish(props: {
   action: (prev: VideoActionState, form: FormData) => Promise<VideoActionState>;
   videoId: string;
   privacy?: boolean;
-  /** What is posted when it is not the video, e.g. "carrossel". */
-  what?: string;
 }) {
   const [state, action, pending] = useActionState<VideoActionState, FormData>(props.action, {});
   const [confirming, setConfirming] = useState(false);
@@ -210,7 +155,7 @@ function Publish(props: {
   if (done || state.ok)
     return (
       <div className="text-sm">
-        <strong>{props.what ? `${props.what[0].toUpperCase()}${props.what.slice(1)} no ${name}` : name}:</strong>{" "}
+        <strong>{name}:</strong>{" "}
         {done ? (done.id === "PENDING" ? "a publicar…" : done.at ? `publicado em ${done.at}` : "enviado, em processamento") : state.ok}
         {done && done.id !== "PENDING" && <span className="block text-xs break-all text-ink-soft tabular-nums">ID {done.id}</span>}
         {name === "TikTok" && done && !done.at && done.id !== "PENDING" && <CheckTikTok videoId={props.videoId} />}
@@ -222,7 +167,7 @@ function Publish(props: {
       <input type="hidden" name="videoId" value={props.videoId} />
       {!confirming ? (
         <button type="button" className={btn} disabled={!props.ready} onClick={() => setConfirming(true)}>
-          {props.what ? `Publicar ${props.what} no ${name}` : `Publicar no ${name}`}
+          {`Publicar no ${name}`}
         </button>
       ) : (
         <>

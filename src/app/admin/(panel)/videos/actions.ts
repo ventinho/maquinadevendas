@@ -5,11 +5,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin-session";
-import { generateCarousel, generateProductVideo } from "@/lib/video/generate";
+import { generateProductVideo } from "@/lib/video/generate";
 import { VIDEO_ID } from "@/lib/video/plan";
 import { videoPath } from "@/lib/video/storage";
 import { captionFor } from "@/lib/video/captions";
-import { publishCarousel, publishReel } from "@/lib/social/instagram";
+import { publishReel } from "@/lib/social/instagram";
 import { instagramConfigLive } from "@/lib/social/instagram-token";
 import { PRIVACY_LEVELS, publishState, publishVideo } from "@/lib/social/tiktok";
 import { getTikTokAccessToken, tiktokConfigured } from "@/lib/social/tiktok-token";
@@ -66,44 +66,6 @@ export async function publishInstagramAction(_prev: VideoActionState, form: Form
     await prisma.productVideo.update({ where: { id: v.id }, data: { instagramMediaId: mediaId, instagramPublishedAt: new Date() } });
     refresh();
     return { ok: "Publicado no Instagram." };
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-/** Carousel for a video made before carousels existed: same frames, no new AI call. */
-export async function generateCarouselAction(_prev: VideoActionState, form: FormData): Promise<VideoActionState> {
-  await requireAdmin();
-  try {
-    const id = String(form.get("videoId") ?? "");
-    if (!VIDEO_ID.test(id)) throw new Error("Vídeo inválido.");
-    const n = await generateCarousel(id);
-    refresh();
-    return { ok: `Carrossel gerado com ${n} imagens.` };
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-export async function publishCarouselAction(_prev: VideoActionState, form: FormData): Promise<VideoActionState> {
-  await requireAdmin();
-  try {
-    const cfg = await instagramConfigLive();
-    if (!cfg) throw new Error("O Instagram não está configurado (INSTAGRAM_USER_ID, INSTAGRAM_ACCESS_TOKEN, PUBLIC_BASE_URL).");
-    const v = await loadVideo(form);
-    if (!v.carouselSlides) throw new Error("Gere primeiro o carrossel deste vídeo.");
-    const claim = await prisma.productVideo.updateMany({ where: { id: v.id, instagramCarouselId: null }, data: { instagramCarouselId: CLAIM } });
-    if (claim.count === 0) throw new Error("Este carrossel já foi publicado no Instagram (ou está a ser publicado).");
-    let mediaId: string;
-    try {
-      mediaId = await publishCarousel(cfg, v.id, v.carouselSlides, captionFor(v.scriptJson, v.product, "instagram"));
-    } catch (e) {
-      await prisma.productVideo.updateMany({ where: { id: v.id, instagramCarouselId: CLAIM }, data: { instagramCarouselId: null } });
-      throw e;
-    }
-    await prisma.productVideo.update({ where: { id: v.id }, data: { instagramCarouselId: mediaId, instagramCarouselAt: new Date() } });
-    refresh();
-    return { ok: "Carrossel publicado no Instagram." };
   } catch (e) {
     return fail(e);
   }

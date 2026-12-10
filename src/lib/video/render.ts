@@ -5,12 +5,12 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactElement } from "react";
 import { BRAND } from "@/lib/site";
-import { CtaFrame, HookFrame, SAFE, SceneFrame } from "./frames";
-import { CAROUSEL, VIDEO, ffmpegArgs, fitDurations, frameDurations, totalSeconds, voiceStarts } from "./plan";
+import { CtaFrame, HookFrame, SceneFrame } from "./frames";
+import { VIDEO, ffmpegArgs, fitDurations, frameDurations, totalSeconds, voiceStarts } from "./plan";
 import { musicWav, narrationLines } from "./audio";
 import { speak, ttsConfigured } from "./tts";
 import { fetchImageDataUri } from "./safe-fetch";
-import { slidePath, videoDir, videoPath } from "./storage";
+import { videoDir, videoPath } from "./storage";
 import type { VideoScript } from "./script";
 
 async function loadFonts() {
@@ -138,38 +138,12 @@ async function renderFrames(input: RenderInput, dir: string): Promise<string[]> 
   return files;
 }
 
-/** Instagram carousel: each frame cropped to 4:5 (the 1260px safe box fits inside 1350) as a JPEG, the only image type the API takes. */
-async function writeCarousel(videoId: string, frames: string[]): Promise<number> {
-  await mkdir(videoDir(), { recursive: true });
-  const top = Math.round(SAFE.top - (CAROUSEL.height - SAFE.height) / 2);
-  for (const [i, f] of frames.entries()) {
-    await run(["-y", "-v", "error", "-i", f, "-vf", `crop=${CAROUSEL.width}:${CAROUSEL.height}:0:${top}`, "-q:v", "2", slidePath(videoId, i + 1)]);
-  }
-  return frames.length;
-}
-
-/** Carousel only, for a video made before carousels existed. */
-export async function renderCarousel(input: RenderInput): Promise<number> {
-  const dir = await mkdtemp(path.join(tmpdir(), "mdv-carousel-"));
-  try {
-    return await writeCarousel(input.videoId, await renderFrames(input, dir));
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
-}
-
-/** Renders the script to <VIDEO_DIR>/<id>.mp4 (1080x1920, H.264, 30 fps, AAC: narration when Piper is set up + generated music) plus the carousel JPEGs. Temp files are always removed. */
-export async function renderVideo(input: RenderInput): Promise<{ fileName: string; durationSec: number; voice: boolean; slides: number | null }> {
+/** Renders the script to <VIDEO_DIR>/<id>.mp4 (1080x1920, H.264, 30 fps, AAC: narration when Piper is set up + generated music) Temp files are always removed. */
+export async function renderVideo(input: RenderInput): Promise<{ fileName: string; durationSec: number; voice: boolean }> {
   const { script } = input;
   const dir = await mkdtemp(path.join(tmpdir(), "mdv-video-"));
   try {
     const files = await renderFrames(input, dir);
-    // The carousel is a bonus: if it fails the video still ships and the admin can retry it.
-    const slides = await writeCarousel(input.videoId, files).catch((e) => {
-      console.error("video: carrossel falhou", e);
-      return null;
-    });
-
     // Narration first: each frame is stretched to fit its line, then the music is made to the final length.
     const voice = ttsConfigured();
     const lines = voice ? narrationLines(script) : [];
@@ -191,7 +165,7 @@ export async function renderVideo(input: RenderInput): Promise<{ fileName: strin
       await writeFile(dest, await readFile(tmpOut));
     });
     if ((await stat(dest)).size === 0) throw new Error("O ficheiro de vídeo ficou vazio.");
-    return { fileName: `${input.videoId}.mp4`, durationSec: duration, voice, slides };
+    return { fileName: `${input.videoId}.mp4`, durationSec: duration, voice };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

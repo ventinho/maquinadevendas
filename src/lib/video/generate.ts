@@ -3,10 +3,9 @@ import { rm } from "node:fs/promises";
 import { prisma } from "@/lib/prisma";
 import { priceOf, toComparable } from "@/lib/catalog";
 import { NICHES, nicheSlug } from "@/lib/site";
-import { renderCarousel, renderVideo, type RenderInput } from "./render";
+import { renderVideo, type RenderInput } from "./render";
 import { writeVideoScript, type VideoScript } from "./script";
-import { slidePath, videoPath } from "./storage";
-import { CAROUSEL } from "./plan";
+import { videoPath } from "./storage";
 import { endVideoJob, setVideoStep, type VideoSource } from "./progress";
 
 /** Script (Sonnet, logged in AgentRun) + render (ffmpeg). The row is saved either way: RENDERED, or FAILED with the script kept. */
@@ -37,13 +36,12 @@ async function build(p: ProductRow, step: (s: string) => Promise<void>): Promise
   try {
     const out = await renderVideo(input);
     await prisma.productVideo.create({
-      data: { id, productId: p.id, status: "RENDERED", scriptJson: meta, caption: run.caption, fileName: out.fileName, durationSec: out.durationSec, carouselSlides: out.slides },
+      data: { id, productId: p.id, status: "RENDERED", scriptJson: meta, caption: run.caption, fileName: out.fileName, durationSec: out.durationSec },
     });
     const audio = out.voice ? "com voz em inglês e música" : "só com música: a voz precisa de PIPER_PATH e PIPER_VOICE no .env";
     return { id, ok: true, message: `Vídeo gerado para "${p.title}" (${out.durationSec.toFixed(1).replace(".", ",")} s, ${audio}).` };
   } catch (e) {
     await rm(videoPath(id), { force: true }).catch(() => {});
-    for (let n = 1; n <= CAROUSEL.maxSlides; n++) await rm(slidePath(id, n), { force: true }).catch(() => {});
     const errorMessage = (e instanceof Error ? e.message : "Falha ao compor o vídeo.").slice(0, 500);
     console.error("video: render falhou", e);
     await prisma.productVideo.create({ data: { id, productId: p.id, status: "FAILED", scriptJson: meta, caption: run.caption, errorMessage } });
@@ -65,18 +63,6 @@ async function renderInputFor(p: ProductRow, videoId: string, script: VideoScrip
     priceLabel: priceOf(p.priceLabel, toComparable(p).specs),
     script,
   };
-}
-
-/** Builds the carousel of an existing video from its stored script (no new AI call). */
-export async function generateCarousel(videoId: string): Promise<number> {
-  const v = await prisma.productVideo.findUnique({ where: { id: videoId }, select: { status: true, scriptJson: true, productId: true } });
-  if (!v || v.status !== "RENDERED") throw new Error("Este vídeo já não existe ou não foi gerado com sucesso.");
-  const p = await loadProduct(v.productId);
-  if (!p) throw new Error("Este produto já não existe.");
-  const script = (v.scriptJson as unknown as StoredMeta).script as VideoScript;
-  const slides = await renderCarousel(await renderInputFor(p, videoId, script));
-  await prisma.productVideo.update({ where: { id: videoId }, data: { carouselSlides: slides } });
-  return slides;
 }
 
 export type StoredMeta = { script: { hook: string; postText?: string; scenes: { headline: string; line: string }[]; cta: string; hashtags: string[] }; run?: { costUsd: number; inputTokens: number; outputTokens: number } };

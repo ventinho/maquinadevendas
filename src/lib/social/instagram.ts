@@ -18,21 +18,6 @@ export function instagramConfig(env: Record<string, string | undefined> = proces
 }
 
 export const publicVideoUrl = (baseUrl: string, videoId: string) => `${baseUrl}/api/videos/${videoId}`;
-export const publicSlideUrl = (baseUrl: string, videoId: string, n: number) => `${baseUrl}/api/videos/${videoId}/slides/${n}`;
-
-/** One image container per slide (is_carousel_item, no caption), then the CAROUSEL container that carries the caption. */
-export function carouselRequests(cfg: InstagramConfig, videoId: string, slides: number, caption: string) {
-  const url = `https://${cfg.host}/${cfg.version}/${cfg.userId}/media`;
-  return {
-    url,
-    items: Array.from({ length: slides }, (_, i) =>
-      new URLSearchParams({ image_url: publicSlideUrl(cfg.baseUrl, videoId, i + 1), is_carousel_item: "true", access_token: cfg.token }),
-    ),
-    carousel: (children: string[]) =>
-      new URLSearchParams({ media_type: "CAROUSEL", children: children.join(","), caption: caption.slice(0, 2200), access_token: cfg.token }),
-  };
-}
-
 export function containerRequest(cfg: InstagramConfig, videoId: string, caption: string) {
   return {
     url: `https://${cfg.host}/${cfg.version}/${cfg.userId}/media`,
@@ -101,20 +86,4 @@ async function waitAndPublish(cfg: InstagramConfig, containerId: string, opts: P
     await new Promise((r) => setTimeout(r, opts.intervalMs));
   }
   throw new Error("O Instagram demorou demasiado a processar a publicação. Tente outra vez daqui a pouco.");
-}
-
-/** Publishes the slides of a video as one carousel post and returns the media id. */
-export async function publishCarousel(cfg: InstagramConfig, videoId: string, slides: number, caption: string, opts: PollOpts = { intervalMs: 5000, maxPolls: 60 }): Promise<string> {
-  if (slides < 2) throw new Error("Um carrossel precisa de pelo menos 2 imagens.");
-  const req = carouselRequests(cfg, videoId, slides, caption);
-  const children: string[] = [];
-  for (const body of req.items) {
-    const item = await call(req.url, { method: "POST", body });
-    if (!item.id) throw new Error("O Instagram não devolveu o identificador de uma imagem do carrossel.");
-    children.push(String(item.id));
-  }
-  const created = await call(req.url, { method: "POST", body: req.carousel(children) });
-  const containerId = String(created.id ?? "");
-  if (!containerId) throw new Error("O Instagram não devolveu o identificador do carrossel.");
-  return waitAndPublish(cfg, containerId, opts);
 }

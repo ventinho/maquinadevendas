@@ -20,7 +20,7 @@ export default function VideosPage() {
     <>
       <PageHead title="Vídeos" />
       <p className="-mt-3 mb-8 max-w-[70ch] text-sm text-ink-soft">
-        Gera um vídeo vertical em inglês (cerca de 20 s) com o que o produto faz e as suas vantagens, pronto para Instagram Reels e TikTok, e um carrossel de imagens 4:5 com as mesmas cenas para o feed do Instagram.
+        Gera um vídeo vertical em inglês (cerca de 20 s) com o que o produto faz e as suas vantagens, pronto para Instagram Reels e TikTok.
         Nada é publicado sem um clique e uma confirmação. A legenda inclui sempre o aviso de afiliado.
       </p>
       <Suspense fallback={<TableSkeleton rows={8} />}>
@@ -60,8 +60,6 @@ async function Videos() {
       createdLabel: formatDateTime(v.createdAt),
       errorMessage: v.errorMessage,
       instagram: v.instagramMediaId ? { id: v.instagramMediaId, at: v.instagramPublishedAt ? formatDateTime(v.instagramPublishedAt) : null } : null,
-      carouselSlides: v.carouselSlides ?? 0,
-      carousel: v.instagramCarouselId ? { id: v.instagramCarouselId, at: v.instagramCarouselAt ? formatDateTime(v.instagramCarouselAt) : null } : null,
       tiktok: v.tiktokPublishId ? { id: v.tiktokPublishId, at: v.tiktokPublishedAt ? formatDateTime(v.tiktokPublishedAt) : null } : null,
     };
   });
