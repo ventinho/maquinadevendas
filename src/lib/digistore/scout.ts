@@ -78,7 +78,7 @@ async function verifiedImage(urls: string[]): Promise<string | null> {
   const { publicFetch } = await import("@/lib/outreach/web");
   for (const url of urls) {
     const r = await publicFetch(url, { maxBytes: 3_000_000, timeoutMs: 15_000 });
-    if (r && r.status < 400 && r.contentType.startsWith("image/") && r.body.length > 5_000) return url;
+    if (r && r.status < 400 && r.contentType.startsWith("image/") && r.body.length > 5_000) return (await import("@/lib/image-store")).keepImage(url);
   }
   return null;
 }

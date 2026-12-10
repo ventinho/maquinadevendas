@@ -42,7 +42,8 @@ export async function fillMissingImages(): Promise<TaskResult> {
   const filled: string[] = [];
   for (const p of products) {
     const page = await fetchSalesPage(landingUrl(p.affiliateUrl, p.id));
-    const imageUrl = page?.images[0];
+    const { keepImage } = await import("@/lib/image-store");
+    const imageUrl = page?.images[0] && (await keepImage(page.images[0]));
     if (!imageUrl) continue;
     await prisma.product.update({ where: { id: p.id }, data: { imageUrl } });
     filled.push(p.title);
