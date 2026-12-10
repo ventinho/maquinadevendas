@@ -128,6 +128,8 @@ model Business {
   id        String   @id @default(cuid())
   ref       String   @unique
   country   String
+  /// Geofabrik extract it came from, e.g. "north-america/us/texas"
+  region    String   @default("")
   city      String?
   name      String
   website   String
@@ -137,6 +139,7 @@ model Business {
   createdAt DateTime @default(now())
 
   @@index([country])
+  @@index([region])
   @@index([domain])
 }
 
