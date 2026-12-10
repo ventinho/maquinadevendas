@@ -6,17 +6,23 @@ import { prisma } from "@/lib/prisma";
 
 export type Candidate = { name: string; website: string; email: string | null; category: string; ref: string };
 
+// Only countries listed in markets.ts (B2B email allowed without prior consent). Rotation mixes countries.
 const DEFAULT_CITIES = [
-  "Manchester", "Leeds", "Bristol", "Birmingham", "Glasgow", "Edinburgh", "Liverpool", "Sheffield", "Newcastle upon Tyne", "Nottingham",
-  "Leicester", "Cardiff", "Belfast", "Southampton", "Brighton and Hove", "Cambridge", "Oxford", "Reading", "York", "Aberdeen",
-]
-  .map((c) => `${c}, United Kingdom`)
-  .join("; ");
+  "Manchester, United Kingdom", "New York, United States", "São Paulo, Brazil", "Dublin, Ireland", "Leeds, United Kingdom",
+  "Los Angeles, United States", "Rio de Janeiro, Brazil", "Lisbon, Portugal", "Bristol, United Kingdom", "Chicago, United States",
+  "Belo Horizonte, Brazil", "Paris, France", "Birmingham, United Kingdom", "Houston, United States", "Curitiba, Brazil",
+  "Stockholm, Sweden", "Glasgow, United Kingdom", "Austin, United States", "Porto Alegre, Brazil", "Brussels, Belgium",
+  "Edinburgh, United Kingdom", "Miami, United States", "Brasília, Brazil", "Liverpool, United Kingdom", "Seattle, United States",
+  "Sheffield, United Kingdom", "Boston, United States", "Newcastle upon Tyne, United Kingdom", "San Francisco, United States",
+  "Nottingham, United Kingdom", "Denver, United States", "Leicester, United Kingdom", "Cardiff, United Kingdom", "Belfast, United Kingdom",
+  "Southampton, United Kingdom", "Brighton and Hove, United Kingdom", "Cambridge, United Kingdom", "Oxford, United Kingdom",
+  "Reading, United Kingdom", "York, United Kingdom", "Aberdeen, United Kingdom",
+].join("; ");
 
 // Kinds of business with their own website that may need scheduling, invoicing or client tools.
 const KINDS = ['["office"]', '["craft"]', '["healthcare"]', '["amenity"~"^(clinic|dentist|veterinary|coworking_space|driving_school|language_school|music_school)$"]'];
 
-/** OUTREACH_CITIES: "City, Country; City, Country". UK by default (B2B rules there are clear for limited companies). */
+/** OUTREACH_CITIES: "City, Country; City, Country". Countries outside markets.ts are refused by the prospector. */
 export const outreachCities = () =>
   (process.env.OUTREACH_CITIES?.trim() || DEFAULT_CITIES)
     .split(";")
@@ -66,19 +72,25 @@ export async function findBusinesses(city: string): Promise<Candidate[]> {
   const id = await areaId(city);
   const sets = KINDS.map((k) => `nwr(area.a)${k}["name"]["website"];nwr(area.a)${k}["name"]["contact:website"];`).join("");
   const query = `[out:json][timeout:120];area(${id})->.a;(${sets});out tags 1000;`;
-  // The main public instance is often overloaded (502/504): fall back to a public mirror.
-  let res: Response | null = null;
-  for (const host of ["https://overpass-api.de", "https://overpass.kumi.systems"]) {
-    res = await fetch(`${host}/api/interpreter`, {
+  // The main public instance is often overloaded (502/504) and a mirror may answer 200 with an HTML error page:
+  // only a JSON answer counts; otherwise the mirror, then the main one again after a pause.
+  type Answer = { elements?: { type: string; id: number; tags?: Record<string, string> }[] };
+  let json: Answer | null = null;
+  let last = "sem resposta";
+  for (const [i, host] of ["https://overpass-api.de", "https://overpass.kumi.systems", "https://overpass-api.de"].entries()) {
+    if (i === 2) await new Promise((r) => setTimeout(r, 30_000));
+    const res = await fetch(`${host}/api/interpreter`, {
       method: "POST",
       headers: { "user-agent": ua(), "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ data: query }),
       signal: AbortSignal.timeout(150_000),
     }).catch(() => null);
-    if (res?.ok) break;
+    last = res ? String(res.status) : "sem resposta";
+    if (!res?.ok || !res.headers.get("content-type")?.includes("json")) continue;
+    json = (await res.json().catch(() => null)) as Answer | null;
+    if (json) break;
   }
-  if (!res?.ok) throw new Error(`O Overpass (OpenStreetMap) respondeu ${res?.status ?? "sem resposta"}. Volta a tentar no próximo ciclo.`);
-  const json = (await res.json()) as { elements?: { type: string; id: number; tags?: Record<string, string> }[] };
+  if (!json) throw new Error(`O Overpass (OpenStreetMap) não devolveu a lista (${last}). Volta a tentar no próximo ciclo.`);
   return (json.elements ?? []).flatMap((e) => {
     const t = e.tags ?? {};
     const website = t.website || t["contact:website"];

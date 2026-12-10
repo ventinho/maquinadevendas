@@ -67,3 +67,19 @@ test("links de contacto: só do próprio site, no máximo 3", () => {
   const html = `<a href="/contact-us">Contact</a><a href="https://other.com/contact">x</a><a href="/about">About us</a><a href="/blog">Blog</a><a class="n" href="https://www.acme.com/get-in-touch#f">Talk</a>`;
   assert.deepEqual(contactLinks(html, "https://acme.com/"), ["https://acme.com/contact-us", "https://acme.com/about", "https://www.acme.com/get-in-touch"]);
 });
+
+test("mercados: sinal de sociedade e primeira pessoa por país", async () => {
+  const { marketOf } = await import("./markets.ts");
+  const br = marketOf("São Paulo, Brazil")!;
+  assert.ok(corporateSignal("Acme Serviços Ltda — CNPJ 12.345.678/0001-90", br.corporate));
+  assert.ok(!corporateSignal("Consultoria da Ana", br.corporate));
+  assert.ok(corporateSignal("Acme Inc. All rights reserved", marketOf("Austin, United States")!.corporate));
+  assert.ok(corporateSignal("Atelier Dupont SARL au capital de 10 000 €", marketOf("Paris, France")!.corporate));
+  assert.ok(!corporateSignal("Elle a sa boutique", marketOf("Paris, France")!.corporate));
+  assert.equal(marketOf("Berlin, Germany"), null);
+  assert.equal(marketOf("Lisbon, Portugal")!.locale, "pt-br");
+  const pt = "A Plainspecx tem uma comparação lado a lado de ferramentas de faturação para pequenas equipas. ".repeat(4);
+  assert.deepEqual(copyProblems("faturação comparada", pt, br.firstPerson), []);
+  assert.ok(copyProblems("x", pt + " Nós achamos útil.", br.firstPerson).includes("primeira pessoa"));
+  assert.ok(copyProblems("x", pt + " Nosso site.", br.firstPerson).includes("primeira pessoa"));
+});

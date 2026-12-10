@@ -90,7 +90,8 @@ export function pickRoleEmail(emails: string[], domain: string): string | null {
  * UK rules (PECR) allow B2B email without prior consent only to corporate subscribers (limited companies, LLPs, plc);
  * sole traders and partnerships count as individuals. A registered-company footer is the signal used here.
  */
-export function corporateSignal(text: string): boolean {
+export function corporateSignal(text: string, patterns?: RegExp[]): boolean {
+  if (patterns) return patterns.some((p) => p.test(text));
   return /\b(registered in (england|scotland|wales|northern ireland)|company (registration )?(no\.?|number)|registered (office|company)|\bltd\b|\blimited\b|\bllp\b|\bplc\b)/i.test(text);
 }
 
@@ -129,27 +130,35 @@ export function contactLinks(html: string, baseUrl: string): string[] {
 }
 
 /** Problems that make a draft unusable; empty = fine. Same voice rules as the rest of the site. */
-export function copyProblems(subject: string, body: string): string[] {
+export function copyProblems(subject: string, body: string, firstPerson = /\b(I|[Ww]e|[Mm]y|[Oo]urs?|[Uu]s|I'm|[Ww]e're|I've)\b/): string[] {
   const out: string[] = [];
   const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
   if (words(body) < 35 || words(body) > 150) out.push("tamanho do texto");
   if (words(subject) < 1 || words(subject) > 8) out.push("assunto");
   const all = `${subject} ${body}`;
-  if (/\b(I|[Ww]e|[Mm]y|[Oo]urs?|[Uu]s|I'm|[Ww]e're|I've)\b/.test(all)) out.push("primeira pessoa");
+  if (firstPerson.test(all)) out.push("primeira pessoa");
   if (/https?:\/\/|www\./i.test(all)) out.push("contém links");
   if (/\b(amazing|game[- ]?changer|revolutionary|incredible|unbelievable|must[- ]have|limited time|act now|guaranteed|free money)\b/i.test(all)) out.push("linguagem exagerada");
   return out;
 }
 
 /** Final text: body, affiliate disclosure, comparison link, sender identity, postal address and opt-out link. */
-export function composeEmail(p: { body: string; brand: string; site: string; pageUrl: string; postalAddress: string; unsubscribeUrl: string }): string {
+export type FooterText = { disclosure: (brand: string) => string; compare: string; stop: string };
+const EN_FOOTER: FooterText = {
+  disclosure: (b) => `${b} is an independent comparison site and may earn a commission if a purchase is made through links on it. This never changes the comparison.`,
+  compare: "Side-by-side comparison",
+  stop: "To stop receiving these emails",
+};
+
+export function composeEmail(p: { body: string; brand: string; site: string; pageUrl: string; postalAddress: string; unsubscribeUrl: string; footer?: FooterText }): string {
+  const f = p.footer ?? EN_FOOTER;
   return [
     p.body.trim(),
-    `${p.brand} is an independent comparison site and may earn a commission if a purchase is made through links on it. This never changes the comparison.`,
-    `Side-by-side comparison: ${p.pageUrl}`,
+    f.disclosure(p.brand),
+    `${f.compare}: ${p.pageUrl}`,
     "--",
     `${p.brand} · ${p.site}`,
     p.postalAddress.trim(),
-    `To stop receiving these emails: ${p.unsubscribeUrl}`,
+    `${f.stop}: ${p.unsubscribeUrl}`,
   ].join("\n\n");
 }

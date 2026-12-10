@@ -10,6 +10,7 @@ import { autoSpentTodayUsd, dailyBudgetUsd, startOfUtcDay } from "@/lib/autopilo
 import type { TaskResult } from "@/lib/autopilot/tasks";
 import { findBusinesses, nextCity, type Candidate } from "./discover";
 import { isRegisteredCompany } from "./companies-house";
+import { marketOf, type Market } from "./markets";
 import { contactLinks, copyProblems, corporateSignal, domainOf, extractEmails, htmlToText, pickRoleEmail } from "./parse";
 import { publicFetch } from "./web";
 
@@ -36,12 +37,12 @@ async function page(url: string) {
 
 /** Homepage, then its contact/about links and the usual paths, until a role address on the company's domain turns up.
  * The company signal (Ltd, company number) is looked for in every page read, footer included. */
-async function inspect(c: Candidate, domain: string): Promise<{ text: string; email: string | null; corporate: boolean } | null> {
+async function inspect(c: Candidate, domain: string, m: Market): Promise<{ text: string; email: string | null; corporate: boolean } | null> {
   const base = /^https?:\/\//i.test(c.website) ? c.website : `https://${c.website}`;
   const home = await page(base);
   if (!home) return null;
   const full = htmlToText(home);
-  let corporate = corporateSignal(full);
+  let corporate = corporateSignal(full, m.corporate);
   let email = (c.email && pickRoleEmail([c.email], domain)) || pickRoleEmail(extractEmails(home), domain);
   const fallback = ["/contact", "/contact-us", "/about", "/about-us", "/get-in-touch"].map((p) => new URL(p, base).toString());
   for (const url of [...new Set([...contactLinks(home, base), ...fallback])].slice(0, 5)) {
@@ -49,7 +50,7 @@ async function inspect(c: Candidate, domain: string): Promise<{ text: string; em
     const html = await page(url);
     if (!html) continue;
     email ||= pickRoleEmail(extractEmails(html), domain);
-    corporate ||= corporateSignal(htmlToText(html));
+    corporate ||= corporateSignal(htmlToText(html), m.corporate);
   }
   return { text: full.slice(0, 4000), email, corporate };
 }
@@ -64,7 +65,7 @@ async function hasMx(email: string) {
 
 type DraftResult = { fit: true; product: string } | { fit: false; reason: string };
 
-async function writeDraft(c: Candidate, domain: string, email: string, text: string, offers: Offer[]): Promise<DraftResult> {
+async function writeDraft(c: Candidate, domain: string, email: string, text: string, offers: Offer[], city: string, m: Market): Promise<DraftResult> {
   const model = MODELS.deep;
   return recordRun<DraftResult>({ agentName: "prospector", actionType: "draft_outreach", niche: "B2B_SAAS", model }, async () => {
     const { out, usage } = await callStructured(Draft, {
@@ -77,7 +78,8 @@ Rules:
 - fit=true only when the website clearly shows a need the product category serves (e.g. invoicing, scheduling, hiring, many staff, online bookings). Otherwise fit=false and say why in reason. When in doubt, fit=false.
 - signals: 1 to 3 short, concrete observations taken from the website text that justify the fit. Never invent facts.
 - Body: 50 to 110 words, plain text, addressed to the team (no personal names), written in the third person as ${BRAND} (never "I", "we", "our", "us"). Mention one or two of the signals, name the product and say ${BRAND} has a side-by-side comparison of it against alternatives. End with one soft yes/no question. No URLs, no sign-off, no discounts, no urgency, no claims beyond the product data.
-- Subject: 2 to 6 words, lower case, plain, not clickbait.`,
+- Subject: 2 to 6 words, lower case, plain, not clickbait.
+- Write the subject and body in ${m.language} (this replaces the US English rule above), still in the third person with no first-person words; the product names stay as they are. reason and signals stay in English.`,
       messages: [
         {
           role: "user",
@@ -101,11 +103,11 @@ ${offers.map((o) => `- slug: ${o.slug} | ${o.title} (${o.tab}) | ${o.summary} | 
       if (!out.fit) return { usage, summary: `Sem encaixe para ${domain}: ${out.reason}`.slice(0, 300), result: { fit: false as const, reason: out.reason } };
       const offer = offers.find((o) => o.slug === out.productSlug);
       if (!offer) throw new AgentError("O rascunho indicou um produto que não está na lista.", usage);
-      const problems = copyProblems(out.subject, out.body);
+      const problems = copyProblems(out.subject, out.body, m.firstPerson);
       if (problems.length) throw new AgentError(`O rascunho não cumpre as regras (${problems.join(", ")}).`, usage);
       const signals = out.signals.slice(0, 3).map((s) => s.slice(0, 200));
       const lead = await prisma.lead.create({
-        data: { domain, companyName: c.name.slice(0, 200), website: c.website.slice(0, 500), email, category: c.category, sourceRef: c.ref, signalsJson: signals, status: "DRAFTED" },
+        data: { domain, companyName: c.name.slice(0, 200), website: c.website.slice(0, 500), email, city, category: c.category, sourceRef: c.ref, signalsJson: signals, status: "DRAFTED" },
       });
       await prisma.outreachEmail.create({
         data: { leadId: lead.id, productId: offer.id, toEmail: email, subject: out.subject.slice(0, 150), body: out.body.slice(0, 2000) },
@@ -173,6 +175,8 @@ async function draftOnce(): Promise<TaskResult> {
   }));
 
   const city = await nextCity();
+  const market = marketOf(city);
+  if (!market) return { status: "FAILED", summary: `${city}: país fora da lista autorizada (Reino Unido, EUA, Irlanda, Suécia, Brasil, Portugal, França, Bélgica). Corrija OUTREACH_CITIES.` };
   const found = await findBusinesses(city);
   const byDomain = new Map<string, Candidate>();
   for (const c of found) {
@@ -199,15 +203,15 @@ async function draftOnce(): Promise<TaskResult> {
       skipped.push({ domain, reason });
       await skip(c, domain, reason, city);
     };
-    const site = await inspect(c, domain);
+    const site = await inspect(c, domain, market);
     if (!site) { await note("o site não respondeu"); continue; }
     if (!site.email) { await note("sem email geral da empresa (info@, sales@...) no site"); continue; }
-    if (requireCompany && !site.corporate && !(await isRegisteredCompany(c.name))) { await note("sem sinal de sociedade (Ltd, LLP, número de empresa): pode ser empresário em nome individual"); continue; }
+    if (requireCompany && !site.corporate && !(market.code === "uk" && (await isRegisteredCompany(c.name)))) { await note("sem sinal de sociedade (Ltd, Inc, Ltda, SARL, número de empresa): pode ser empresário em nome individual"); continue; }
     if (!(await hasMx(site.email))) { await note("o domínio do email não recebe correio (sem MX)"); continue; }
     // The task's estimate covers ~3 drafts; up to MAX_ATTEMPTS model calls can happen, so re-check the budget each time.
     if ((await autoSpentTodayUsd()) + DRAFT_COST_USD > dailyBudgetUsd()) break;
     try {
-      const r = await writeDraft(c, domain, site.email, site.text, offers);
+      const r = await writeDraft(c, domain, site.email, site.text, offers, city, market);
       if (r.fit) drafted.push({ company: c.name, email: site.email, product: r.product });
       else await note(`sem encaixe: ${r.reason}`.slice(0, 300));
     } catch (e) {
