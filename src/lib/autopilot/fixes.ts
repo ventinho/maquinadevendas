@@ -5,14 +5,11 @@ const VPS = "na VPS (/opt/maquinadevendas)";
 const RULES: [RegExp, string][] = [
   [/sessão da digistore24 fechada/i, "Abra “Abrir o browser da VPS” (cartão Sessão da Digistore24), entre na Digistore24 e depois carregue em “Correr agora” nesse cartão."],
   [/browser da vps indisponível|ECONNREFUSED|getaddrinfo|9223|CDP|WebSocket/i, `O contentor do browser parou. Peça ao Claude para o reiniciar ${VPS}: docker compose … up -d browser.`],
-  // YouTube and Pinterest first: their messages also contain words ("refresh", "token") that the generic rules below catch.
+  // YouTube first: their messages also contain words ("refresh", "token") that the generic rules below catch.
   [/youtube.*(audit|privad)|privado.*youtube/i, "O YouTube bloqueia em privado os uploads de projetos da API sem auditoria. Peça a auditoria no formulário “YouTube API Services - Audit and Quota Extension Form” (support.google.com/youtube/contact/yt_api_form) para o projeto Google Cloud desta app. Enquanto não passa, os vídeos podem ser publicados à mão no YouTube Studio (botão Descarregar MP4 em Vídeos). Depois da auditoria, carregue em “Publicar no YouTube” num vídeo: se sair público, o agente retoma."],
   [/youtube não está configurado|YOUTUBE_/i, "Faltam YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET ou YOUTUBE_REFRESH_TOKEN no .env da VPS."],
   [/youtube.*(quota|limite)/i, "Limite diário do YouTube: não é preciso fazer nada, o agente tenta outra vez na próxima execução."],
   [/youtube/i, "Verifique a autorização do YouTube: se o token foi recusado, gere um novo YOUTUBE_REFRESH_TOKEN (com o ecrã de consentimento em “Em produção”, senão expira em 7 dias) e atualize o .env da VPS."],
-  [/pinterest não está configurado|PINTEREST_/i, "Faltam PINTEREST_APP_ID, PINTEREST_APP_SECRET, PINTEREST_REFRESH_TOKEN ou o board do nicho (PINTEREST_BOARD_B2B, PINTEREST_BOARD_WELLNESS, só números) no .env da VPS."],
-  [/pinterest.*limite/i, "Limite de pedidos do Pinterest: não é preciso fazer nada, o agente tenta outra vez na próxima execução."],
-  [/pinterest/i, "Verifique a app do Pinterest: com acesso “Trial” os pins só ficam visíveis para si (sandbox) e o Pinterest pode recusar; peça o acesso “Standard” em developers.pinterest.com. Se o token foi recusado, gere um novo PINTEREST_REFRESH_TOKEN (dura 60 dias e renova-se a cada uso) e atualize o .env da VPS."],
   [/excesso de publicações|spam_risk|rate.?limit|too many/i, "Limite diário da rede: não é preciso fazer nada, o agente tenta outra vez na próxima execução."],
   [/tiktok não está configurado|TIKTOK_/i, "Faltam TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET ou TIKTOK_REFRESH_TOKEN no .env da VPS."],
   [/refresh_token|invalid_grant|access_token_invalid|scope_not_authorized/i, "A autorização do TikTok expirou: volte a autorizar a app do TikTok e atualize TIKTOK_REFRESH_TOKEN no .env da VPS."],

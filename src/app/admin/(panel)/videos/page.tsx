@@ -6,7 +6,6 @@ import { formatDateTime, formatUsd } from "@/lib/format";
 import { instagramConfig } from "@/lib/social/instagram";
 import { tiktokConfigured } from "@/lib/social/tiktok-token";
 import { youtubeConfigured } from "@/lib/social/youtube-token";
-import { pinterestConfigured } from "@/lib/social/pinterest-token";
 import type { StoredMeta } from "@/lib/video/generate";
 import { captionFor, linksFor } from "@/lib/video/captions";
 import { VideoCard, type VideoItem } from "@/components/admin/VideoCard";
@@ -34,7 +33,7 @@ export default function VideosPage() {
 
 async function Videos() {
   await connection();
-  const [products, videos, jobs, pinned, published] = await Promise.all([
+  const [products, videos, jobs] = await Promise.all([
     prisma.product.findMany({
       where: { status: { in: ["PUBLISHED", "DRAFT"] } },
       orderBy: [{ niche: "asc" }, { title: "asc" }],
@@ -42,8 +41,6 @@ async function Videos() {
     }),
     prisma.productVideo.findMany({ orderBy: { createdAt: "desc" }, take: 30, include: { product: { select: { id: true, title: true, status: true, niche: true, slug: true } } } }),
     activeVideoJobs(),
-    prisma.product.count({ where: { status: "PUBLISHED", pinterestPublishedAt: { not: null } } }),
-    prisma.product.count({ where: { status: "PUBLISHED" } }),
   ]);
   const igReady = instagramConfig() !== null;
   const ttReady = tiktokConfigured();
@@ -78,7 +75,7 @@ async function Videos() {
         </p>
       )}
       <p className="mb-4 text-xs text-ink-soft">
-        claude-sonnet-4-6 · cerca de 0,01 a 0,03 US$ por guião · Instagram: {igReady ? "configurado" : "não configurado"} · TikTok: {ttReady ? "configurado" : "não configurado"} · YouTube: {ytReady ? "configurado" : "não configurado"} · Pinterest: {pinterestConfigured() ? `configurado, ${pinned} de ${published} produtos com pin` : "não configurado"}
+        claude-sonnet-4-6 · cerca de 0,01 a 0,03 US$ por guião · Instagram: {igReady ? "configurado" : "não configurado"} · TikTok: {ttReady ? "configurado" : "não configurado"} · YouTube: {ytReady ? "configurado" : "não configurado"}
       </p>
       <VideoGenerate
         disabled={!process.env.ANTHROPIC_API_KEY}

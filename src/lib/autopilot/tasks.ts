@@ -115,15 +115,6 @@ export const TASKS = [
     run: async () => (await import("@/lib/social/youtube-auto")).publishPendingYouTube(),
   },
   {
-    key: "pinterest-publisher",
-    action: "publish_pinterest_pins",
-    name: "Pinterest",
-    description: "Cria um pin por produto publicado (imagem do produto no site e link para a página do produto), até 5 por execução, no board do nicho (PINTEREST_BOARD_B2B / PINTEREST_BOARD_WELLNESS). Não gasta créditos da API.",
-    everyMin: 60,
-    estCostUsd: 0,
-    run: async () => (await import("@/lib/social/pinterest-auto")).publishPendingPinterest(),
-  },
-  {
     key: "instagram-token",
     action: "refresh_instagram_token",
     name: "Token do Instagram",

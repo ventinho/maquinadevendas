@@ -64,9 +64,6 @@ model Product {
   faqJson          Json?
   /// factsHash() of the English copy the FAQ was written from; a different hash means the FAQ is stale
   faqHash          String?
-  /// Pinterest pin id; "PENDING" while a pin is being created
-  pinterestPinId       String?
-  pinterestPublishedAt DateTime?
   affiliateUrl     String
   /// Links de afiliado por língua do site ({ "fr": "https://…" }); sem entrada usa-se affiliateUrl.
   affiliateUrls    Json          @default("{}")
