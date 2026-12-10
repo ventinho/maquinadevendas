@@ -1,0 +1,92 @@
+import { lookup } from "node:dns/promises";
+import { prisma } from "@/lib/prisma";
+import type { TaskResult } from "@/lib/autopilot/tasks";
+
+// Drives the Chromium of the `browser` container (deploy/browser) over the Chrome DevTools Protocol.
+// Chrome only accepts an IP or "localhost" as Host, so the service name is resolved to its IP first.
+const HOST = process.env.BROWSER_CDP_HOST ?? "browser";
+const PORT = Number(process.env.BROWSER_CDP_PORT ?? 9223);
+export const DASHBOARD_URL = "https://www.digistore24-app.com/pt/affiliate/v1/app/analytics/dashboard";
+export const SESSION_KEY = "digistore:session";
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type Evaluate = <T = unknown>(expression: string) => Promise<T>;
+
+async function connect() {
+  const { address } = await lookup(HOST, { family: 4 });
+  const base = `${address}:${PORT}`;
+  const version = (await (await fetch(`http://${base}/json/version`, { signal: AbortSignal.timeout(5000) })).json()) as { webSocketDebuggerUrl: string };
+  const ws = new WebSocket(version.webSocketDebuggerUrl.replace(/^ws:\/\/[^/]+/, `ws://${base}`));
+  await new Promise<void>((resolve, reject) => {
+    ws.onopen = () => resolve();
+    ws.onerror = () => reject(new Error("Não foi possível ligar ao browser da VPS."));
+  });
+  let seq = 0;
+  const pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void }>();
+  ws.onmessage = (e) => {
+    const m = JSON.parse(String(e.data));
+    const p = m.id ? pending.get(m.id) : undefined;
+    if (!p) return;
+    pending.delete(m.id);
+    if (m.error) p.reject(new Error(m.error.message));
+    else p.resolve(m.result);
+  };
+  const send = (method: string, params: object = {}, sessionId?: string): Promise<any> =>
+    new Promise((resolve, reject) => {
+      const id = ++seq;
+      const timer = setTimeout(() => pending.delete(id) && reject(new Error(`${method}: sem resposta do browser`)), 60_000);
+      pending.set(id, { resolve: (v) => (clearTimeout(timer), resolve(v)), reject: (e) => (clearTimeout(timer), reject(e)) });
+      ws.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+  return { send, close: () => ws.close() };
+}
+
+/** Opens `url` in a new tab of the shared profile (same cookies as the noVNC window), runs `fn`, closes the tab. */
+export async function withPage<T>(url: string, fn: (evaluate: Evaluate) => Promise<T>): Promise<T> {
+  const c = await connect();
+  const { targetId } = await c.send("Target.createTarget", { url });
+  try {
+    const { sessionId } = await c.send("Target.attachToTarget", { targetId, flatten: true });
+    const evaluate: Evaluate = async (expression) => {
+      const r = await c.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId);
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+      return r.result.value;
+    };
+    for (let i = 0; i < 30 && (await evaluate("document.readyState").catch(() => "")) !== "complete"; i++) await sleep(1000);
+    await sleep(5000); // the Digistore24 app is an SPA: let it render and redirect to the login if the session is gone
+    return await fn(evaluate);
+  } finally {
+    await c.send("Target.closeTarget", { targetId }).catch(() => {});
+    c.close();
+  }
+}
+
+export type SessionState = { open: boolean; at: string; error?: string };
+
+export async function readSessionState(): Promise<SessionState | null> {
+  const row = await prisma.appState.findUnique({ where: { key: SESSION_KEY } });
+  try {
+    return row ? (JSON.parse(row.value) as SessionState) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Hourly: reloading the dashboard keeps the Digistore24 session alive (it drops after ~3.5 h idle). */
+export async function refreshDigistoreSession(): Promise<TaskResult> {
+  let state: SessionState;
+  try {
+    const loggedOut = await withPage(DASHBOARD_URL, (evaluate) =>
+      evaluate<boolean>(`!!document.querySelector('input[type=password]') || /login|signin|auth/i.test(location.host + location.pathname)`),
+    );
+    state = { open: !loggedOut, at: new Date().toISOString() };
+  } catch (e) {
+    state = { open: false, at: new Date().toISOString(), error: (e instanceof Error ? e.message : String(e)).slice(0, 300) };
+  }
+  const value = JSON.stringify(state);
+  await prisma.appState.upsert({ where: { key: SESSION_KEY }, create: { key: SESSION_KEY, value }, update: { value } });
+  if (state.error) return { status: "FAILED", summary: `Browser da VPS indisponível: ${state.error}` };
+  return state.open
+    ? { status: "SUCCESS", summary: "Sessão da Digistore24 aberta; painel recarregado." }
+    : { status: "FAILED", summary: "Sessão da Digistore24 fechada: entre pelo botão “Abrir o browser da VPS”." };
+}

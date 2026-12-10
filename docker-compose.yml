@@ -10,6 +10,14 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - videos:/app/data/videos
+  # Chromium with the Digistore24 session (src/lib/digistore/browser.ts). No published ports.
+  browser:
+    build: ./deploy/browser
+    restart: unless-stopped
+    shm_size: 512m
+    volumes:
+      - browser_profile:/data
 
 volumes:
   videos:
+  browser_profile:

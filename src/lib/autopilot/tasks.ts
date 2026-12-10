@@ -78,6 +78,15 @@ export const TASKS = [
     estCostUsd: 0,
     run: async () => (await import("@/lib/social/instagram-token")).refreshInstagramToken(),
   },
+  {
+    key: "digistore-session",
+    action: "refresh_digistore_session",
+    name: "Sessão da Digistore24",
+    description: "Recarrega o painel da Digistore24 no browser da VPS para a sessão não expirar. Se a sessão fechar, entre outra vez pelo botão abaixo. Não gasta créditos da API.",
+    everyMin: 60,
+    estCostUsd: 0,
+    run: async () => (await import("@/lib/digistore/browser")).refreshDigistoreSession(),
+  },
 ] as const satisfies readonly Task[];
 
 export type TaskKey = (typeof TASKS)[number]["key"];

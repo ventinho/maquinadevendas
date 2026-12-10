@@ -133,8 +133,14 @@ async function Activity() {
                   <StatusMark status={l.status} /> {l.summary}
                 </p>
               )}
-              <div className="mt-auto pt-1">
+              <div className="mt-auto flex flex-wrap gap-2 pt-1">
                 <RunNow taskKey={t.key} />
+                {t.key === "digistore-session" && (
+                  // Served by Caddy (noVNC of the VPS browser), not by Next: a plain link.
+                  <a href="/admin/browser/vnc.html?path=admin/browser/websockify&autoconnect=1&resize=scale" target="_blank" rel="noopener" className={btnQuiet}>
+                    Abrir o browser da VPS
+                  </a>
+                )}
               </div>
             </article>
           );

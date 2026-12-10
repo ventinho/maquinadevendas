@@ -30,6 +30,13 @@ plainspecx.com {
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
 	}
+	# Remote view of the Digistore24 browser (noVNC), only with a valid admin session.
+	handle_path /admin/browser/* {
+		forward_auth web:3000 {
+			uri /api/admin/browser-auth
+		}
+		reverse_proxy browser:6080
+	}
 	reverse_proxy web:3000
 }
 
