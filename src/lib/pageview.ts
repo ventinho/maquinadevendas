@@ -1,6 +1,30 @@
-// Pure helpers for the page-view counter (node:test loads this file).
+import { createHmac } from "node:crypto";
+
+// Pure helpers for the page-view and click counters (node:test loads this file).
 
 export const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|headless|lighthouse|monitor/i;
+
+/**
+ * Not a person: declared bots, plus what the link scanners seen on 2026-12-08/10 sent. Browsers years out of date
+ * (Chrome < 115, Firefox < 100), the iPhone that Chrome DevTools emulates (iOS 13.2.3) and tools that add
+ * "compatible;" to a Chrome string (BuiltWith).
+ * shortcut: fixed version floors; raise them about once a year.
+ */
+export function isAutomated(ua: string): boolean {
+  if (!ua || BOT_UA.test(ua)) return true;
+  const chrome = Number(ua.match(/Chrome\/(\d+)/)?.[1]);
+  const firefox = Number(ua.match(/Firefox\/(\d+)/)?.[1]);
+  if ((chrome && chrome < 115) || (firefox && firefox < 100)) return true;
+  return /iPhone OS 13_2_3 /.test(ua) || /like Gecko; compatible;/.test(ua);
+}
+
+/** The admin browses with a session or remembered-device cookie: those visits and clicks are not counted. */
+export const isAdminRequest = (cookie: string | null, names: string[]) =>
+  !!cookie && cookie.split(";").some((c) => names.includes(c.split("=")[0].trim()));
+
+/** Daily one-way visitor id (IP + user agent + UTC day); the same person cannot be followed to the next day. */
+export const visitorId = (salt: string, ip: string, ua: string, day = new Date().toISOString().slice(0, 10)) =>
+  createHmac("sha256", salt).update(`${ip}|${ua}|${day}`).digest("hex").slice(0, 32);
 
 export function deviceOf(ua: string): "mobile" | "tablet" | "desktop" {
   if (/ipad|tablet|(android(?!.*mobile))/i.test(ua)) return "tablet";

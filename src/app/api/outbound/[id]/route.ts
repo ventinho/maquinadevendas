@@ -1,6 +1,27 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { affiliateUrlFor, buildAffiliateUrl, hashIp } from "@/lib/outbound";
+import { ADMIN_COOKIE, DEVICE_COOKIE } from "@/lib/auth";
+import { clientIp } from "@/lib/rate-limit";
+import { isAdminRequest, isAutomated, visitorId } from "@/lib/pageview";
+
+/**
+ * A click counts only from a person: not a bot or link scanner, not the admin, after a page of the site was viewed from
+ * the same browser in the last 2 hours (scanners call this URL straight from an email or a list, without opening the
+ * page), and not the 4th+ click from one IP in a minute.
+ */
+async function countable(request: Request, ipHash: string | null): Promise<boolean> {
+  const ua = request.headers.get("user-agent") ?? "";
+  const salt = process.env.IP_HASH_SALT;
+  if (!salt || !ipHash || isAutomated(ua) || isAdminRequest(request.headers.get("cookie"), [ADMIN_COOKIE, DEVICE_COOKIE])) return false;
+  // shortcut: a page viewed just before midnight UTC and clicked after it has another visitor id; the click is lost.
+  const visitor = visitorId(salt, clientIp(request.headers) ?? "", ua);
+  const [viewed, recent] = await Promise.all([
+    prisma.pageView.count({ where: { visitor, createdAt: { gte: new Date(Date.now() - 2 * 3_600_000) } } }),
+    prisma.clickEvent.count({ where: { ipHash, createdAt: { gte: new Date(Date.now() - 60_000) } } }),
+  ]);
+  return viewed > 0 && recent < 3;
+}
 
 export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id]">) {
   const { id } = await ctx.params;
@@ -25,13 +46,12 @@ export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id
   const target = buildAffiliateUrl({ ...product, affiliateUrl: affiliateUrlFor(product, lang) });
   if (!target) return NextResponse.json({ error: "invalid_affiliate_url" }, { status: 500 });
 
-  // Bots e pré-visualizações de links seguem o redirect mas não contam como clique (estragariam o EPC).
-  const userAgent = request.headers.get("user-agent") ?? "";
-  const isBot = !userAgent || /bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|headless/i.test(userAgent);
-
+  // Bots, scanners e o próprio admin seguem o redirect mas não contam como clique (estragariam o EPC).
   // Falha no registo não pode custar a venda: regista o erro e redireciona na mesma.
-  if (!isBot) try {
-    await prisma.$transaction([
+  const userAgent = request.headers.get("user-agent") ?? "";
+  const ipHash = hashIp(request.headers);
+  try {
+    if (await countable(request, ipHash)) await prisma.$transaction([
       prisma.clickEvent.create({
         data: {
           productId: product.id,
@@ -39,7 +59,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/outbound/[id
           tabSlug: product.tab.slug,
           referrer: request.headers.get("referer")?.slice(0, 500),
           userAgent: userAgent.slice(0, 500),
-          ipHash: hashIp(request.headers),
+          ipHash,
         },
       }),
       prisma.product.update({ where: { id: product.id }, data: { clicksCount: { increment: 1 } } }),
