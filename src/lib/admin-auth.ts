@@ -128,7 +128,8 @@ async function checkLogin(input: LoginInput): Promise<LoginResult> {
     return { ok: false };
   };
   if (!(await verifyPassword(input.password, user.passwordHash))) return fail("password");
-  if (input.trustedUserId === user.id) return loginSucceeded(user, input.password, "remembered-device");
+  // A locked account ignores the device: otherwise a stolen device cookie would allow password guessing during the lock.
+  if (input.trustedUserId === user.id && !locked) return loginSucceeded(user, input.password, "remembered-device");
   if (factor.until > Date.now()) return fail("second-factor-locked");
   // Reserve the attempt before checking the code (compare-and-swap on the row read above): parallel guesses
   // made from the same stale read lose the swap, so each code tried costs one counted attempt.
