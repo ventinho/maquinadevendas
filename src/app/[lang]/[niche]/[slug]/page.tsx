@@ -7,7 +7,8 @@ import { isSampleProduct, offerOf, priceOf, toComparable } from "@/lib/catalog";
 import { NICHES, SITE_URL, isNicheSlug, type NicheSlug } from "@/lib/site";
 import { alternates, isLocale, localePath, outboundHref, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
-import { fmt } from "@/lib/i18n/format";
+import { fmt, longDate } from "@/lib/i18n/format";
+import { pairSlug } from "@/lib/compare";
 import { localizeProducts, localizeTabs } from "@/lib/i18n/content";
 import { JsonLd, breadcrumbs } from "@/components/portal/JsonLd";
 import { Faq, factsHash } from "@/lib/translate-core";
@@ -43,11 +44,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[niche]/[s
   const path = `/${niche}/${slug}`;
   const url = localePath(locale, path);
   const title = fmt(getMessages(locale).product.metaTitle, { title: p.title });
+  // Generated share card (src/app/og); updatedAt busts the crawlers' cache when the title or price changes.
+  const image = { url: `/og/${niche}/${slug}?v=${p.updatedAt.getTime()}`, width: 1200, height: 630, alt: p.title };
   return {
     title,
     description: p.summary,
     alternates: alternates(locale, path),
-    openGraph: { type: "article", url, title, description: p.summary, ...(p.imageUrl ? { images: [{ url: p.imageUrl, alt: p.title }] } : {}) },
+    openGraph: { type: "article", url, title, description: p.summary, images: [image] },
+    twitter: { card: "summary_large_image", title, description: p.summary, images: [image.url] },
   };
 }
 
@@ -103,6 +107,12 @@ async function Product({ params }: { params: Params }) {
   const comparisonHref = `${nicheHref}?tab=${p.tab.slug}`;
   const pageUrl = `${SITE_URL}${localePath(locale, `/${niche}/${p.slug}`)}`;
   const offer = offerOf(p.priceLabel);
+  const peers = await prisma.product.findMany({
+    where: { tabId: p.tabId, status: "PUBLISHED", id: { not: p.id } },
+    orderBy: { title: "asc" },
+    take: 6,
+    select: { slug: true, title: true },
+  });
   const faq = p.faqFresh ? (Faq.safeParse(p.faqJson).data ?? []) : [];
 
   return (
@@ -153,6 +163,9 @@ async function Product({ params }: { params: Params }) {
         <div>
           <h1 className="text-[clamp(2.1rem,5vw,3.25rem)] leading-[1.05] font-extrabold tracking-[-0.025em] text-balance">{p.title}</h1>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-ink-soft">{p.summary}</p>
+          <p className="mt-2 text-[13px] text-ink-soft">
+            <time dateTime={p.updatedAt.toISOString()}>{fmt(t.updated, { date: longDate(locale, p.updatedAt.toISOString()) })}</time>
+          </p>
 
           <dl className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-rule bg-surface p-4 shadow-soft">
@@ -232,6 +245,29 @@ async function Product({ params }: { params: Params }) {
           ))}
         </section>
       </div>
+
+      {peers.length > 0 && (
+        <section aria-labelledby="compare-with" className="mt-14 max-w-[860px]">
+          <h2 id="compare-with" className="text-2xl font-extrabold tracking-[-0.02em]">{fmt(t.compareWith, { tab: p.tab.name })}</h2>
+          <ul className="mt-4 flex flex-wrap gap-3">
+            {peers.map((q) => (
+              <li key={q.slug}>
+                <Link
+                  href={localePath(locale, `/${niche}/compare/${pairSlug(p.slug, q.slug)}`)}
+                  className="inline-flex items-center rounded-full border border-rule bg-surface px-4 py-2.5 text-[14px] font-semibold no-underline shadow-soft transition-colors hover:border-brand"
+                >
+                  {fmt(t.versus, { a: p.title, b: q.title })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4">
+            <Link href={localePath(locale, `/${niche}/${p.slug}/alternatives`)} className="text-[15px] font-bold text-brand-deep underline-offset-4 hover:underline">
+              {fmt(t.alternatives, { title: p.title })}
+            </Link>
+          </p>
+        </section>
+      )}
 
       {faq.length > 0 && (
         <section aria-labelledby="faq" className="mt-14 max-w-[860px]">
