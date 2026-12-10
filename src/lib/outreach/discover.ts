@@ -45,8 +45,17 @@ async function areaId(city: string): Promise<number> {
     signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`O Nominatim (OpenStreetMap) respondeu ${res.status} ao procurar "${city}".`);
-  const hits = (await res.json()) as { osm_type: string; osm_id: number }[];
-  const rel = hits.find((h) => h.osm_type === "relation");
+  const hits = (await res.json()) as { osm_type: string; osm_id: number; lat?: string; lon?: string }[];
+  let rel = hits.find((h) => h.osm_type === "relation");
+  // Some cities are only a point (Glasgow): use the council area around it.
+  if (!rel && hits[0]?.lat && hits[0]?.lon) {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=8&lat=${hits[0].lat}&lon=${hits[0].lon}`, {
+      headers: { "user-agent": ua(), "accept-language": "en" },
+      signal: AbortSignal.timeout(20_000),
+    });
+    const area = r.ok ? ((await r.json()) as { osm_type?: string; osm_id?: number }) : null;
+    if (area?.osm_type === "relation" && area.osm_id) rel = { osm_type: "relation", osm_id: area.osm_id };
+  }
   if (!rel) throw new Error(`Não foi possível encontrar a área de "${city}" no OpenStreetMap. Corrija OUTREACH_CITIES.`);
   const id = 3_600_000_000 + rel.osm_id;
   await prisma.appState.create({ data: { key, value: String(id) } }).catch(() => {});
