@@ -58,11 +58,12 @@ const isPublished = async (key: string) => (await publishedSlugs(60_000)).has(ke
 async function guardAdmin(request: NextRequest, pathname: string) {
   const read = request.method === "GET" || request.method === "HEAD";
   // Opening the installed app (an Android intent) is a cross-site navigation, so the SameSite=Strict session
-  // and device cookies are not sent. Reloading once from our own page is same-origin and sends them; no loop,
-  // since that reload is never cross-site.
+  // and device cookies are not sent. A same-origin hop sends them; no loop, since that hop is never cross-site.
+  // Always to the fixed /admin entry (never the requested URL), so a link from another site cannot get an
+  // arbitrary admin URL loaded with the Strict cookies.
   if (read && request.headers.get("sec-fetch-site") === "cross-site" && request.headers.get("sec-fetch-mode") === "navigate") {
     console.info(`[auth] cross-site open ${pathname} session-cookie=${request.cookies.has(ADMIN_COOKIE)} device-cookie=${request.cookies.has(DEVICE_COOKIE)}`);
-    return new NextResponse('<!doctype html><meta http-equiv="refresh" content="0"><title>Gestão</title>', {
+    return new NextResponse('<!doctype html><meta http-equiv="refresh" content="0;url=/admin"><title>Gestão</title>', {
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
     });
   }
