@@ -6,6 +6,7 @@ import { fmt } from "@/lib/i18n/format";
 import { Mark } from "./icons";
 import { CookieConsent, CookieSettingsButton } from "./CookieConsent";
 import { InstallPrompt } from "@/components/Pwa";
+import { SubscribeForm } from "./SubscribeForm";
 
 export function Footer({ locale }: { locale: Locale }) {
   const t = getMessages(locale);
@@ -18,6 +19,7 @@ export function Footer({ locale }: { locale: Locale }) {
             <Mark /> {BRAND}
           </p>
           <p className="mt-4 max-w-[58ch] text-sm leading-relaxed text-[#cfc4ef]">{t.footer.blurb}</p>
+          <SubscribeForm t={t.newsletter} text={fmt(t.newsletter.text, { brand: BRAND })} locale={locale} />
         </div>
         <nav aria-label={t.footer.label}>
           <p className="text-sm font-bold text-white">{t.footer.comparisons}</p>

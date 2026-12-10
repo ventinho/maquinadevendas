@@ -142,6 +142,15 @@ export const TASKS = [
     run: async () => (await import("@/lib/digistore/browser")).refreshDigistoreSession(),
   },
   {
+    key: "newsletter",
+    action: "send_newsletter",
+    name: "Newsletter semanal",
+    description: "Uma vez por dia envia a newsletter a quem confirmou a inscrição no rodapé do site e não recebe nada há 6 dias, só quando há produtos novos publicados: lista os produtos com a linha “ideal para” na língua de cada inscrito e o link para a página. Sem IA, não gasta créditos da API.",
+    everyMin: 1440,
+    estCostUsd: 0,
+    run: async () => (await import("@/lib/newsletter")).sendWeeklyDigest(),
+  },
+  {
     key: "hotmart-scout",
     action: "scout_hotmart",
     name: "Produtos novos da Hotmart",

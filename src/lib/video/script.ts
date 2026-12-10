@@ -40,6 +40,8 @@ export async function writeVideoScript(p: ProductFacts): Promise<ScriptRun> {
   const price = priceOf(p.priceLabel, c.specs);
   const model = MODELS.deep;
   const wellness = p.niche === "WOMENS_WELLNESS";
+  // Alternates the call to action per product: saves count as much as clicks for the short-video algorithms.
+  const ctaStyle = [...p.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 ? "Save this for later. Link in bio" : "Full comparison: link in bio";
   let tokens = { i: 0, o: 0 };
 
   const script = await recordRun(
@@ -48,13 +50,13 @@ export async function writeVideoScript(p: ProductFacts): Promise<ScriptRun> {
       const { out, usage } = await callStructured(Script, {
         model,
         max_tokens: 3000,
-        system: `You write the script of a vertical 20-second product explainer video for Instagram Reels and TikTok, published by an anonymous comparison site called ${BRAND}.
+        system: `You write the script of a vertical 20- to 40-second product explainer video for Instagram Reels, TikTok and YouTube Shorts, published by an anonymous comparison site called ${BRAND}.
 ${STYLE}
 Video rules:
 - Explain what the product does and its practical advantages, using only the product data provided. Never invent numbers, prices, features, ratings or results.
-- Hook: at most 8 words, a plain statement or question about what the product is for. No clickbait, no "you won't believe".
+- Hook: at most 8 words, a plain statement or question about what the product is for. It is read aloud and shown on screen in the first two seconds, so it must contain the plain search phrase people type for this kind of product (for example "invoicing software for freelancers" or "retinol serum"), usually built from the category. No clickbait, no "you won't believe".
 - 4 to 6 scenes. Each scene: headline (at most 7 words) and line (at most 14 words, one concrete fact or advantage). Cover what it does first, then advantages. Mention a trade-off at most once, neutrally.
-- cta: at most 8 words, in the style "Full comparison: link in bio".
+- cta: at most 8 words, exactly in the style "${ctaStyle}".
 - postText: 2 to 3 short sentences (about 300 characters) saying what the product does and who it suits. No hashtags, no URLs, no disclosure line (the link and the disclosure are added automatically).
 - hashtags: 5 to 10 relevant words without spaces, with or without #. No brand impersonation.
 - No people, faces or first-person voice. No testimonials, no "I", "we", "my".

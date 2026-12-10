@@ -352,6 +352,29 @@ model OutreachEmail {
 }
 
 /// Opt-outs and manual blocks: a lower-case email address or a bare domain.
+enum SubscriberStatus {
+  PENDING
+  CONFIRMED
+  UNSUBSCRIBED
+}
+
+/// Newsletter list (double opt-in). Only the email, its language and the page it came from: nothing else.
+model Subscriber {
+  id            String           @id @default(cuid())
+  email         String           @unique
+  locale        String           @default("en")
+  source        String?
+  status        SubscriberStatus @default(PENDING)
+  ipHash        String?
+  confirmSentAt DateTime?
+  confirmedAt   DateTime?
+  lastDigestAt  DateTime?
+  createdAt     DateTime         @default(now())
+
+  @@index([status])
+  @@index([ipHash, createdAt])
+}
+
 model DoNotContact {
   id        String   @id @default(cuid())
   value     String   @unique

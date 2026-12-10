@@ -32,6 +32,7 @@ export async function POST(request: Request) {
   if (!p) return html("<p>This link is not valid.</p>", 400);
   await prisma.doNotContact.upsert({ where: { value: p.e }, create: { value: p.e, reason: "opt-out pelo link do email" }, update: {} });
   await prisma.lead.updateMany({ where: { email: p.e }, data: { status: "OPTED_OUT" } });
+  await prisma.subscriber.updateMany({ where: { email: p.e }, data: { status: "UNSUBSCRIBED" } });
   await prisma.outreachEmail.updateMany({ where: { toEmail: p.e, status: { in: ["DRAFT", "FAILED"] } }, data: { status: "REJECTED", errorMessage: "Pediu para não ser contactado." } });
   return html("<h1 style=\"font-size:1.4rem\">Unsubscribed</h1><p>No further emails will be sent to this address.</p>");
 }

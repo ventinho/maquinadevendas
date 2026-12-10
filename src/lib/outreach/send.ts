@@ -74,6 +74,25 @@ export async function isBlocked(email: string): Promise<boolean> {
 }
 
 /** Sends one approved draft. Throws a pt-PT message; the row ends SENT or FAILED (FAILED can be retried). */
+/** SMTP transport from the .env (shared by outreach and the newsletter). */
+export function smtpTransport() {
+  const port = Number(env("SMTP_PORT")) || 587;
+  return nodemailer.createTransport({
+    host: env("SMTP_HOST"),
+    port,
+    secure: env("SMTP_SECURE") ? env("SMTP_SECURE") === "true" : port === 465,
+    auth: { user: env("SMTP_USER"), pass: env("SMTP_PASS") },
+    connectionTimeout: 20_000,
+    greetingTimeout: 20_000,
+  });
+}
+
+/** RFC 8058 one-click unsubscribe headers, required by Gmail/Yahoo for bulk senders and honoured by most clients. */
+export function unsubscribeHeaders(email: string) {
+  const fromAddress = /<([^>]+)>/.exec(env("OUTREACH_FROM"))?.[1] ?? env("OUTREACH_FROM");
+  return { "List-Unsubscribe": `<${unsubscribeUrl(email)}>, <mailto:${fromAddress}?subject=unsubscribe>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+}
+
 export async function sendOutreach(id: string): Promise<string> {
   const missing = missingMailConfig();
   if (missing.length) throw new Error(`Falta configurar no .env: ${missing.join(", ")}.`);
@@ -90,27 +109,13 @@ export async function sendOutreach(id: string): Promise<string> {
   }
   let messageId: string | undefined;
   try {
-    const port = Number(env("SMTP_PORT")) || 587;
-    const transport = nodemailer.createTransport({
-      host: env("SMTP_HOST"),
-      port,
-      secure: env("SMTP_SECURE") ? env("SMTP_SECURE") === "true" : port === 465,
-      auth: { user: env("SMTP_USER"), pass: env("SMTP_PASS") },
-      connectionTimeout: 20_000,
-      greetingTimeout: 20_000,
-    });
-    const fromAddress = /<([^>]+)>/.exec(env("OUTREACH_FROM"))?.[1] ?? env("OUTREACH_FROM");
-    const info = await transport.sendMail({
+    const info = await smtpTransport().sendMail({
       from: env("OUTREACH_FROM"),
       to: d.toEmail,
       subject: d.subject,
       text: fullText(d),
       html: fullHtml(d),
-      headers: {
-        // RFC 8058 one-click unsubscribe, required by Gmail/Yahoo for bulk senders and honoured by most clients.
-        "List-Unsubscribe": `<${unsubscribeUrl(d.toEmail)}>, <mailto:${fromAddress}?subject=unsubscribe>`,
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-      },
+      headers: unsubscribeHeaders(d.toEmail),
     });
     messageId = info.messageId?.slice(0, 300);
   } catch (e) {
