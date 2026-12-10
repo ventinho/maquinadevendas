@@ -32,7 +32,8 @@ export async function supervise(): Promise<TaskResult> {
   const live = autopilotEnabled() && !settings.paused;
   const latest = await Promise.all(TASKS.map((t) => prisma.agentActivity.findFirst({ where: { agent: t.key }, orderBy: { createdAt: "desc" } })));
   TASKS.forEach((t, i) => {
-    if (t.key === "supervisor" || settings.off.includes(t.key)) return;
+    // The link audit is reported below with its own fix.
+    if (t.key === "supervisor" || t.key === "link-auditor" || settings.off.includes(t.key)) return;
     const l = latest[i];
     if (l?.status === "FAILED") add(t.name, l.summary);
     const at = last[t.key];
