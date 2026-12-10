@@ -63,6 +63,9 @@ export function classify(status: number | null): "ok" | "blocked" | "broken" {
   return status === 403 || status === 429 || status === 503 ? "blocked" : "broken";
 }
 
+/** The domain still resolves: a refused connection is a firewall against bots, not a dead site. */
+const resolves = (url: string) => import("node:dns/promises").then((d) => d.lookup(new URL(url).hostname)).then(() => true, () => false);
+
 /** Checks every published product's affiliate URL and image. No API cost. */
 export async function auditLinks(): Promise<TaskResult> {
   const products = await prisma.product.findMany({
@@ -79,9 +82,7 @@ export async function auditLinks(): Promise<TaskResult> {
     for (const [kind, url] of [["afiliado", p.affiliateUrl], ["imagem", p.imageUrl]] as const) {
       if (!url) continue;
       checked++;
-      const r =
-        (await publicFetch(url, { maxBytes: 0, timeoutMs: 15_000, maxHops: 8 })) ??
-        (await publicFetch(url, { maxBytes: 0, timeoutMs: 15_000, maxHops: 8, asBrowser: true }));
+      const r = await publicFetch(url, { maxBytes: 0, timeoutMs: 15_000, maxHops: 8 });
       const c = classify(r?.status ?? null);
       if (c === "ok" && kind === "imagem" && r && !r.contentType.startsWith("image/")) {
         issues.push({ productId: p.id, title: p.title, kind, url, problem: `não devolve uma imagem (${r.contentType || "sem tipo"})` });
@@ -91,7 +92,11 @@ export async function auditLinks(): Promise<TaskResult> {
           title: p.title,
           kind,
           url,
-          problem: r ? (c === "blocked" ? `bloqueado a robôs (HTTP ${r.status}); confirme no browser` : `HTTP ${r.status}`) : "sem resposta (DNS, ligação ou tempo esgotado)",
+          problem: r
+            ? c === "blocked" ? `bloqueado a robôs (HTTP ${r.status}); confirme no browser` : `HTTP ${r.status}`
+            : (await resolves(url))
+              ? "bloqueado a robôs (o site recusa a ligação do verificador); confirme no browser"
+              : "sem resposta (o domínio não existe ou não resolve)",
         });
       }
     }
