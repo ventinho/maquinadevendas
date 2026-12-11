@@ -26,7 +26,9 @@ export function anthropic(): Anthropic {
 }
 
 type RunMeta = { agentName: string; actionType: string; niche?: Niche; productId?: string; model: Model };
-type Usage = { input_tokens: number; output_tokens: number };
+type Usage = { input_tokens: number; output_tokens: number; server_tool_use?: { web_search_requests?: number } | null };
+// Web search is billed per request on top of tokens (10 USD per 1000).
+const runCost = (model: Model, u: Usage) => estimateCost(model, u.input_tokens, u.output_tokens) + (u.server_tool_use?.web_search_requests ?? 0) * 0.01;
 
 /**
  * Runs one agent step and always writes an AgentRun row, SUCCESS or FAILED.
@@ -47,7 +49,7 @@ export async function recordRun<T>(
         productId: productId ?? meta.productId,
         inputTokens: usage.input_tokens,
         outputTokens: usage.output_tokens,
-        estimatedCostUsd: estimateCost(meta.model, usage.input_tokens, usage.output_tokens),
+        estimatedCostUsd: runCost(meta.model, usage),
         durationMs: Date.now() - started,
         status: "SUCCESS",
         logSummary: summary.slice(0, 500),
@@ -62,7 +64,7 @@ export async function recordRun<T>(
         productId: meta.productId,
         inputTokens: usage?.input_tokens ?? 0,
         outputTokens: usage?.output_tokens ?? 0,
-        estimatedCostUsd: usage ? estimateCost(meta.model, usage.input_tokens, usage.output_tokens) : 0,
+        estimatedCostUsd: usage ? runCost(meta.model, usage) : 0,
         durationMs: Date.now() - started,
         status: "FAILED",
         logSummary: `${meta.actionType} falhou`,

@@ -169,6 +169,15 @@ export const TASKS = [
     run: async () => (await import("@/lib/hotmart/scout")).scoutHotmart(),
   },
   {
+    key: "spy",
+    action: "market_research",
+    name: "Espião de mercado",
+    description: "De 8 em 8 horas pesquisa na web (incluindo perfis públicos do Instagram encontrados pela pesquisa) sites e contas que vendem produtos de afiliados, de que redes vêm esses produtos e que nichos estão a vender. Cada volta tem um tema diferente; os relatórios ficam em Espião.",
+    everyMin: 480,
+    estCostUsd: 0.35,
+    run: async () => (await import("@/lib/spy")).runSpy(),
+  },
+  {
     key: "supervisor",
     action: "supervise",
     name: "Supervisor",

@@ -439,3 +439,17 @@ model TabTranslation {
 
   @@unique([tabId, locale])
 }
+
+/// Spy agent reports: who sells affiliate products, where they come from, which niches sell. Newest first in /admin/espiao.
+model SpyReport {
+  id        String   @id @default(cuid())
+  focus     String
+  title     String
+  summary   String
+  data      Json
+  searches  Int      @default(0)
+  costUsd   Float    @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
