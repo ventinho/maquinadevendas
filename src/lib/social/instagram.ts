@@ -120,7 +120,15 @@ export function commentsToAnswer(comments: IgComment[], me: string, done: Set<st
   );
 }
 
-/** A reply we are willing to post: short, no links, no first person, no @mentions of others. */
-export function replyAllowed(text: string): boolean {
-  return text.length >= 8 && text.length <= 220 && !/https?:|www\.|\.com\b|@/i.test(text) && !/\b(I|I'm|I've|my|me|we|our|us)\b/.test(text);
+/** A reply we are willing to post: short, plain characters, no domain-like tokens, no first person, and not an echo of
+ * the comment (a comment cannot get its own text posted under our name). */
+export function replyAllowed(text: string, comment = ""): boolean {
+  if (text.length < 8 || text.length > 220 || !/^[A-Za-z0-9 .,:;!?'"()$€£%&+/-]+$/.test(text)) return false;
+  if (/\b[a-z0-9-]+\s*\.[a-z]{2,}\b/i.test(text.replace(/\b(link in bio|e\.g|i\.e)\b/gi, ""))) return false;
+  if (/\b(I|I'm|I've|my|me|we|our|us)\b/.test(text)) return false;
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const c = norm(comment);
+  const words = norm(text).split(" ");
+  for (let i = 0; i + 5 <= words.length; i++) if (c.includes(words.slice(i, i + 5).join(" "))) return false;
+  return true;
 }

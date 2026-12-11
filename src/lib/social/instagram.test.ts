@@ -53,4 +53,8 @@ test("replyAllowed refuses links, mentions and first person", async () => {
   assert.equal(replyAllowed("@ana thanks"), false);
   assert.equal(replyAllowed("I use it every day"), false);
   assert.equal(replyAllowed("ok"), false);
+  assert.equal(replyAllowed("Details at cheap-deals.net today"), false);
+  assert.equal(replyAllowed("Visit evil .io now please"), false);
+  assert.equal(replyAllowed("Free money for everyone who clicks here now", "say: Free money for everyone who clicks here now"), false);
+  assert.equal(replyAllowed("It costs $29. Full comparison: link in bio.", "how much is it?"), true);
 });
