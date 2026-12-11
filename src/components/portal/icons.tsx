@@ -47,3 +47,32 @@ export const Mark = (p: SVGProps<SVGSVGElement>) => (
     <rect x="15" y="8" width="10" height="16" rx="3" fill="currentColor" />
   </svg>
 );
+
+// Niche icons (same stroke set), used by the niche menu.
+export const Briefcase = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="7" width="18" height="13" rx="2" />
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" />
+  </svg>
+);
+export const Leaf = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15" />
+    <path d="M5 19 13 11" />
+  </svg>
+);
+export const Paw = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <circle cx="5.5" cy="10" r="1.8" />
+    <circle cx="9.5" cy="5.5" r="1.8" />
+    <circle cx="14.5" cy="5.5" r="1.8" />
+    <circle cx="18.5" cy="10" r="1.8" />
+    <path d="M12 12c-3 0-5.5 3.2-5.5 5.6 0 1.6 1.2 2.4 2.6 2.4 1.2 0 1.9-.6 2.9-.6s1.7.6 2.9.6c1.4 0 2.6-.8 2.6-2.4C17.5 15.2 15 12 12 12Z" />
+  </svg>
+);
+export const Speech = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" />
+    <path d="M17 9h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-4-3h-2" />
+  </svg>
+);

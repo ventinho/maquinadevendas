@@ -5,6 +5,7 @@ import { localePath, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import { StickyHeader } from "./effects";
 import { LanguageMenu } from "./LanguageMenu";
+import { NicheMenu } from "./NicheMenu";
 import { SearchBox } from "./SearchBox";
 import { Mark } from "./icons";
 
@@ -19,19 +20,11 @@ export function Masthead({ locale, current, path = "/" }: { locale: Locale; curr
           <span className="truncate text-[22px] leading-none font-extrabold tracking-[-0.02em]">{BRAND}</span>
         </Link>
         <nav aria-label={t.nav.sections} className="order-3 w-full md:order-2 md:w-auto">
-          <ul className="flex flex-wrap gap-x-1 text-[15px]">
-            {(Object.keys(NICHES) as NicheSlug[]).map((slug) => (
-              <li key={slug}>
-                <Link
-                  href={localePath(locale, `/${slug}`)}
-                  aria-current={slug === current ? "page" : undefined}
-                  className="block whitespace-nowrap rounded-full px-3.5 py-2.5 font-semibold md:py-1.5 no-underline transition-colors duration-200 hover:bg-band aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-darker"
-                >
-                  {t.niches[slug].name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <NicheMenu
+            label={t.nav.sections}
+            current={current}
+            items={(Object.keys(NICHES) as NicheSlug[]).map((slug) => ({ slug, name: t.niches[slug].name, scope: t.niches[slug].scope, href: localePath(locale, `/${slug}`) }))}
+          />
         </nav>
         <div className="order-2 shrink-0 md:order-3">
           <SearchBox

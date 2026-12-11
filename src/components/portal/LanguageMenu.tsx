@@ -1,10 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { LOCALES, LOCALE_INFO, localePath, splitLocale, type Locale } from "@/lib/i18n/config";
 import { Flag } from "./Flag";
 import { Check } from "./icons";
+import { useDropdown } from "./useDropdown";
 
 /**
  * Language dropdown: a disclosure button and a list of real links (each language is its own URL),
@@ -16,50 +16,14 @@ export function LanguageMenu({ locale, label, path: fallbackPath = "/" }: { loca
   // "" only in the Suspense fallback, where the caller passes the page path. After hydration English pages
   // report the proxy's internal /en rewrite, which is never a public URL: strip it.
   const path = pathname ? splitLocale(pathname.replace(/^\/en(?=\/|$)/, "") || "/").path : fallbackPath;
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const listId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("pointerdown", outside);
-    // Focus the current language so arrows start from it.
-    root.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
-    return () => document.removeEventListener("pointerdown", outside);
-  }, [open]);
-
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && open) {
-      setOpen(false);
-      button.current?.focus();
-      return;
-    }
-    if (!open || (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End")) return;
-    e.preventDefault();
-    const links = [...(root.current?.querySelectorAll<HTMLElement>("a") ?? [])];
-    const at = links.indexOf(document.activeElement as HTMLElement);
-    const next =
-      e.key === "Home" ? 0 : e.key === "End" ? links.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + links.length) % links.length;
-    links[next]?.focus();
-  };
+  const { open, listId, rootProps, buttonProps } = useDropdown();
 
   const current = LOCALE_INFO[locale];
   return (
-    <div
-      ref={root}
-      onKeyDown={onKey}
-      onBlur={(e) => !root.current?.contains(e.relatedTarget as Node) && setOpen(false)}
-      className="relative"
-    >
+    <div {...rootProps} className="relative">
       <button
-        ref={button}
-        type="button"
-        aria-expanded={open}
-        aria-controls={listId}
+        {...buttonProps}
         aria-label={`${label}: ${current.name}`}
-        onClick={() => setOpen((o) => !o)}
         className="inline-flex items-center gap-2 rounded-full border border-rule bg-surface py-2.5 pr-2.5 pl-3 text-[14px] md:py-1.5 font-semibold shadow-soft transition-colors duration-200 hover:border-brand aria-expanded:border-brand"
       >
         <Flag code={current.flag} />
