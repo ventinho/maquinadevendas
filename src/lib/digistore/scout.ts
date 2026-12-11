@@ -31,19 +31,25 @@ const MARKETPLACE_URL = "https://www.digistore24-app.com/app/en/affiliate/accoun
 const SEEN_KEY = "digistore:seen";
 const MAX_DRAFTS = 5;
 const MAX_CANDIDATES = 40;
+const SMALL_NICHES = /\b(dogs?|pupp(y|ies)|cats?|kittens?|pets?|canine|feline|obedience|language learning|foreign languages?|vocabulary|grammar|fluency|(learn|speak|study) (english|spanish|french|german|italian|portuguese|japanese|chinese|a (new )?language))\b/i;
 
 // Runs inside the logged-in marketplace tab: every English entry, 100 per page (same request the app makes).
+// Keyword searches for the smaller niches, so their offers are seen even past the 3000 most-starred entries.
+const SEARCHES = ["dog training", "puppy", "cat", "pet", "learn english", "spanish", "french", "language course"];
 const LIST_ALL = `(async () => {
-  const get = (page) => fetch("/v2/api/marketplace/results?query=&page=" + page + "&itemsPerPage=100&sort=stars&language%5B%5D=en&vendor=", {
+  const get = (page, q = "") => fetch("/v2/api/marketplace/results?query=" + encodeURIComponent(q) + "&page=" + page + "&itemsPerPage=100&sort=stars&language%5B%5D=en&vendor=", {
     headers: { "X-DS24-GUI-VIEW": "affiliate", "X-Ds24-Language": "en", Accept: "application/json" },
   }).then((r) => { if (!r.ok) throw new Error("marketplace " + r.status); return r.json(); });
   const first = await get(1);
   const pages = Math.min(30, Math.ceil(first.result.count / 100));
   const items = [...first.result.items];
   for (let p = 2; p <= pages; p++) items.push(...(await get(p)).result.items);
+  for (const q of ${JSON.stringify(SEARCHES)}) items.push(...((await get(1, q).catch(() => null))?.result?.items ?? []));
+  const ids = new Set();
+  const unique = items.filter((i) => !ids.has(i.id) && ids.add(i.id));
   // DOMParser, not innerHTML: vendor HTML must never run in the logged-in tab.
   const text = (h) => { return (new DOMParser().parseFromString(h || "", "text/html").body.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 500); };
-  return items.map((i) => ({ id: String(i.id), productId: i.productId, label: i.label, type: i.type, description: text(i.description),
+  return unique.map((i) => ({ id: String(i.id), productId: i.productId, label: i.label, type: i.type, description: text(i.description),
     salesPageUrl: i.salesPageUrl, price: i.price, currency: i.currency, commission: i.commission, createdAt: i.createdAt,
     autoAccept: !!i.acceptsAffiliationsAutomatically, approved: i.affiliationStatus === "approved" }));
 })()`;
@@ -122,7 +128,12 @@ export async function scoutDigistore(): Promise<TaskResult> {
   const retired = entries.length ? await checkLive(entries) : [];
   const retiredText = retired.length ? ` Retirados do site: ${retired.join("; ")}.` : "";
   const seen = await readSeen();
-  const fresh = entries.filter((e) => !seen.has(e.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_CANDIDATES);
+  // Offers that look like the smaller niches go first, then the newest: otherwise marketing toolkits fill every round.
+  const hint = (e: Entry) => (SMALL_NICHES.test(`${e.label} ${e.description}`) ? 1 : 0);
+  const fresh = entries
+    .filter((e) => !seen.has(e.id))
+    .sort((a, b) => hint(b) - hint(a) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, MAX_CANDIDATES);
   if (!fresh.length) return { status: "SKIPPED", summary: `Nenhuma oferta nova na Digistore24 (${entries.length} vistas).${retiredText}`, detail: { retired } };
 
   const existing = await prisma.product.findMany({ select: { affiliateUrl: true, title: true } });
