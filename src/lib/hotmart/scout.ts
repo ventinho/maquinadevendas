@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { MODELS, recordRun } from "@/lib/anthropic";
 import { callStructured } from "@/lib/agents";
+import { brainGuidance } from "@/lib/brain";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 import { withPage, type PageTools } from "@/lib/digistore/browser";
 import { addAutoDraft, publishAutoDrafts } from "@/lib/autopilot/publish";
@@ -70,11 +71,12 @@ function description(tools: PageTools, ucode: string): string {
 }
 
 const Verdicts = z.object({
-  items: z.array(z.object({ id: z.string(), niche: z.enum([...NICHE_VALUES, "NONE"]) })),
+  items: z.array(z.object({ id: z.string(), niche: z.enum([...NICHE_VALUES, "NONE"]), priority: z.enum(["high", "normal"]) })),
 });
 
 async function classify(entries: (HmEntry & { text: string })[]) {
   const list = entries.map((e) => `${e.ucode} | ${e.format} | ${e.name} | ${e.text.replace(/\s+/g, " ").slice(0, 400)}`).join("\n");
+  const guidance = await brainGuidance(null, "scout");
   const out = await recordRun({ agentName: "hotmart-scout", actionType: "classify_offers", model: MODELS.fast }, async () => {
     const { out, usage } = await callStructured(Verdicts, {
       model: MODELS.fast,
@@ -87,13 +89,15 @@ For each offer answer one niche:
 - LANGUAGES: apps, software, courses, phrasebooks and study guides for learning a foreign language (English, Spanish, French and others), for adults or children. No promises of fluency in a fixed time.
 Courses that promise income, side hustles, riches or "financial freedom" are NONE.
 - NONE: anything else, including offers whose title or description is not in English, supplements, money-making schemes, trading, betting, religion, adult, dating, relationships, politics, children's books, fear or fake-scarcity offers, medical or weight-loss promises.
-When unsure, answer NONE.`,
-      messages: [{ role: "user", content: `Offers (id | format | title | description):\n${list}` }],
+When unsure, answer NONE.
+priority: "high" only when the offer clearly matches what the site guidance (if any) says sells or gets clicked; otherwise "normal". Priority never changes the niche answer.`,
+      messages: [{ role: "user", content: `Offers (id | format | title | description):\n${list}${guidance}` }],
     });
     const kept = out.items.filter((i) => i.niche !== "NONE").length;
     return { usage, summary: `${kept} de ${entries.length} ofertas da Hotmart servem um dos nichos`, result: out };
   });
-  return new Map(out.items.flatMap((i) => (i.niche === "NONE" ? [] : [[i.id, i.niche] as const])));
+  const niches = new Map(out.items.flatMap((i) => (i.niche === "NONE" ? [] : [[i.id, i.niche] as const])));
+  return { niches, high: new Set(out.items.filter((i) => i.priority === "high").map((i) => i.id)) };
 }
 
 async function verifiedImage(url: string): Promise<string | null> {
@@ -165,7 +169,8 @@ export async function scoutHotmart(): Promise<TaskResult> {
         else if (CLAIMS.test(text)) drop(e, "promessas médicas ou de rendimento");
         else candidates.push({ ...e, text });
       }
-      const niches = candidates.length ? await classify(candidates) : new Map<string, NicheValue>();
+      const { niches, high } = candidates.length ? await classify(candidates) : { niches: new Map<string, NicheValue>(), high: new Set<string>() };
+      candidates.sort((a, b) => Number(high.has(b.ucode)) - Number(high.has(a.ucode))); // memory's picks first
 
       const kept: (HmEntry & { text: string; niche: NicheValue; link: string; imageUrl: string })[] = [];
       for (const e of candidates) {

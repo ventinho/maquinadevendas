@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { MODELS, recordRun } from "@/lib/anthropic";
 import { callStructured } from "@/lib/agents";
+import { brainGuidance } from "@/lib/brain";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 import { withPage } from "./browser";
 import { addAutoDraft, publishAutoDrafts } from "@/lib/autopilot/publish";
@@ -73,11 +74,12 @@ async function promote(e: Entry): Promise<string | null> {
 }
 
 const Verdicts = z.object({
-  items: z.array(z.object({ id: z.string(), niche: z.enum([...NICHE_VALUES, "NONE"]) })),
+  items: z.array(z.object({ id: z.string(), niche: z.enum([...NICHE_VALUES, "NONE"]), priority: z.enum(["high", "normal"]) })),
 });
 
-async function classify(entries: Entry[]): Promise<Map<string, NicheValue>> {
+async function classify(entries: Entry[]): Promise<{ niches: Map<string, NicheValue>; high: Set<string> }> {
   const list = entries.map((e) => `${e.id} | ${e.type} | ${e.label} | ${e.description.slice(0, 300)}`).join("\n");
+  const guidance = await brainGuidance(null, "scout");
   const out = await recordRun({ agentName: "digistore-scout", actionType: "classify_offers", model: MODELS.fast }, async () => {
     const { out, usage } = await callStructured(Verdicts, {
       model: MODELS.fast,
@@ -90,13 +92,15 @@ For each offer answer one niche:
 - LANGUAGES: apps, software, courses, phrasebooks and study guides for learning a foreign language (English, Spanish, French and others), for adults or children. No promises of fluency in a fixed time.
 Courses that promise income, riches or "financial freedom" are NONE.
 - NONE: anything else, including supplements, money-making schemes, trading, betting, adult, dating, survival/prepper, politics, children's books, non-English products, fear or fake-scarcity offers, medical or weight-loss promises.
-When unsure, answer NONE.`,
-      messages: [{ role: "user", content: `Offers (id | type | title | description):\n${list}` }],
+When unsure, answer NONE.
+priority: "high" only when the offer clearly matches what the site guidance (if any) says sells or gets clicked; otherwise "normal". Priority never changes the niche answer.`,
+      messages: [{ role: "user", content: `Offers (id | type | title | description):\n${list}${guidance}` }],
     });
     const kept = out.items.filter((i) => i.niche !== "NONE").length;
     return { usage, summary: `${kept} de ${entries.length} ofertas da Digistore24 servem um dos nichos`, result: out };
   });
-  return new Map(out.items.flatMap((i) => (i.niche === "NONE" ? [] : [[i.id, i.niche] as const])));
+  const niches = new Map(out.items.flatMap((i) => (i.niche === "NONE" ? [] : [[i.id, i.niche] as const])));
+  return { niches, high: new Set(out.items.filter((i) => i.priority === "high").map((i) => i.id)) };
 }
 
 async function verifiedImage(urls: string[]): Promise<string | null> {
@@ -145,7 +149,8 @@ export async function scoutDigistore(): Promise<TaskResult> {
     );
   };
   const passed = fresh.filter((e) => preFilter(e) && !taken(e));
-  const niches = passed.length ? await classify(passed) : new Map();
+  const { niches, high } = passed.length ? await classify(passed) : { niches: new Map<string, NicheValue>(), high: new Set<string>() };
+  fresh.sort((a, b) => Number(high.has(b.id)) - Number(high.has(a.id))); // stable: memory's picks first, then the old order
 
   const { fetchSalesPage } = await import("@/lib/page-images");
   const { htmlToText } = await import("@/lib/outreach/parse");
