@@ -453,3 +453,20 @@ model SpyReport {
 
   @@index([createdAt])
 }
+
+/// Agent memory: kind "brief" (one active per niche: audience, pains, search phrases…) or "lesson" (weekly, from clicks and sales).
+/// `en` is what the agents read, `pt` what /admin/cerebro shows.
+model BrainNote {
+  id        String   @id @default(cuid())
+  kind      String
+  niche     Niche?
+  scope     String   @default("all")
+  en        Json
+  pt        Json
+  evidence  String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([kind, active])
+  @@index([createdAt])
+}

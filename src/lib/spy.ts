@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AgentError, MODELS, anthropic, estimateCost, recordRun } from "@/lib/anthropic";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 import { parseReport, type SpyData } from "./spy-report";
+import { brainGuidance } from "@/lib/brain";
 
 // One theme per run, in turn, so the reports cover every angle over a few days.
 export const FOCUSES = [
@@ -36,13 +37,14 @@ export async function runSpy(): Promise<TaskResult> {
   const tools: Anthropic.Messages.ToolUnion[] = [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }];
 
   const { data, searches, cost } = await recordRun({ agentName: "spy", actionType: "market_research", model: MODELS.deep }, async () => {
+    const guidance = await brainGuidance(null, "spy");
     const messages: Anthropic.Messages.MessageParam[] = [{ role: "user", content: `Theme for this report: ${focus}` }];
     const usage = { input_tokens: 0, output_tokens: 0, server_tool_use: { web_search_requests: 0 } };
     const urls: string[] = [];
     let res: Anthropic.Messages.Message | undefined;
     // Server tools may pause a long turn; send the partial turn back to let it continue.
     for (let i = 0; i < 4; i++) {
-      res = await anthropic().messages.create({ model: MODELS.deep, max_tokens: 8000, system: SYSTEM, tools, messages });
+      res = await anthropic().messages.create({ model: MODELS.deep, max_tokens: 8000, system: SYSTEM + guidance, tools, messages });
       usage.input_tokens += res.usage.input_tokens;
       usage.output_tokens += res.usage.output_tokens;
       usage.server_tool_use.web_search_requests += res.usage.server_tool_use?.web_search_requests ?? 0;

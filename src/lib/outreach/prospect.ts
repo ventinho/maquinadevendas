@@ -11,6 +11,7 @@ import type { TaskResult } from "@/lib/autopilot/tasks";
 import { nextCountry, pickBusinesses, type Candidate } from "./discover";
 import { isRegisteredCompany } from "./companies-house";
 import { MARKETS, type Market } from "./markets";
+import { brainGuidance } from "@/lib/brain";
 import { contactLinks, copyProblems, corporateSignal, domainOf, extractEmails, htmlToText, pickRoleEmail } from "./parse";
 import { publicFetch } from "./web";
 
@@ -67,6 +68,7 @@ type DraftResult = { fit: true; product: string } | { fit: false; reason: string
 
 async function writeDraft(c: Candidate, domain: string, email: string, text: string, offers: Offer[], city: string, m: Market): Promise<DraftResult> {
   const model = MODELS.deep;
+  const guidance = await brainGuidance("B2B_SAAS", "outreach");
   return recordRun<DraftResult>({ agentName: "prospector", actionType: "draft_outreach", niche: "B2B_SAAS", model }, async () => {
     const { out, usage } = await callStructured(Draft, {
       model,
@@ -79,7 +81,7 @@ Rules:
 - signals: 1 to 3 short, concrete observations taken from the website text that justify the fit. Never invent facts.
 - Body: 50 to 110 words, plain text, addressed to the team (no personal names), written in the third person as ${BRAND} (never "I", "we", "our", "us"). Mention one or two of the signals, name the product and say ${BRAND} has a side-by-side comparison of it against alternatives. End with one soft yes/no question. No URLs, no sign-off, no discounts, no urgency, no claims beyond the product data.
 - Subject: 2 to 6 words, lower case, plain, not clickbait.
-- Write the subject and body in ${m.language} (this replaces the US English rule above), still in the third person with no first-person words; the product names stay as they are. reason and signals stay in English.`,
+- Write the subject and body in ${m.language} (this replaces the US English rule above), still in the third person with no first-person words; the product names stay as they are. reason and signals stay in English.${guidance}`,
       messages: [
         {
           role: "user",

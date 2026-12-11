@@ -5,6 +5,7 @@ import { STYLE, afterCall, callStructured } from "@/lib/agents";
 import { toComparable, priceOf } from "@/lib/catalog";
 import { BRAND, NICHES, nicheSlug } from "@/lib/site";
 import { withoutName } from "@/lib/faq-core";
+import { brainGuidance } from "@/lib/brain";
 import { composeCaption, productLink } from "./caption";
 
 // No length constraints here on purpose: the API schema stays simple and limits are checked after the call.
@@ -44,6 +45,7 @@ export async function writeVideoScript(p: ProductFacts): Promise<ScriptRun> {
   // Alternates the call to action per product: saves count as much as clicks for the short-video algorithms.
   const ctaStyle = [...p.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 ? "Save this for later. Link in bio" : "Full comparison: link in bio";
   let tokens = { i: 0, o: 0 };
+  const guidance = await brainGuidance(p.niche, "video");
 
   const script = await recordRun(
     { agentName: "video-scriptwriter", actionType: "write_video_script", niche: p.niche, productId: p.id, model },
@@ -61,7 +63,7 @@ Video rules:
 - postText: 2 to 3 short sentences (about 300 characters) saying what the product does and who it suits. No hashtags, no URLs, no disclosure line (the link and the disclosure are added automatically).
 - hashtags: 5 to 10 relevant words without spaces, with or without #. No brand impersonation.
 - No people, faces or first-person voice. No testimonials, no "I", "we", "my".
-${wellness ? "- Wellness and pet niches: no medical, veterinary, curative or treatment claims. Prefer wording such as 'contains' or 'may help'. Never promise results." : ""}`,
+${wellness ? "- Wellness and pet niches: no medical, veterinary, curative or treatment claims. Prefer wording such as 'contains' or 'may help'. Never promise results." : ""}${guidance}`,
         messages: [
           {
             role: "user",

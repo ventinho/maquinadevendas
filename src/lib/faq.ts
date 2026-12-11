@@ -6,6 +6,7 @@ import { toComparable } from "@/lib/catalog";
 import { specsToText } from "@/lib/product-input";
 import { Faq, factsHash } from "@/lib/translate-core";
 import { faqProblems } from "@/lib/faq-core";
+import { brainGuidance } from "@/lib/brain";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 
 // The "faq-writer" agent: 3-5 questions and answers per published product, only from its stored facts. AI assistants quote
@@ -25,11 +26,12 @@ export async function writeFaq(productId: string) {
   if (!p) throw new Error("Este produto já não existe.");
   const c = toComparable(p);
   const model = MODELS.deep;
+  const guidance = await brainGuidance(p.niche, "faq");
   return recordRun({ agentName: "faq-writer", actionType: "write_faq", niche: p.niche, productId: p.id, model }, async () => {
     const { out, usage } = await callStructured(Out, {
       model,
       max_tokens: 4000,
-      system: SYSTEM,
+      system: SYSTEM + guidance,
       messages: [
         {
           role: "user",
