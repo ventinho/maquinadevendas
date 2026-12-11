@@ -42,8 +42,12 @@ const utm = z
   .max(80, "No máximo 80 caracteres.")
   .regex(/^[a-z0-9_-]+$/i, "Só letras, algarismos, - e _.");
 
+/** Every niche, in menu order. Kept here (no Prisma import) because client bundles read it; must match enum Niche. */
+export const NICHE_VALUES = ["B2B_SAAS", "WOMENS_WELLNESS", "PETS", "LANGUAGES"] as const satisfies readonly import("@prisma/client").Niche[];
+export type NicheValue = (typeof NICHE_VALUES)[number];
+
 export const ProductInput = z.object({
-  niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS"]),
+  niche: z.enum(NICHE_VALUES),
   tabId: z.string().min(1, "Escolha uma tab."),
   slug: z
     .string()

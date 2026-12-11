@@ -1,3 +1,4 @@
+import { NICHE_VALUES, type NicheValue } from "@/lib/product-input";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { MODELS, recordRun } from "@/lib/anthropic";
@@ -66,10 +67,10 @@ async function promote(e: Entry): Promise<string | null> {
 }
 
 const Verdicts = z.object({
-  items: z.array(z.object({ id: z.string(), niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS", "NONE"]) })),
+  items: z.array(z.object({ id: z.string(), niche: z.enum([...NICHE_VALUES, "NONE"]) })),
 });
 
-async function classify(entries: Entry[]): Promise<Map<string, "B2B_SAAS" | "WOMENS_WELLNESS">> {
+async function classify(entries: Entry[]): Promise<Map<string, NicheValue>> {
   const list = entries.map((e) => `${e.id} | ${e.type} | ${e.label} | ${e.description.slice(0, 300)}`).join("\n");
   const out = await recordRun({ agentName: "digistore-scout", actionType: "classify_offers", model: MODELS.fast }, async () => {
     const { out, usage } = await callStructured(Verdicts, {
@@ -79,6 +80,8 @@ async function classify(entries: Entry[]): Promise<Map<string, "B2B_SAAS" | "WOM
 For each offer answer one niche:
 - B2B_SAAS: software, SaaS, AI tools, hosting, accounting, automation, practical marketing or sales toolkits for businesses, and online courses that teach a business or professional skill (marketing, sales, AI, design, management, productivity).
 - WOMENS_WELLNESS: women's wellbeing, skincare by ingredients, practical motherhood, beauty, home organisation, gentle fitness, cookbooks or meal planning, and online courses on those topics (yoga, gentle fitness, cooking, skincare, organisation). No medical promises.
+- PETS: dog and cat training, behaviour and care guides, courses and practical pet products (obedience, puppy training, litter training, grooming). No veterinary or health promises; supplements and treatments are NONE.
+- LANGUAGES: apps, software, courses, phrasebooks and study guides for learning a foreign language (English, Spanish, French and others), for adults or children. No promises of fluency in a fixed time.
 Courses that promise income, riches or "financial freedom" are NONE.
 - NONE: anything else, including supplements, money-making schemes, trading, betting, adult, dating, survival/prepper, politics, children's books, non-English products, fear or fake-scarcity offers, medical or weight-loss promises.
 When unsure, answer NONE.`,

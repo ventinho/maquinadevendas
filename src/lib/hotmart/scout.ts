@@ -1,3 +1,4 @@
+import { NICHE_VALUES, type NicheValue } from "@/lib/product-input";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { MODELS, recordRun } from "@/lib/anthropic";
@@ -30,6 +31,7 @@ const SEEN_KEY = "hotmart:seen";
 const QUERIES = [
   "productivity", "notion", "excel", "ai tools", "chatgpt", "canva", "copywriting", "marketing course",
   "skincare", "yoga", "pilates", "meal plan", "home organization", "pregnancy",
+  "dog training", "puppy", "cat behavior", "learn english", "spanish course", "french course",
 ];
 const MAX_DETAILS = 15;
 const MAX_DRAFTS = 3;
@@ -68,7 +70,7 @@ function description(tools: PageTools, ucode: string): string {
 }
 
 const Verdicts = z.object({
-  items: z.array(z.object({ id: z.string(), niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS", "NONE"]) })),
+  items: z.array(z.object({ id: z.string(), niche: z.enum([...NICHE_VALUES, "NONE"]) })),
 });
 
 async function classify(entries: (HmEntry & { text: string })[]) {
@@ -81,6 +83,8 @@ async function classify(entries: (HmEntry & { text: string })[]) {
 For each offer answer one niche:
 - B2B_SAAS: software, templates, AI tools, practical marketing or sales toolkits for businesses, and courses or ebooks that teach a business or professional skill (marketing, sales, AI, design, management, productivity).
 - WOMENS_WELLNESS: women's wellbeing, skincare by ingredients, practical motherhood, beauty, home organisation, gentle fitness, cookbooks or meal planning, and courses on those topics. No medical promises.
+- PETS: dog and cat training, behaviour and care guides, courses and practical pet products (obedience, puppy training, litter training, grooming). No veterinary or health promises; supplements and treatments are NONE.
+- LANGUAGES: apps, software, courses, phrasebooks and study guides for learning a foreign language (English, Spanish, French and others), for adults or children. No promises of fluency in a fixed time.
 Courses that promise income, side hustles, riches or "financial freedom" are NONE.
 - NONE: anything else, including offers whose title or description is not in English, supplements, money-making schemes, trading, betting, religion, adult, dating, relationships, politics, children's books, fear or fake-scarcity offers, medical or weight-loss promises.
 When unsure, answer NONE.`,
@@ -161,9 +165,9 @@ export async function scoutHotmart(): Promise<TaskResult> {
         else if (CLAIMS.test(text)) drop(e, "promessas médicas ou de rendimento");
         else candidates.push({ ...e, text });
       }
-      const niches = candidates.length ? await classify(candidates) : new Map<string, "B2B_SAAS" | "WOMENS_WELLNESS">();
+      const niches = candidates.length ? await classify(candidates) : new Map<string, NicheValue>();
 
-      const kept: (HmEntry & { text: string; niche: "B2B_SAAS" | "WOMENS_WELLNESS"; link: string; imageUrl: string })[] = [];
+      const kept: (HmEntry & { text: string; niche: NicheValue; link: string; imageUrl: string })[] = [];
       for (const e of candidates) {
         const niche = niches.get(e.ucode);
         if (!niche) drop(e, "fora dos nichos");

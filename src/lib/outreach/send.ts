@@ -1,3 +1,4 @@
+import type { NicheValue } from "@/lib/product-input";
 import nodemailer from "nodemailer";
 import { prisma } from "@/lib/prisma";
 import { safeEqual, signFor } from "@/lib/auth";
@@ -27,7 +28,7 @@ export const isUnsubscribeSignature = (email: string, sig: string) => {
   return safeEqual(sig, signFor("unsubscribe", email.toLowerCase()));
 };
 
-type DraftWithLinks = { toEmail: string; body: string; lead: { city: string | null }; product: { niche: "B2B_SAAS" | "WOMENS_WELLNESS"; slug: string } | null };
+type DraftWithLinks = { toEmail: string; body: string; lead: { city: string | null }; product: { niche: NicheValue; slug: string } | null };
 type DraftForHtml = DraftWithLinks & { subject: string; product: (DraftWithLinks["product"] & { title: string; bestFor: string; priceLabel: string | null; imageUrl: string | null }) | null };
 
 const pageUrlOf = (d: DraftWithLinks) => {

@@ -76,7 +76,7 @@ export function TableSkeleton({ rows = 6 }: { rows?: number }) {
   );
 }
 
-export const NICHE_LABEL = { B2B_SAAS: "Software B2B", WOMENS_WELLNESS: "Bem-estar" } as const;
+export const NICHE_LABEL = { B2B_SAAS: "Software B2B", WOMENS_WELLNESS: "Bem-estar", PETS: "Animais", LANGUAGES: "Línguas" } as const;
 
 export const STATUS_LABEL: Record<string, string> = {
   PUBLISHED: "publicado",

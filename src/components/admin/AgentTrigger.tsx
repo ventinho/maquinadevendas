@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { createContext, useActionState, useContext, type ReactNode } from "react";
 import { runAgent, type AgentFormState } from "@/app/admin/actions";
-import { NETWORKS } from "@/lib/product-input";
-import { btn, input } from "./ui";
+import { NETWORKS, NICHE_VALUES } from "@/lib/product-input";
+import { NICHE_LABEL, btn, input } from "./ui";
 
 // Submitted values survive a failed run (React resets the form after an action).
 const Values = createContext<Record<string, string> | undefined>(undefined);
@@ -31,8 +31,9 @@ export function AgentTrigger({ drafts, products = [], apiKeySet }: { drafts: Dra
           <Field label="Secção" name="niche">
             {(p) => (
               <select {...p}>
-                <option value="B2B_SAAS">Software B2B</option>
-                <option value="WOMENS_WELLNESS">Bem-estar</option>
+                {NICHE_VALUES.map((n) => (
+                  <option key={n} value={n}>{NICHE_LABEL[n]}</option>
+                ))}
               </select>
             )}
           </Field>

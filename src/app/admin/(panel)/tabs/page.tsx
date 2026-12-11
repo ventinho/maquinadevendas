@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { NICHE_LABEL, PageHead, SectionHead, TableSkeleton } from "@/components/admin/ui";
+import { NICHE_VALUES } from "@/lib/product-input";
 import { TabHeader, TabRow } from "@/components/admin/TabEditor";
 
 export const metadata: Metadata = { title: "Tabs" };
@@ -31,7 +32,7 @@ async function TabLists() {
 
   return (
     <div className="max-w-[820px]">
-      {(["B2B_SAAS", "WOMENS_WELLNESS"] as const).map((niche) => {
+      {NICHE_VALUES.map((niche) => {
         const list = tabs.filter((t) => t.niche === niche);
         return (
           <section key={niche}>

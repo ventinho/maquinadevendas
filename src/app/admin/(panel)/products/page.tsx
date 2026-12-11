@@ -9,7 +9,7 @@ import { NICHE_LABEL, PageHead, Segments, StatusMark, TableSkeleton, btn, btnMin
 
 export const metadata: Metadata = { title: "Produtos" };
 
-const NICHE_FILTER: Record<string, Niche> = { saas: "B2B_SAAS", wellness: "WOMENS_WELLNESS" };
+const NICHE_FILTER: Record<string, Niche> = { saas: "B2B_SAAS", wellness: "WOMENS_WELLNESS", pets: "PETS", languages: "LANGUAGES" };
 const STATUSES: ProductStatus[] = ["PUBLISHED", "DRAFT", "PAUSED"];
 
 export default function ProductsPage({ searchParams }: PageProps<"/admin/products">) {
@@ -59,8 +59,7 @@ async function ProductList({ searchParams }: { searchParams: PageProps<"/admin/p
           label="Secção"
           items={[
             { href: href(undefined, status), label: "Todas as secções", current: !nicheKey },
-            { href: href("saas", status), label: NICHE_LABEL.B2B_SAAS, current: nicheKey === "saas" },
-            { href: href("wellness", status), label: NICHE_LABEL.WOMENS_WELLNESS, current: nicheKey === "wellness" },
+            ...Object.entries(NICHE_FILTER).map(([key, n]) => ({ href: href(key, status), label: NICHE_LABEL[n], current: nicheKey === key })),
           ]}
         />
         <Segments

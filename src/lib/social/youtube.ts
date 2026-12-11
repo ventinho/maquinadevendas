@@ -5,7 +5,7 @@ import { composeCaption } from "../video/caption.ts";
 
 const UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos";
 /** Science & Technology for software, Howto & Style for wellness. */
-const CATEGORY: Record<string, string> = { "b2b-saas": "28", "womens-wellness": "26" };
+const CATEGORY: Record<string, string> = { "b2b-saas": "28", "womens-wellness": "26", pets: "15", languages: "27" };
 
 /** YouTube titles and descriptions reject < and >. */
 const noAngles = (s: string) => s.replace(/[<>]/g, "");

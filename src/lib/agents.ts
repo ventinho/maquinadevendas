@@ -6,7 +6,7 @@ import type { Niche, PayoutMethod } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AgentError, MODELS, anthropic, recordRun } from "@/lib/anthropic";
 import { toComparable } from "@/lib/catalog";
-import { ProductInput, parseSpecs, specsToText } from "@/lib/product-input";
+import { NICHE_VALUES, ProductInput, parseSpecs, specsToText } from "@/lib/product-input";
 
 export const STYLE = `House style for every text field:
 - US English, third person, neutral and factual. Never first person ("I", "we", "my", "our"), no testimonials, no hype words (amazing, best-ever, game-changer), no emojis.
@@ -100,7 +100,7 @@ const Structured = z.object({
 });
 
 export const StructureInput = z.object({
-  niche: z.enum(["B2B_SAAS", "WOMENS_WELLNESS"]),
+  niche: z.enum(NICHE_VALUES),
   sourceText: z
     .string()
     .trim()

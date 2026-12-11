@@ -16,6 +16,18 @@ export const NICHES = {
     title: "Wellness and skincare, compared",
     scope: "Skincare by ingredient, everyday wellness, practical motherhood and organisation products, compared on what they contain and who they suit.",
   },
+  pets: {
+    niche: "PETS",
+    name: "Pets & training",
+    title: "Pet training and care, compared",
+    scope: "Dog and cat training courses, behaviour guides and care products, compared on method, format and who they suit.",
+  },
+  languages: {
+    niche: "LANGUAGES",
+    name: "Language learning",
+    title: "Language learning, compared",
+    scope: "Apps, courses and study guides for learning a new language, compared on method, level, format and price.",
+  },
 } as const satisfies Record<string, { niche: Niche; name: string; title: string; scope: string }>;
 
 export type NicheSlug = keyof typeof NICHES;

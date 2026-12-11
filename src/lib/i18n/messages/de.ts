@@ -31,6 +31,16 @@ export const de: Messages = {
       scope:
         "Hautpflege nach Inhaltsstoffen, Wellness im Alltag, praktische Produkte rund um Mutterschaft und Organisation, verglichen danach, was sie enthalten und für wen sie sich eignen.",
     },
+    pets: {
+      name: "Haustiere & Training",
+      title: "Haustiertraining und -pflege im Vergleich",
+      scope: "Trainingskurse für Hunde und Katzen, Verhaltensratgeber und Pflegeprodukte, verglichen nach Methode, Format und Zielgruppe.",
+    },
+    languages: {
+      name: "Sprachen lernen",
+      title: "Sprachen lernen im Vergleich",
+      scope: "Apps, Kurse und Lernhilfen für eine neue Sprache, verglichen nach Methode, Niveau, Format und Preis.",
+    },
   },
   disclosure: {
     label: "Hinweis zu Affiliate-Links",

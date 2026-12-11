@@ -31,6 +31,16 @@ export const it: Messages = {
       scope:
         "Skincare per ingrediente, benessere quotidiano, maternità pratica e prodotti per l’organizzazione, confrontati su ciò che contengono e a chi si adattano.",
     },
+    pets: {
+      name: "Animali e addestramento",
+      title: "Addestramento e cura degli animali, a confronto",
+      scope: "Corsi di addestramento per cani e gatti, guide sul comportamento e prodotti per la cura, confrontati per metodo, formato e destinatari.",
+    },
+    languages: {
+      name: "Imparare le lingue",
+      title: "Imparare le lingue, a confronto",
+      scope: "App, corsi e guide di studio per imparare una nuova lingua, confrontati per metodo, livello, formato e prezzo.",
+    },
   },
   disclosure: {
     label: "Informativa sui link di affiliazione",

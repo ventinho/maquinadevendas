@@ -1,13 +1,14 @@
 "use client";
 
+import type { NicheValue } from "@/lib/product-input";
 import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
 import { saveProduct } from "@/app/admin/actions";
-import { NETWORKS, type ProductFormState } from "@/lib/product-input";
+import { NETWORKS, NICHE_VALUES, type ProductFormState } from "@/lib/product-input";
 import { LOCALE_INFO, TRANSLATED_LOCALES } from "@/lib/i18n/config";
-import { btn, btnQuiet, input } from "./ui";
+import { NICHE_LABEL, btn, btnQuiet, input } from "./ui";
 
-type Tab = { id: string; name: string; niche: "B2B_SAAS" | "WOMENS_WELLNESS" };
+type Tab = { id: string; name: string; niche: NicheValue };
 
 export function ProductForm({ id, tabs, initial }: { id?: string; tabs: Tab[]; initial: Record<string, string> }) {
   const [state, action, pending] = useActionState<ProductFormState, FormData>(saveProduct, {});
@@ -65,8 +66,9 @@ export function ProductForm({ id, tabs, initial }: { id?: string; tabs: Tab[]; i
         <div className="grid gap-4 sm:grid-cols-3">
           {field("niche", "Secção", (p) => (
             <select {...p} onChange={(e) => setNiche(e.target.value)}>
-              <option value="B2B_SAAS">Software B2B</option>
-              <option value="WOMENS_WELLNESS">Bem-estar</option>
+              {NICHE_VALUES.map((n) => (
+                  <option key={n} value={n}>{NICHE_LABEL[n]}</option>
+                ))}
             </select>
           ))}
           {field("tabId", "Tab", (p) => (

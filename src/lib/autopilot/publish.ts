@@ -1,3 +1,4 @@
+import type { NicheValue } from "@/lib/product-input";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { MODELS, recordRun } from "@/lib/anthropic";
@@ -38,7 +39,7 @@ export async function publishProduct(id: string): Promise<boolean> {
 
 const Review = z.object({ ok: z.boolean(), problems: z.array(z.string()) });
 
-type Listing = { id: string; title: string; niche: "B2B_SAAS" | "WOMENS_WELLNESS"; summary: string; bestFor: string; priceLabel: string | null; specsJson: unknown; prosJson: unknown; consJson: unknown };
+type Listing = { id: string; title: string; niche: NicheValue; summary: string; bestFor: string; priceLabel: string | null; specsJson: unknown; prosJson: unknown; consJson: unknown };
 
 /** The master agent's check of a listing before it goes live (Haiku, about 0.002 USD). */
 async function review(p: Listing) {
@@ -52,7 +53,8 @@ Answer ok=false, listing each problem in short European Portuguese (pt-PT), when
 - first person ("I", "my", "we tested"), invented testimonials, ratings, user counts, discounts or scarcity
 - hype or fake urgency
 - title, summary, specs, pros and cons do not describe one coherent product, or the text is incomplete or garbled
-- supplements, trading, betting, adult or other content outside software for businesses and women's wellbeing
+- veterinary or health promises for pets; promised fluency in a fixed time for language products
+- supplements, trading, betting, adult or other content outside software for businesses, women's wellbeing, pet training and care, and language learning
 Otherwise ok=true with an empty problems list.`,
       messages: [
         {

@@ -32,6 +32,16 @@ export const fr: Messages = {
       scope:
         "Soins de la peau par ingrédient, bien-être au quotidien, maternité pratique et produits d’organisation, comparés sur leur composition et sur les personnes auxquelles ils conviennent.",
     },
+    pets: {
+      name: "Animaux et éducation",
+      title: "Éducation et soins des animaux, comparés",
+      scope: "Cours d'éducation pour chiens et chats, guides de comportement et produits de soin, comparés selon la méthode, le format et le profil visé.",
+    },
+    languages: {
+      name: "Apprentissage des langues",
+      title: "Apprentissage des langues, comparé",
+      scope: "Applications, cours et guides d'étude pour apprendre une nouvelle langue, comparés selon la méthode, le niveau, le format et le prix.",
+    },
   },
   disclosure: {
     label: "Mention d’affiliation",

@@ -30,6 +30,16 @@ export const es: Messages = {
       scope:
         "Cuidado de la piel por ingredientes, bienestar cotidiano, maternidad práctica y productos de organización, comparados por lo que contienen y a quién se adaptan.",
     },
+    pets: {
+      name: "Mascotas y adiestramiento",
+      title: "Adiestramiento y cuidado de mascotas, comparados",
+      scope: "Cursos de adiestramiento para perros y gatos, guías de comportamiento y productos de cuidado, comparados por método, formato y perfil.",
+    },
+    languages: {
+      name: "Aprender idiomas",
+      title: "Aprender idiomas, comparado",
+      scope: "Apps, cursos y guías de estudio para aprender un nuevo idioma, comparados por método, nivel, formato y precio.",
+    },
   },
   disclosure: {
     label: "Aviso de afiliación",

@@ -39,7 +39,7 @@ export async function writeVideoScript(p: ProductFacts): Promise<ScriptRun> {
   const c = toComparable(p);
   const price = priceOf(p.priceLabel, c.specs);
   const model = MODELS.deep;
-  const wellness = p.niche === "WOMENS_WELLNESS";
+  const wellness = p.niche === "WOMENS_WELLNESS" || p.niche === "PETS"; // both: no medical or veterinary claims
   // Alternates the call to action per product: saves count as much as clicks for the short-video algorithms.
   const ctaStyle = [...p.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 ? "Save this for later. Link in bio" : "Full comparison: link in bio";
   let tokens = { i: 0, o: 0 };
@@ -60,7 +60,7 @@ Video rules:
 - postText: 2 to 3 short sentences (about 300 characters) saying what the product does and who it suits. No hashtags, no URLs, no disclosure line (the link and the disclosure are added automatically).
 - hashtags: 5 to 10 relevant words without spaces, with or without #. No brand impersonation.
 - No people, faces or first-person voice. No testimonials, no "I", "we", "my".
-${wellness ? "- Wellness niche: no medical, curative or treatment claims. Prefer wording such as 'contains' or 'may help'. Never promise results." : ""}`,
+${wellness ? "- Wellness and pet niches: no medical, veterinary, curative or treatment claims. Prefer wording such as 'contains' or 'may help'. Never promise results." : ""}`,
         messages: [
           {
             role: "user",
@@ -94,6 +94,7 @@ Trade-offs: ${c.cons.join("; ")}
           throw bad("linguagem exagerada");
         if (wellness && /\b(cures?|cured|treats?|treatment|heals?|healing|detox|clinically|prevents?|medical)\b/i.test(all))
           throw bad("alegação médica");
+        if (p.niche === "LANGUAGES" && /\bfluen(t|cy)\b[^.]{0,40}\b(\d+|days?|weeks?|months?)\b/i.test(all)) throw bad("promessa de fluência");
         return { usage, summary: `Guião de vídeo para "${p.title}" com ${out.scenes.length} cenas.`, result: out };
       });
     },
