@@ -287,7 +287,9 @@ async function HeroStats({ locale }: { locale: Locale }) {
 
 async function Showcase({ locale }: { locale: Locale }) {
   const { niches } = await loadHome(locale);
-  return <NicheShowcase niches={niches} t={getMessages(locale).homeUi} />;
+  // Only niches with products: an empty panel says nothing, and four tabs crowd the switcher.
+  const shown = niches.filter((n) => n.items.length > 0);
+  return <NicheShowcase niches={shown.length ? shown : niches} t={getMessages(locale).homeUi} />;
 }
 
 async function Offers({ locale }: { locale: Locale }) {
