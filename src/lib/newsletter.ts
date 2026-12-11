@@ -30,32 +30,58 @@ export const isConfirmSignature = (email: string, sentAt: Date | null, sig: stri
 const tracked = (path: string, campaign: string) =>
   `${SITE_URL}${path}?${new URLSearchParams({ utm_source: "newsletter", utm_medium: "email", utm_campaign: campaign })}`;
 
-type Item = { title: string; text?: string; url: string };
-type Mail = { heading: string; intro: string; items?: Item[]; button?: { label: string; url: string }; note?: string; list?: boolean };
+type Item = { title: string; text?: string; url: string; image?: string | null; price?: string | null; cta?: string };
+type Mail = { preheader?: string; heading: string; intro: string; items?: Item[]; button?: { label: string; url: string }; note?: string; list?: boolean };
 
-function render(locale: Locale, to: string, m: Mail) {
+// Email-safe palette from DESIGN.md (solid tones only; email clients drop CSS variables).
+const C = { night: "#1a1030", brand: "#7c3aed", deep: "#6d28d9", soft: "#ede9fe", lilac: "#c4b5fd", page: "#f4f1fb", ink: "#1d1530", body: "#463d5c", muted: "#6b6385", rule: "#e6e0f5" };
+const FONT = "Archivo, 'Segoe UI', Helvetica, Arial, sans-serif";
+
+/** Table layout + inline styles: the only markup Gmail, Outlook and Apple Mail all render the same way. */
+export function render(locale: Locale, to: string, m: Mail) {
   const t = getMessages(locale).newsletter;
   const postal = process.env.OUTREACH_POSTAL_ADDRESS?.trim() ?? "";
   const foot = [fmt(t.footerWhy, { brand: BRAND }), t.footerAffiliate, postal].filter(Boolean);
   const items = m.items ?? [];
-  const html = `<!doctype html><html lang="${locale}"><body style="margin:0;background:#f5f2fc;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#1d1530">
-<div style="max-width:560px;margin:0 auto;padding:28px 20px">
-<p style="margin:0 0 18px;font-weight:800;font-size:18px;color:#5b21b6">${esc(BRAND)}</p>
-<div style="background:#fff;border-radius:12px;padding:24px">
-<h1 style="margin:0 0 12px;font-size:21px;line-height:1.3">${esc(m.heading)}</h1>
-<p style="margin:0 0 16px;line-height:1.55">${esc(m.intro)}</p>
-${items.map((i) => `<p style="margin:0 0 14px;line-height:1.5"><a href="${esc(i.url)}" style="color:#6d28d9;font-weight:700">${esc(i.title)}</a>${i.text ? `<br><span style="color:#4b4363">${esc(i.text)}</span>` : ""}</p>`).join("\n")}
-${m.button ? `<p style="margin:20px 0 4px"><a href="${esc(m.button.url)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:8px">${esc(m.button.label)}</a></p>` : ""}
-${m.note ? `<p style="margin:16px 0 0;font-size:13px;color:#6b6385">${esc(m.note)}</p>` : ""}
-</div>
-<p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#6b6385">${foot.map(esc).join("<br>")}${m.list ? `<br><a href="${esc(unsubscribeUrl(to))}" style="color:#6b6385">${esc(t.unsubscribe)}</a>` : ""}</p>
-</div></body></html>`;
+  const home = `${SITE_URL}${localePath(locale, "/")}`;
+
+  const row = (i: Item, last: boolean) => `<tr><td style="padding:18px 0;${last ? "" : `border-bottom:1px solid ${C.rule};`}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+${i.image && /^https:\/\//.test(i.image) ? `<td width="76" valign="top" style="padding-right:16px"><a href="${esc(i.url)}"><img src="${esc(i.image)}" width="76" height="76" alt="" style="display:block;width:76px;height:76px;border-radius:10px;object-fit:cover;background:${C.soft};border:0"></a></td>` : ""}
+<td valign="top" style="font-family:${FONT}">
+<a href="${esc(i.url)}" style="color:${C.ink};text-decoration:none;font-size:17px;font-weight:800;line-height:1.3">${esc(i.title)}</a>
+${i.text ? `<p style="margin:5px 0 0;font-size:14px;line-height:1.5;color:${C.body}">${esc(i.text)}</p>` : ""}
+<p style="margin:9px 0 0;font-size:14px;line-height:1.4">${i.price ? `<span style="color:${C.ink};font-weight:700;font-variant-numeric:tabular-nums">${esc(i.price)}</span><span style="color:${C.lilac}">&nbsp;&nbsp;·&nbsp;&nbsp;</span>` : ""}<a href="${esc(i.url)}" style="color:${C.deep};font-weight:700;text-decoration:underline;text-underline-offset:3px">${esc(i.cta ?? t.open)}&nbsp;&rarr;</a></p>
+</td></tr></table></td></tr>`;
+
+  const html = `<!doctype html>
+<html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(m.heading)}</title>
+<style>@media (max-width:620px){.px{padding-left:22px!important;padding-right:22px!important}.h1{font-size:24px!important}}a:hover{color:${C.brand}!important}</style></head>
+<body style="margin:0;padding:0;background:${C.page};-webkit-text-size-adjust:100%">
+${m.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.page}">${esc(m.preheader)}</div>` : ""}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.page}"><tr><td align="center" style="padding:28px 12px 36px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
+<tr><td class="px" style="background:${C.night};border-radius:16px 16px 0 0;padding:22px 36px">
+<a href="${esc(home)}" style="text-decoration:none;font-family:${FONT};font-size:19px;font-weight:800;color:#ffffff;letter-spacing:-0.01em">
+<span style="display:inline-block;width:9px;height:20px;border-radius:3px;background:${C.brand};vertical-align:-3px"></span><span style="display:inline-block;width:9px;height:15px;border-radius:3px;background:#ffffff;margin:0 10px 0 3px;vertical-align:-3px"></span>${esc(BRAND)}</a>
+</td></tr>
+<tr><td class="px" style="background:#ffffff;padding:34px 36px ${items.length ? 14 : 34}px;font-family:${FONT}">
+<h1 class="h1" style="margin:0;font-size:27px;line-height:1.2;font-weight:800;color:${C.ink};letter-spacing:-0.02em">${esc(m.heading)}</h1>
+<p style="margin:12px 0 0;font-size:16px;line-height:1.6;color:${C.body}">${esc(m.intro)}</p>
+${m.button ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px"><tr><td style="border-radius:10px;background:${C.brand}"><a href="${esc(m.button.url)}" style="display:inline-block;padding:14px 26px;font-family:${FONT};font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px">${esc(m.button.label)}</a></td></tr></table>` : ""}
+${m.note ? `<p style="margin:22px 0 0;font-size:13px;line-height:1.55;color:${C.muted}">${esc(m.note)}</p>` : ""}
+${items.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px">${items.map((i, n) => row(i, n === items.length - 1)).join("\n")}</table>` : ""}
+</td></tr>
+<tr><td class="px" style="background:${C.soft};border-radius:0 0 16px 16px;padding:22px 36px;font-family:${FONT};font-size:12px;line-height:1.6;color:${C.muted}">
+${foot.map(esc).join("<br>")}${m.list ? `<br><a href="${esc(unsubscribeUrl(to))}" style="color:${C.deep};text-decoration:underline">${esc(t.unsubscribe)}</a>` : ""}
+</td></tr>
+</table></td></tr></table></body></html>`;
   const text = [
     m.heading,
     "",
     m.intro,
     "",
-    ...items.flatMap((i) => [i.title, ...(i.text ? [i.text] : []), i.url, ""]),
+    ...items.flatMap((i) => [i.title, ...(i.text ? [i.text] : []), ...(i.price ? [i.price] : []), i.url, ""]),
     ...(m.button ? [`${m.button.label}: ${m.button.url}`, ""] : []),
     ...(m.note ? [m.note, ""] : []),
     "--",
@@ -80,6 +106,7 @@ export async function sendConfirmation(s: { email: string; locale: string; confi
   const t = getMessages(locale).newsletter;
   await send(s.email, locale, fmt(t.confirmSubject, { brand: BRAND }), {
     heading: fmt(t.confirmSubject, { brand: BRAND }),
+    preheader: t.confirmButton,
     intro: fmt(t.confirmText, { brand: BRAND }),
     button: { label: t.confirmButton, url: confirmUrl(s.email, s.confirmSentAt) },
     note: t.confirmIgnore,
@@ -114,7 +141,7 @@ export async function sendWeeklyDigest(): Promise<TaskResult> {
   const products = await prisma.product.findMany({
     where: { status: "PUBLISHED", publishedAt: { gte: new Date(now - 14 * DAY) } },
     orderBy: { publishedAt: "desc" },
-    select: { id: true, slug: true, niche: true, title: true, summary: true, bestFor: true, priceLabel: true, specsJson: true, prosJson: true, consJson: true, publishedAt: true },
+    select: { id: true, slug: true, niche: true, title: true, summary: true, bestFor: true, priceLabel: true, imageUrl: true, specsJson: true, prosJson: true, consJson: true, publishedAt: true },
   });
   const byLocale = new Map<Locale, typeof products>();
   let sent = 0;
@@ -138,7 +165,8 @@ export async function sendWeeklyDigest(): Promise<TaskResult> {
       await send(s.email, locale, fmt(t.digestSubject, { brand: BRAND }), {
         heading: fmt(t.digestSubject, { brand: BRAND }),
         intro: t.digestText,
-        items: fresh.map((p) => ({ title: p.title, text: p.bestFor, url: tracked(localePath(locale, `/${nicheSlug(p.niche)}/${p.slug}`), "weekly") })),
+        preheader: fresh.map((p) => p.title).join(" · ").slice(0, 140),
+        items: fresh.map((p) => ({ title: p.title, text: p.bestFor, image: p.imageUrl, price: p.priceLabel, url: tracked(localePath(locale, `/${nicheSlug(p.niche)}/${p.slug}`), "weekly") })),
         list: true,
       });
       await prisma.subscriber.update({ where: { id: s.id }, data: { lastDigestAt: new Date() } });
