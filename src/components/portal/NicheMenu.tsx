@@ -53,7 +53,7 @@ export function NicheMenu({ items, current, label }: { items: Item[]; current?: 
                     {i.name}
                     {here && <Check width={15} height={15} className="text-brand-deep" />}
                   </span>
-                  <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-ink-soft">{i.scope}</span>
+                  <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-ink-soft">{i.scope}</span>
                 </span>
               </Link>
             </li>
