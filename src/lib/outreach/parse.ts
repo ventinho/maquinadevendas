@@ -76,14 +76,29 @@ export function extractEmails(html: string): string[] {
 const ROLES = [
   "sales", "hello", "info", "enquiries", "enquiry", "contact", "office", "team", "general", "mail", "admin", "hi", "studio", "reception", "accounts",
   "comercial", "vendas", "contato", "contacto", "geral", "atendimento", "ola", "commercial", "bonjour", "accueil", "kontakt", "hej",
+  // More shared mailboxes (2026-12-11): front desks, bookings, support and shop inboxes are read by the business, not one person.
+  "contactus", "getintouch", "enquire", "inquiries", "inquiry", "business", "newbusiness", "partners", "partnerships", "marketing",
+  "support", "help", "helpdesk", "service", "services", "customerservice", "customercare", "care", "bookings", "booking", "appointments",
+  "reservations", "orders", "order", "shop", "store", "sales1", "info1", "welcome", "post", "frontdesk", "clinic", "salon", "practice",
+  "secretaria", "recepcao", "loja", "orcamentos", "suporte", "agendamento", "marcacoes", "reservas", "financeiro",
+  "infos", "secretariat", "devis", "rendezvous", "boutique", "serviceclient",
+  "kundtjanst", "kundservice", "bokning", "butik", "kontor", "ekonomi",
 ];
+// "info.uk", "contact-us", "hello_london": separators and a short place or country tag do not make it personal.
+const roleOf = (local: string) => {
+  const flat = local.replace(/[-._]/g, "");
+  if (ROLES.includes(local) || ROLES.includes(flat)) return local;
+  const head = local.split(/[-._]/)[0];
+  return head !== local && ROLES.includes(head) && local.length - head.length <= 12 ? head : null;
+};
+const roleRank = (email: string) => ROLES.indexOf(roleOf(email.split("@")[0]) ?? "");
 
 /** Public bodies, courts, universities and professional or non-profit registries: never a buyer of the products. Same text is used as a Postgres regex. */
 export const PUBLIC_DOMAIN = String.raw`(^|\.)(gov|gouv|mil|edu|jus|mp|leg|nhs|ac|sch|police)(\.[a-z]{2,3})*$|\.(org|coop)\.br$`;
 /** OpenStreetMap kinds that are not businesses. */
 export const SKIP_CATEGORIES = ["government", "diplomatic", "hospital", "association", "ngo", "charity", "educational_institution", "research", "political_party", "religion", "union"];
 
-export const isRoleEmail = (email: string) => ROLES.includes(email.split("@")[0]);
+export const isRoleEmail = (email: string) => roleOf(email.split("@")[0]) !== null;
 
 /** Best valid role address on the company's own domain (or a subdomain of it), or null. */
 export function pickRoleEmail(emails: string[], domain: string): string | null {
@@ -91,7 +106,7 @@ export function pickRoleEmail(emails: string[], domain: string): string | null {
     const d = e.split("@")[1] ?? "";
     return isEmail(e) && isRoleEmail(e) && (d === domain || d.endsWith(`.${domain}`));
   });
-  own.sort((a, b) => ROLES.indexOf(a.split("@")[0]) - ROLES.indexOf(b.split("@")[0]));
+  own.sort((a, b) => roleRank(a) - roleRank(b));
   return own[0] ?? null;
 }
 
