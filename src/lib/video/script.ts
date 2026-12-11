@@ -4,6 +4,7 @@ import { AgentError, MODELS, estimateCost, recordRun } from "@/lib/anthropic";
 import { STYLE, afterCall, callStructured } from "@/lib/agents";
 import { toComparable, priceOf } from "@/lib/catalog";
 import { BRAND, NICHES, nicheSlug } from "@/lib/site";
+import { withoutName } from "@/lib/faq-core";
 import { composeCaption, productLink } from "./caption";
 
 // No length constraints here on purpose: the API schema stays simple and limits are checked after the call.
@@ -89,7 +90,7 @@ Trade-offs: ${c.cons.join("; ")}
         if (out.scenes.some((s) => !s.headline.trim() || !s.line.trim() || words(s.headline) > 10 || words(s.line) > 20))
           throw bad("cena demasiado longa");
         const all = [out.hook, out.cta, out.postText, ...out.scenes.flatMap((s) => [s.headline, s.line])].join(" ");
-        if (/\b(I|[Ww]e|[Mm]y|[Oo]urs?|[Uu]s)\b/.test(all)) throw bad("primeira pessoa");
+        if (/\b(I|[Ww]e|[Mm]y|[Oo]urs?|[Uu]s)\b/.test(withoutName(all, p.title))) throw bad("primeira pessoa");
         if (/\b(amazing|game[- ]?changer|revolutionary|best[- ]ever|incredible|unbelievable|life[- ]?changing|must[- ]have)\b/i.test(all))
           throw bad("linguagem exagerada");
         if (wellness && /\b(cures?|cured|treats?|treatment|heals?|healing|detox|clinically|prevents?|medical)\b/i.test(all))

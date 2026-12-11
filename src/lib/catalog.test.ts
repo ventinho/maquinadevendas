@@ -58,3 +58,9 @@ test("faqProblems e hash: FAQ só entra no hash quando existe", async () => {
   assert.notEqual(productSourceHash(base), productSourceHash({ ...base, faqJson: good }));
   assert.equal(factsHash({ ...base, faqJson: good }), productSourceHash(base));
 });
+
+test("a product name with My is not first person", async () => {
+  const { faqProblems } = await import("./faq-core.ts");
+  const items = [1, 2, 3].map((n) => ({ q: `What does My Household Ledger do (${n})?`, a: "My Household Ledger is a printable budget planner with monthly pages and expense tables." }));
+  assert.deepEqual(faqProblems(items, "My Household Ledger"), []);
+});

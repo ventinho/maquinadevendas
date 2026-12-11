@@ -2,6 +2,9 @@ import type { FaqItem } from "./translate-core.ts";
 
 // Pure checks for the faq-writer agent (unit-testable): the FAQ is published without a human reading it.
 
+/** Drops the product's own name, so a title like "My Household Ledger" is not read as first person. */
+export const withoutName = (text: string, name: string) => (name.trim() ? text.split(name.trim()).join(" ") : text);
+
 const FIRST_OR_SECOND = /\b(I|I'm|I've|me|my|we|we're|our|ours|us|you|your|yours)\b/i;
 const HYPE = /\b(amazing|game[- ]?changer|revolutionary|incredible|best[- ]ever|must[- ]have|life[- ]changing|guaranteed)\b/i;
 const MEDICAL = /\b(cures?|cured|treats?|treatment for|heals?|diagnos\w*|prevents? (disease|illness|cancer)|clinically proven)\b/i;
@@ -16,7 +19,7 @@ export function faqProblems(items: FaqItem[], title: string): string[] {
     if (!q.trim().endsWith("?") || words(q) > 18) out.push("pergunta mal formada");
     if (words(a) < 8 || words(a) > 70) out.push("resposta com tamanho fora de 8 a 70 palavras");
     const all = `${q} ${a}`;
-    if (FIRST_OR_SECOND.test(all)) out.push("primeira ou segunda pessoa");
+    if (FIRST_OR_SECOND.test(withoutName(all, title))) out.push("primeira ou segunda pessoa");
     if (HYPE.test(all)) out.push("linguagem exagerada");
     if (MEDICAL.test(all)) out.push("alegação médica");
     if (INCOME.test(all)) out.push("promessa de rendimento");
