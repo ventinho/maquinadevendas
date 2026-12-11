@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { MARKETS } from "./markets";
+import { MARKETS, countryForTurn } from "./markets";
 import { PUBLIC_DOMAIN, SKIP_CATEGORIES } from "./parse";
 
 // Businesses come from our own copy of OpenStreetMap (table Business, filled monthly by the osm-businesses task from
@@ -25,10 +25,10 @@ export async function nextCountry(): Promise<string | null> {
   if (!list.length) return null;
   const key = "outreach:countryIndex";
   const row = await prisma.appState.findUnique({ where: { key } });
-  const i = row ? (Number(row.value) + 1) % list.length : 0;
-  const value = String(Number.isFinite(i) ? i : 0);
+  const n = row ? Number(row.value) + 1 : 0;
+  const value = String(Number.isSafeInteger(n) && n >= 0 ? n : 0);
   await prisma.appState.upsert({ where: { key }, create: { key, value }, update: { value } });
-  return list[Number(value)];
+  return countryForTurn(list, Number(value));
 }
 
 /** Random businesses of a country whose domain was never looked at and is not on the do-not-contact list. */

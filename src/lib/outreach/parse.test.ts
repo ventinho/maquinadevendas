@@ -105,3 +105,12 @@ test("prospeção: emails de função locais e entidades públicas de fora", asy
   for (const d of ["esportes.sp.gov.br", "mpmg.mp.br", "oabiuna.org.br", "unimed.coop.br", "igamaot.gov.pt", "gov.uk", "cam.ac.uk", "x.gouv.fr"]) assert.ok(pub.test(d), d);
   for (const d of ["judomadeira.com", "govinda.pt", "sabesp.com.br", "peeco.co.uk", "edufit.ie"]) assert.ok(!pub.test(d), d);
 });
+
+test("the United States get 2 of every 3 rounds once they have businesses", async () => {
+  const { countryForTurn } = await import("./markets.ts");
+  const ready = ["united kingdom", "united states", "ireland"];
+  const turns = [0, 1, 2, 3, 4, 5].map((t) => countryForTurn(ready, t));
+  assert.deepEqual(turns, ["united states", "united states", "united kingdom", "united states", "united states", "ireland"]);
+  assert.deepEqual([0, 1, 2].map((t) => countryForTurn(["portugal", "sweden"], t)), ["portugal", "sweden", "portugal"]);
+  assert.equal(countryForTurn([], 0), null);
+});

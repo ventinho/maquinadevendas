@@ -65,3 +65,15 @@ export function marketOf(city: string | null | undefined): Market | null {
 
 /** English rules when the city is unknown (old leads stored no city). */
 export const marketOrUk = (city: string | null | undefined) => marketOf(city) ?? MARKETS["united kingdom"];
+
+/** Market with the most buying power (decision of the administrator, 2026-12-11): 2 of every 3 rounds once it has businesses. */
+export const PRIORITY_COUNTRY = "united states";
+
+/** Country for round number `turn` among the countries that already have businesses. */
+export function countryForTurn(ready: string[], turn: number): string | null {
+  if (!ready.length) return null;
+  const others = ready.filter((c) => c !== PRIORITY_COUNTRY);
+  if (!ready.includes(PRIORITY_COUNTRY) || !others.length) return ready[turn % ready.length];
+  if (turn % 3 !== 2) return PRIORITY_COUNTRY;
+  return others[Math.floor(turn / 3) % others.length];
+}
