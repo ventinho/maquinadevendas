@@ -21,8 +21,8 @@ test("emails: mailto e texto; só endereços de função no domínio da empresa"
   assert.equal(pickRoleEmail(all, "acme.co.uk"), "sales@acme.co.uk");
   assert.equal(pickRoleEmail(["jane@acme.co.uk", "hello@gmail.com"], "acme.co.uk"), null);
   assert.ok(isRoleEmail("info@x.com") && !isRoleEmail("jane@x.com"));
-  assert.ok(isRoleEmail("bookings@x.com") && isRoleEmail("contact-us@x.com") && isRoleEmail("info.uk@x.com") && isRoleEmail("hello_london@x.com"));
-  assert.ok(!isRoleEmail("jane.smith@x.com") && !isRoleEmail("j.smith@x.com") && !isRoleEmail("info.jane.smith.marketing.team@x.com"));
+  assert.ok(isRoleEmail("bookings@x.com") && isRoleEmail("contact-us@x.com") && isRoleEmail("info.uk@x.com") && isRoleEmail("sales-2@x.com"));
+  assert.ok(!isRoleEmail("info.jane@x.com") && !isRoleEmail("hello_london@x.com") && !isRoleEmail("jane.smith@x.com") && !isRoleEmail("j.smith@x.com") && !isRoleEmail("info.jane.smith.marketing.team@x.com"));
   assert.equal(pickRoleEmail(["support@acme.co.uk", "sales.uk@acme.co.uk"], "acme.co.uk"), "sales.uk@acme.co.uk");
 });
 

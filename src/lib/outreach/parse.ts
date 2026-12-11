@@ -84,12 +84,13 @@ const ROLES = [
   "infos", "secretariat", "devis", "rendezvous", "boutique", "serviceclient",
   "kundtjanst", "kundservice", "bokning", "butik", "kontor", "ekonomi",
 ];
-// "info.uk", "contact-us", "hello_london": separators and a short place or country tag do not make it personal.
-const roleOf = (local: string) => {
+// "contact-us", "info.uk", "sales-2": separators, a 2-3 letter country tag or a number do not make it personal.
+// Any other tail ("info.jane") may be a name, so it is refused.
+const roleOf = (local: string): string | null => {
   const flat = local.replace(/[-._]/g, "");
-  if (ROLES.includes(local) || ROLES.includes(flat)) return local;
-  const head = local.split(/[-._]/)[0];
-  return head !== local && ROLES.includes(head) && local.length - head.length <= 12 ? head : null;
+  if (ROLES.includes(flat)) return flat;
+  const m = /^([a-z]+)[-._]([a-z]{2,3}|\d{1,3})$/.exec(local);
+  return m && ROLES.includes(m[1]) ? m[1] : null;
 };
 const roleRank = (email: string) => ROLES.indexOf(roleOf(email.split("@")[0]) ?? "");
 
