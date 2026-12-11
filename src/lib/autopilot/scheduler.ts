@@ -52,6 +52,7 @@ async function acquireLock(): Promise<string | null> {
   return count === 1 ? value : null;
 }
 
+const releaseLockAtBoot = () => prisma.appState.updateMany({ where: { key: LOCK_KEY }, data: { value: "0" } });
 const releaseLock = (held: string) => prisma.appState.updateMany({ where: { key: LOCK_KEY, value: held }, data: { value: "0" } });
 
 export type TaskOutcome = { status: "SUCCESS" | "SKIPPED" | "FAILED"; summary: string; costUsd: number };
@@ -119,6 +120,9 @@ let started = false;
 export function startScheduler(): void {
   if (started || !autopilotEnabled()) return;
   started = true;
+  // One web container: a lease still held at boot belongs to a process a deploy killed mid-task. Without this every
+  // deploy during a task froze all agents until the lease ran out (45 min).
+  void releaseLockAtBoot().catch((e) => console.error("[autopilot] lock", e));
   const run = () => void tick().catch((e) => console.error("[autopilot] tick", e));
   setTimeout(run, 30_000).unref();
   setInterval(run, TICK_MS).unref();
