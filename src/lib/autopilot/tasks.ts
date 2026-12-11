@@ -97,6 +97,15 @@ export const TASKS = [
     run: async () => (await import("@/lib/social/tiktok-auto")).publishPendingTikTok(),
   },
   {
+    key: "instagram-comments",
+    action: "reply_instagram_comments",
+    name: "Comentários do Instagram",
+    description: "Duas vezes por dia responde aos comentários novos dos nossos Reels, na terceira pessoa e só com factos do produto (spam e comentários sem pergunta ficam sem resposta).",
+    everyMin: 720,
+    estCostUsd: 0.02,
+    run: async () => (await import("@/lib/social/instagram-comments")).answerInstagramComments(),
+  },
+  {
     key: "instagram-publisher",
     action: "publish_instagram_reels",
     name: "Instagram",

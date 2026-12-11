@@ -16,6 +16,7 @@ const RULES: [RegExp, string][] = [
   [/excesso de publicações|spam_risk|rate.?limit|too many/i, "Limite diário da rede: não é preciso fazer nada, o agente tenta outra vez na próxima execução."],
   [/tiktok não está configurado|TIKTOK_/i, "Faltam TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET ou TIKTOK_REFRESH_TOKEN no .env da VPS."],
   [/refresh_token|invalid_grant|access_token_invalid|scope_not_authorized/i, "A autorização do TikTok expirou: volte a autorizar a app do TikTok e atualize TIKTOK_REFRESH_TOKEN no .env da VPS."],
+  [/instagram_manage_comments/i, "Na app da Meta (developers.facebook.com), gere um token novo do Instagram com a permissão instagram_manage_comments (e instagram_manage_contents, para apagar Reels), troque-o por um de longa duração e atualize INSTAGRAM_ACCESS_TOKEN no .env da VPS."],
   [/instagram|OAuthException|graph\.facebook|graph\.instagram/i, "Verifique o token do Instagram (INSTAGRAM_ACCESS_TOKEN no .env da VPS); se expirou, gere um novo token de longa duração."],
   [/limite diário de envios/i, "Limite diário de emails atingido: o envio continua amanhã. Para mais, aumente OUTREACH_MAX_DAILY_SENDS."],
   [/servidor de email|SMTP|EAUTH|ESOCKET|ETIMEDOUT|535|550|Falta configurar no \.env/i, "Verifique SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS e OUTREACH_FROM no .env da VPS; depois carregue em “Aprovar e enviar” nos emails que falharam."],

@@ -25,3 +25,32 @@ test("estados do contentor", () => {
   assert.equal(mapContainerStatus("ERROR"), "failed");
   assert.equal(mapContainerStatus("EXPIRED"), "failed");
 });
+
+test("commentsToAnswer keeps fresh, unanswered comments from others", async () => {
+  const { commentsToAnswer } = await import("./instagram.ts");
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  const fresh = "2026-12-10T12:00:00+0000";
+  const got = commentsToAnswer(
+    [
+      { id: "1", text: "price?", username: "ana", timestamp: fresh },
+      { id: "2", text: "hi", username: "plainspecx", timestamp: fresh },
+      { id: "3", text: "old", username: "bo", timestamp: "2026-11-01T00:00:00+0000" },
+      { id: "4", text: "answered", username: "cy", timestamp: fresh, replies: { data: [{ username: "Plainspecx" }] } },
+      { id: "5", text: "done", username: "di", timestamp: fresh },
+      { id: "6", text: "  ", username: "ed", timestamp: fresh },
+    ],
+    "plainspecx",
+    new Set(["5"]),
+    now,
+  );
+  assert.deepEqual(got.map((c) => c.id), ["1"]);
+});
+
+test("replyAllowed refuses links, mentions and first person", async () => {
+  const { replyAllowed } = await import("./instagram.ts");
+  assert.equal(replyAllowed("It starts at $29 a month. Full comparison: link in bio."), true);
+  assert.equal(replyAllowed("See plainspecx.com for more"), false);
+  assert.equal(replyAllowed("@ana thanks"), false);
+  assert.equal(replyAllowed("I use it every day"), false);
+  assert.equal(replyAllowed("ok"), false);
+});

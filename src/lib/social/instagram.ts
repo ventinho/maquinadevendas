@@ -104,3 +104,23 @@ async function waitAndPublish(cfg: InstagramConfig, containerId: string, opts: P
   }
   throw new Error("O Instagram demorou demasiado a processar a publicação. Tente outra vez daqui a pouco.");
 }
+
+// --- Comment replies (pure parts) ---
+export type IgComment = { id: string; text?: string; username?: string; timestamp?: string; replies?: { data?: { username?: string }[] } };
+
+/** Top-level comments from other people, under 7 days old, that our account has not answered yet. */
+export function commentsToAnswer(comments: IgComment[], me: string, done: Set<string>, now = Date.now()): IgComment[] {
+  return comments.filter(
+    (c) =>
+      c.text?.trim() &&
+      c.username?.toLowerCase() !== me.toLowerCase() &&
+      !done.has(c.id) &&
+      now - Date.parse(c.timestamp ?? "") < 7 * 86_400_000 &&
+      !(c.replies?.data ?? []).some((r) => r.username?.toLowerCase() === me.toLowerCase()),
+  );
+}
+
+/** A reply we are willing to post: short, no links, no first person, no @mentions of others. */
+export function replyAllowed(text: string): boolean {
+  return text.length >= 8 && text.length <= 220 && !/https?:|www\.|\.com\b|@/i.test(text) && !/\b(I|I'm|I've|my|me|we|our|us)\b/.test(text);
+}
