@@ -7,6 +7,19 @@ import { withPage, type PageTools } from "@/lib/digistore/browser";
 import { addAutoDraft, publishAutoDrafts } from "@/lib/autopilot/publish";
 import { CLAIMS } from "@/lib/digistore/filter";
 import { findHotlink, parseSearch, preFilter, type HmEntry } from "./filter";
+import { linkLooksDead, recordChecks } from "@/lib/autopilot/retire";
+
+// Our Hotmart products and their marketplace ids, so later runs can check they are still on sale.
+const PRODUCTS_KEY = "hotmart:products";
+type Known = Record<string, { ucode: string; producer: string }>;
+async function readKnown(): Promise<Known> {
+  const row = await prisma.appState.findUnique({ where: { key: PRODUCTS_KEY } });
+  try {
+    return row ? (JSON.parse(row.value) as Known) : {};
+  } catch {
+    return {};
+  }
+}
 
 // Daily Hotmart scout, run in the VPS browser with the Hotmart session opened there. The marketplace API needs the
 // page's own access token, so the scout never calls it: it types searches into the page and reads the responses the
@@ -111,12 +124,26 @@ export async function scoutHotmart(): Promise<TaskResult> {
   };
   const created: string[] = [];
 
+  const known = await readKnown();
+  const live = (await prisma.product.findMany({ where: { status: "PUBLISHED", network: "Hotmart" }, select: { id: true, affiliateUrl: true } })).filter((p) => known[p.id]);
+  const gone: string[] = [];
+  const fine: string[] = [];
   const listed = await withPage(
     MARKET_URL,
     async (evaluate, tools) => {
       if (await evaluate<boolean>(LOGGED_OUT)) throw new Error("Sessão da Hotmart fechada: entre pelo botão “Abrir o browser da VPS”.");
       if (await evaluate<boolean>(NEEDS_REGISTRATION))
         throw new Error("Cadastro da Hotmart incompleto: a Hotmart não deixa afiliar a produtos até completar o cadastro.");
+      // Live check first: gone today = no marketplace details and the hotlink answers an HTTP error (a working hotlink
+      // also ends on hotmart.com, at the checkout, so the host alone says nothing).
+      for (const p of live) {
+        const k = known[p.id];
+        await tools.navigate(detailsUrl({ ucode: k.ucode, producer: k.producer } as HmEntry));
+        const listedNow = description(tools, k.ucode) !== "" || tools.responses.some((r) => r.url.includes(`/product/${k.ucode}/details`) && r.body.includes("productDetails"));
+        if (!listedNow && (await linkLooksDead(p.affiliateUrl, /^$/))) gone.push(p.id);
+        else fine.push(p.id);
+      }
+      await tools.navigate(MARKET_URL);
       await search(tools, evaluate);
       const all = parseSearch(tools.responses.filter((r) => /\/market\/search/.test(r.url)).map((r) => r.body));
       const fresh = all.filter((e) => !seen.has(e.ucode));
@@ -185,6 +212,8 @@ export async function scoutHotmart(): Promise<TaskResult> {
         publish: false,
       });
       created.push(saved.title);
+      known[saved.id] = { ucode: e.ucode, producer: e.producer };
+      await prisma.appState.upsert({ where: { key: PRODUCTS_KEY }, create: { key: PRODUCTS_KEY, value: JSON.stringify(known) }, update: { value: JSON.stringify(known) } });
       await addAutoDraft(saved.id);
     } catch (err) {
       console.error("hotmart-scout: estruturar falhou", e.ucode, err);
@@ -196,13 +225,15 @@ export async function scoutHotmart(): Promise<TaskResult> {
   const value = JSON.stringify([...seen, ...done].slice(-5000));
   await prisma.appState.upsert({ where: { key: SEEN_KEY }, create: { key: SEEN_KEY, value }, update: { value } });
 
+  const retired = await recordChecks(gone, fine, "deixou de estar à venda na Hotmart");
   const why = Object.entries(rejected).map(([k, n]) => `${n} ${k}`).join(", ");
   const pub = await publishAutoDrafts();
   const after = [
     pub.published.length ? `Publicados: ${pub.published.join("; ")}.` : "",
     why ? `Rejeitadas: ${why}.` : "",
+    retired.length ? `Retirados do site: ${retired.join("; ")}.` : "",
   ].filter(Boolean).join(" ");
   return created.length
-    ? { status: "SUCCESS", summary: `${created.length} produtos novos da Hotmart: ${created.join("; ")}. ${after}`.trim(), detail: { created, rejected, ...pub } }
-    : { status: "SKIPPED", summary: `Nenhum produto novo da Hotmart serviu. ${after}`.trim(), detail: { rejected, ...pub } };
+    ? { status: "SUCCESS", summary: `${created.length} produtos novos da Hotmart: ${created.join("; ")}. ${after}`.trim(), detail: { created, rejected, retired, ...pub } }
+    : { status: "SKIPPED", summary: `Nenhum produto novo da Hotmart serviu. ${after}`.trim(), detail: { rejected, retired, ...pub } };
 }

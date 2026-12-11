@@ -7,6 +7,7 @@ import { autopilotEnabled, getSettings, lastRuns } from "./scheduler";
 import { TASKS, type TaskResult } from "./tasks";
 import { youtubeConfigured } from "@/lib/social/youtube-token";
 import { LOCK_KEY as YOUTUBE_LOCK } from "@/lib/social/youtube-auto";
+import { TIKTOK_TODO_KEY, type TikTokTodo } from "./retire";
 
 // The master agent: every hour it finishes the auto-publish step and checks the whole pipeline (agents, products,
 // translations, videos, social posts, emails, links). Each problem goes to Atividade in red with how to fix it.
@@ -71,6 +72,11 @@ export async function supervise(): Promise<TaskResult> {
   if (untranslated.length) add("Traduções", `Ainda sem as 5 traduções: ${names(untranslated)}.`, howToFix("tradução"));
   if (noVideo.length) add("Vídeos", `Publicados há mais de 12 h sem vídeo: ${names(noVideo)}.`, howToFix("vídeo"));
   if (notInstagram.length) add("Instagram", `Vídeos que ainda não estão no Instagram: ${names(notInstagram)}.`, "O agente Instagram publica de hora a hora; se continuar, veja o erro no cartão Instagram e verifique o token (INSTAGRAM_ACCESS_TOKEN).");
+  // Retired products' TikTok videos: no delete API, so the admin deletes them in the app (shown for 7 days).
+  const todoRow = await prisma.appState.findUnique({ where: { key: TIKTOK_TODO_KEY } });
+  const todo = (todoRow ? (JSON.parse(todoRow.value) as TikTokTodo[]) : []).filter((t) => Date.now() - Date.parse(t.at) < 7 * 86_400_000);
+  if (todo.length)
+    add("TikTok", `Produtos retirados do site com vídeo no TikTok: ${[...new Set(todo.map((t) => t.title))].join("; ")}.`, "O TikTok não deixa apagar vídeos pela API: abra a app do TikTok, encontre estes vídeos (privados) e apague-os à mão. O aviso desaparece sozinho ao fim de 7 dias.");
   if (tiktokLate.length) add("TikTok", `Vídeos na fila do TikTok há mais de 3 dias: ${names(tiktokLate)}.`, "Veja o erro no cartão TikTok (privado); se for a autorização, volte a autorizar a app e atualize TIKTOK_REFRESH_TOKEN.");
 
   if (youtubeLate.length) add("YouTube", `Vídeos na fila do YouTube há mais de 3 dias: ${names(youtubeLate)}.`, howToFix("YouTube erro"));

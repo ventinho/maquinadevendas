@@ -6,6 +6,22 @@ import type { TaskResult } from "@/lib/autopilot/tasks";
 import { withPage } from "./browser";
 import { addAutoDraft, publishAutoDrafts } from "@/lib/autopilot/publish";
 import { CLAIMS, MIN_PRICE, preFilter, promoLink, type Entry } from "./filter";
+import { linkLooksDead, recordChecks } from "@/lib/autopilot/retire";
+
+/** Our live Digistore24 products still on the marketplace? Gone = not listed and the affiliate link is dead. */
+async function checkLive(entries: Entry[]): Promise<string[]> {
+  const listed = new Set(entries.map((e) => String(e.productId)));
+  const ours = await prisma.product.findMany({ where: { status: "PUBLISHED", network: "Digistore24" }, select: { id: true, affiliateUrl: true } });
+  const gone: string[] = [];
+  const fine: string[] = [];
+  for (const p of ours) {
+    const id = /\/redir\/(\d+)\//.exec(p.affiliateUrl)?.[1];
+    if (!id) continue;
+    if (!listed.has(id) && (await linkLooksDead(p.affiliateUrl, /(^|\.)(digistore24|checkout-ds24|digistore24-app)\.com$/i))) gone.push(p.id);
+    else fine.push(p.id);
+  }
+  return recordChecks(gone, fine, "deixou de estar à venda na Digistore24");
+}
 
 // Daily Digistore24 scout, run by the autopilot in the VPS browser (the marketplace needs a logged-in session;
 // the API key cannot list other vendors). Promotes each kept offer ("Promote now", vendors who approve affiliates
@@ -99,9 +115,12 @@ export async function scoutDigistore(): Promise<TaskResult> {
     return evaluate<Entry[]>(LIST_ALL);
   });
 
+  // An empty list means a broken page, not a marketplace without products: never count it as "gone".
+  const retired = entries.length ? await checkLive(entries) : [];
+  const retiredText = retired.length ? ` Retirados do site: ${retired.join("; ")}.` : "";
   const seen = await readSeen();
   const fresh = entries.filter((e) => !seen.has(e.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_CANDIDATES);
-  if (!fresh.length) return { status: "SKIPPED", summary: `Nenhuma oferta nova na Digistore24 (${entries.length} vistas).` };
+  if (!fresh.length) return { status: "SKIPPED", summary: `Nenhuma oferta nova na Digistore24 (${entries.length} vistas).${retiredText}`, detail: { retired } };
 
   const existing = await prisma.product.findMany({ select: { affiliateUrl: true, title: true } });
   const taken = (e: Entry) => {
@@ -188,8 +207,9 @@ export async function scoutDigistore(): Promise<TaskResult> {
     pub.published.length ? `Publicados: ${pub.published.join("; ")}.` : "",
     pub.waiting.length ? `À espera: ${pub.waiting.map((w) => `${w.title} (${w.why})`).join("; ")}.` : "",
     why ? `Rejeitadas: ${why}.` : "",
+    retiredText.trim(),
   ].filter(Boolean).join(" ");
   return created.length || pub.published.length
-    ? { status: "SUCCESS", summary: `${created.length} produtos novos da Digistore24 promovidos${created.length ? `: ${created.join("; ")}` : ""}. ${after}`.trim(), detail: { created, rejected, ...pub } }
-    : { status: "SKIPPED", summary: `Nenhum produto novo serviu (${fresh.length} ofertas novas vistas). ${after}`.trim(), detail: { rejected, ...pub } };
+    ? { status: "SUCCESS", summary: `${created.length} produtos novos da Digistore24 promovidos${created.length ? `: ${created.join("; ")}` : ""}. ${after}`.trim(), detail: { created, rejected, retired, ...pub } }
+    : { status: "SKIPPED", summary: `Nenhum produto novo serviu (${fresh.length} ofertas novas vistas). ${after}`.trim(), detail: { rejected, retired, ...pub } };
 }
