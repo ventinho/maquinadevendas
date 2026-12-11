@@ -84,8 +84,11 @@ ${research || "none yet"}
       const en = tidyBrief(out.en);
       const pt = tidyBrief(out.pt);
       if (!en.searchPhrases.length || !en.avoid.length) throw new AgentError("O documento-base veio incompleto.", usage);
-      // "avoid" lists forbidden claims on purpose, so it is the one field left out of the claim check.
-      const problems = brainTextProblems([...briefTexts(en), ...briefTexts(pt)]);
+      // "avoid" names forbidden claims on purpose: it skips only the claim check.
+      const problems = [
+        ...brainTextProblems([...briefTexts(en), ...briefTexts(pt)]),
+        ...brainTextProblems([...en.avoid, ...pt.avoid]).filter((p) => p !== "promessas proibidas"),
+      ];
       if (problems.length) throw new AgentError(`O documento-base não passou a revisão (${problems.join("; ")}).`, usage);
       await prisma.$transaction([
         prisma.brainNote.updateMany({ where: { kind: "brief", niche, active: true }, data: { active: false } }),

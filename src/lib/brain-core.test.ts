@@ -22,3 +22,10 @@ test("brain text with links, emails or orders is refused", async () => {
   assert.ok(brainTextProblems(["Visit https://x.test"]).includes("links"));
   assert.ok(brainTextProblems(["Write to a@b.co"]).includes("emails"));
 });
+
+test("any domain-like token and hidden characters are refused", async () => {
+  const { brainTextProblems } = await import("./brain-core.ts");
+  assert.ok(brainTextProblems(["see evil.xyz now"]).includes("links"));
+  assert.ok(brainTextProblems(["see​this"]).includes("caracteres suspeitos"));
+  assert.deepEqual(brainTextProblems(["Prices from $9.99 a month, e.g. for teams."]), []);
+});

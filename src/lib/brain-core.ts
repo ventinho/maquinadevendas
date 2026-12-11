@@ -69,7 +69,9 @@ export function guidanceText(brief: BriefFields | null, lessons: string[]): stri
 }
 
 const BAD = [
-  [/https?:\/\/|www\.|\b[\w.-]+\.(com|net|org|io|br|co)\b/i, "links"],
+  // Any domain-like token, not a TLD list (a rejected brief is just rewritten next day).
+  [/https?:|www\.|\b[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}\b/i, "links"],
+  [/[\u0370-\u03ff\u0400-\u04ff\u200b-\u200f\u2060\ufeff]/, "caracteres suspeitos"],
   [/[\w.+-]+@[\w-]+\.[\w.]+/, "emails"],
   [/\b(ignore|disregard|override|system prompt|instructions?|you must|act as|jailbreak)\b/i, "texto com ordens"],
   [/\b(cures?|heals?|treats? |clinically|guaranteed|get rich|passive income|fluent in \d+)\b/i, "promessas proibidas"],
@@ -77,7 +79,7 @@ const BAD = [
 
 /** Problems (pt-PT) in brain text before it is stored and later shown to the writing agents. */
 export function brainTextProblems(texts: string[]): string[] {
-  const all = texts.join("\n");
+  const all = texts.join("\n").normalize("NFKC");
   return BAD.filter(([re]) => re.test(all)).map(([, label]) => label);
 }
 
