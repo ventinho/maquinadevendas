@@ -187,6 +187,15 @@ export const TASKS = [
     run: async () => (await import("@/lib/brain")).learnFromResults(),
   },
   {
+    key: "need-finder",
+    action: "find_needs",
+    name: "Necessidades (ideias de ferramentas)",
+    description: "De 12 em 12 horas pesquisa na web (fóruns, reviews, perguntas) problemas pequenos de empresas e pessoas nos nossos nichos que uma ferramenta simples no browser resolveria. Um segundo agente pontua cada um (dor, vontade de pagar, facilidade) e aprova as melhores ideias. Fica em Ideias.",
+    everyMin: 720,
+    estCostUsd: 0.3,
+    run: async () => (await import("@/lib/needs")).findNeeds(),
+  },
+  {
     key: "spy",
     action: "market_research",
     name: "Espião de mercado",

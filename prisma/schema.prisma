@@ -470,3 +470,27 @@ model BrainNote {
   @@index([kind, active])
   @@index([createdAt])
 }
+
+/// A problem people or businesses describe on the web that a small browser-only tool could solve.
+/// status: NEW (not scored yet), APPROVED (score passed, candidate to build), REJECTED.
+model Need {
+  id          String   @id @default(cuid())
+  niche       Niche?
+  focus       String
+  problem     String
+  audience    String
+  idea        String
+  evidence    Json
+  paySignals  String?
+  pain        Int      @default(0)
+  pay         Int      @default(0)
+  feasibility Int      @default(0)
+  score       Int      @default(0)
+  browserOnly Boolean  @default(false)
+  verdict     String?
+  status      String   @default("NEW")
+  createdAt   DateTime @default(now())
+
+  @@index([status, score])
+  @@index([createdAt])
+}
