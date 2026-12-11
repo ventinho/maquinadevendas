@@ -72,13 +72,14 @@ Answer null for spam, emoji-only or one-word praise, hostile or offensive commen
     return { usage, summary: `${n} respostas escritas para ${batch.length} comentários`, result: out };
   });
 
+  const allText = batch.map(({ c }) => c.text).join(" \n "); // one comment must not plant text in another's reply
   const replies = new Map(out.items.map((i) => [i.id, i.reply]));
   const posted: string[] = [];
   let skipped = 0;
   let stopped = "";
   for (const { c, p } of batch) {
     const text = replies.get(c.id)?.trim() ?? "";
-    if (!text || !replyAllowed(text, c.text)) {
+    if (!text || !replyAllowed(text, allText)) {
       skipped++;
       done.add(c.id);
       continue;
