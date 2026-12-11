@@ -31,7 +31,7 @@ export async function writeFaq(productId: string) {
     const { out, usage } = await callStructured(Out, {
       model,
       max_tokens: 4000,
-      system: SYSTEM + guidance,
+      system: SYSTEM,
       messages: [
         {
           role: "user",
@@ -46,7 +46,7 @@ Specs:
 ${specsToText(c.specOrder.map((label) => ({ label, value: c.specs[label] })))}
 Strengths: ${c.pros.join("; ")}
 Trade-offs: ${c.cons.join("; ")}
-</product>`,
+</product>${guidance}`,
         },
       ],
     });

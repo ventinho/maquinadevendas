@@ -81,7 +81,7 @@ Rules:
 - signals: 1 to 3 short, concrete observations taken from the website text that justify the fit. Never invent facts.
 - Body: 50 to 110 words, plain text, addressed to the team (no personal names), written in the third person as ${BRAND} (never "I", "we", "our", "us"). Mention one or two of the signals, name the product and say ${BRAND} has a side-by-side comparison of it against alternatives. End with one soft yes/no question. No URLs, no sign-off, no discounts, no urgency, no claims beyond the product data.
 - Subject: 2 to 6 words, lower case, plain, not clickbait.
-- Write the subject and body in ${m.language} (this replaces the US English rule above), still in the third person with no first-person words; the product names stay as they are. reason and signals stay in English.${guidance}`,
+- Write the subject and body in ${m.language} (this replaces the US English rule above), still in the third person with no first-person words; the product names stay as they are. reason and signals stay in English.`,
       messages: [
         {
           role: "user",
@@ -97,7 +97,7 @@ ${text}
 
 <products>
 ${offers.map((o) => `- slug: ${o.slug} | ${o.title} (${o.tab}) | ${o.summary} | Best for: ${o.bestFor}${o.price ? ` | Price: ${o.price}` : ""}`).join("\n")}
-</products>`,
+</products>${guidance}`,
         },
       ],
     });

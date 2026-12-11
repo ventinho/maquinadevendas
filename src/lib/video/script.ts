@@ -63,7 +63,7 @@ Video rules:
 - postText: 2 to 3 short sentences (about 300 characters) saying what the product does and who it suits. No hashtags, no URLs, no disclosure line (the link and the disclosure are added automatically).
 - hashtags: 5 to 10 relevant words without spaces, with or without #. No brand impersonation.
 - No people, faces or first-person voice. No testimonials, no "I", "we", "my".
-${wellness ? "- Wellness and pet niches: no medical, veterinary, curative or treatment claims. Prefer wording such as 'contains' or 'may help'. Never promise results." : ""}${guidance}`,
+${wellness ? "- Wellness and pet niches: no medical, veterinary, curative or treatment claims. Prefer wording such as 'contains' or 'may help'. Never promise results." : ""}`,
         messages: [
           {
             role: "user",
@@ -79,7 +79,7 @@ Specs:
 ${c.specOrder.map((l) => `- ${l}: ${c.specs[l]}`).join("\n")}
 Strengths: ${c.pros.join("; ")}
 Trade-offs: ${c.cons.join("; ")}
-</product>`,
+</product>${guidance}`,
           },
         ],
       });
