@@ -46,9 +46,9 @@ export const TASKS = [
     key: "video-maker",
     action: "generate_missing_video",
     name: "Vídeos em falta",
-    description: "Gera o vídeo (voz em inglês e música) de um produto publicado que ainda não tem. Os agentes Instagram e TikTok publicam-no depois.",
-    everyMin: 360,
-    estCostUsd: 0.03,
+    description: "De hora a hora gera até 3 vídeos (voz em inglês e música) de produtos publicados que ainda não têm. Os agentes Instagram, TikTok e YouTube publicam-nos depois.",
+    everyMin: 60,
+    estCostUsd: 0.09,
     run: async () => (await import("./jobs")).videoForMissingProduct(),
   },
   {

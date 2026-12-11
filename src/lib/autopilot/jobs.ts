@@ -7,18 +7,26 @@ import type { TaskResult } from "./tasks";
 const DAY = 86_400_000;
 
 /** One published product without a video (and no failed attempt in the last 24 h). */
+/** Up to 3 videos per run (hourly), inside 30 minutes so the scheduler's lock never runs out. */
 export async function videoForMissingProduct(): Promise<TaskResult> {
-  const p = await prisma.product.findFirst({
-    where: {
-      status: "PUBLISHED",
-      videos: { none: { OR: [{ status: "RENDERED" }, { status: "FAILED", createdAt: { gte: new Date(Date.now() - DAY) } }] } },
-    },
-    orderBy: { publishedAt: "asc" },
-    select: { id: true, title: true },
-  });
-  if (!p) return { status: "SKIPPED", summary: "Todos os produtos publicados já têm vídeo." };
-  const r = await generateProductVideo(p.id, "auto");
-  return { status: r.ok ? "SUCCESS" : "FAILED", summary: r.message, detail: { productId: p.id, videoId: r.id } };
+  const deadline = Date.now() + 30 * 60_000;
+  const done: { ok: boolean; message: string; productId: string; videoId: string }[] = [];
+  while (done.length < 3 && Date.now() < deadline) {
+    const p = await prisma.product.findFirst({
+      where: {
+        status: "PUBLISHED",
+        videos: { none: { OR: [{ status: "RENDERED" }, { status: "FAILED", createdAt: { gte: new Date(Date.now() - DAY) } }] } },
+      },
+      orderBy: { publishedAt: "asc" },
+      select: { id: true, title: true },
+    });
+    if (!p) break;
+    const r = await generateProductVideo(p.id, "auto");
+    done.push({ ok: r.ok, message: r.message, productId: p.id, videoId: r.id });
+  }
+  if (!done.length) return { status: "SKIPPED", summary: "Todos os produtos publicados já têm vídeo." };
+  const ok = done.filter((d) => d.ok).length;
+  return { status: ok ? "SUCCESS" : "FAILED", summary: done.map((d) => d.message).join(" "), detail: { videos: done } };
 }
 
 /** Video right after publishing (no API wait for the 6-hour task). Skips products that already have one. */
