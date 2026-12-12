@@ -1,21 +1,21 @@
 export type PeriodTotals = {
-  clicks: number;
-  conversions: number;
-  revenueConfirmed: number;
-  revenuePending: number;
+  visits: number; // tool page views
+  orders: number; // paid, not refunded
+  refunds: number;
+  revenue: number; // USD, paid orders minus refunds
   aiCost: number;
   agentRuns: number;
 };
 
 const ratio = (a: number, b: number) => (b > 0 ? a / b : null);
 
-/** Derived KPIs. EPC uses confirmed revenue only, so pending commissions never inflate it. */
+/** Derived KPIs. Revenue already excludes refunds. */
 export function deriveKpis(t: PeriodTotals) {
   return {
-    conversionRate: ratio(t.conversions, t.clicks),
-    epc: t.clicks > 0 ? t.revenueConfirmed / t.clicks : null,
-    aiCostShare: ratio(t.aiCost, t.revenueConfirmed),
-    net: t.revenueConfirmed - t.aiCost,
+    conversionRate: ratio(t.orders, t.visits),
+    aov: t.orders > 0 ? t.revenue / t.orders : null,
+    aiCostShare: ratio(t.aiCost, t.revenue),
+    net: t.revenue - t.aiCost,
   };
 }
 

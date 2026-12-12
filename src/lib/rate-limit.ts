@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 // shortcut: in-memory counters, valid for the single `web` container; move to Postgres/Redis if web is ever scaled out.
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
@@ -31,4 +32,12 @@ export function recordFailure(key: string, windowMs: number, now = Date.now()): 
 
 export function clearFailures(key: string): void {
   buckets.delete(key);
+}
+
+/** Visitor IP (behind Caddy) as an HMAC: the plain IP is never stored. Without IP_HASH_SALT nothing is stored. */
+export function hashIp(headers: Headers): string | null {
+  const salt = process.env.IP_HASH_SALT;
+  const ip = clientIp(headers);
+  if (!salt || !ip) return null;
+  return createHmac("sha256", salt).update(ip).digest("hex");
 }

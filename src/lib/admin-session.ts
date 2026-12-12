@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { hashIp } from "@/lib/outbound";
+import { hashIp } from "@/lib/rate-limit";
 import { ADMIN_COOKIE, DEVICE_TTL_MS, SESSION_ABSOLUTE_MS, SESSION_IDLE_MS, newSessionToken, sessionIdFromToken, sessionState } from "@/lib/auth";
 
 export type AdminSession = { id: string; userId: string; username: string };

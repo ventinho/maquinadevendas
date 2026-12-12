@@ -17,8 +17,8 @@ export type EmailHtmlInput = {
 };
 
 const EN = {
-  disclosure: (b: string) => `${b} is an independent comparison site and may earn a commission if a purchase is made through links on it. This never changes the comparison.`,
-  button: "See the side-by-side comparison",
+  disclosure: (b: string) => `${b} is an independent studio that makes small browser-based tools. This one-off email was sent to the company's public address.`,
+  button: "Try it free",
   unsubscribe: "Unsubscribe",
   unsubscribeTail: " from these emails.",
 };

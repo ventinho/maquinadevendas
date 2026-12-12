@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { toolBySlug } from "@/lib/tools/registry";
 import { requireAdmin } from "@/lib/admin-session";
 import { formatDateTime } from "@/lib/format";
 import { fullHtml } from "@/lib/outreach/send";
@@ -32,7 +33,6 @@ async function Emails() {
     take: 300,
     include: {
       lead: { select: { companyName: true, website: true, city: true, status: true } },
-      product: { select: { niche: true, slug: true, title: true, bestFor: true, priceLabel: true, imageUrl: true } },
     },
   });
   if (!emails.length) return <p className="text-sm text-ink-soft">Ainda não foi enviado nenhum email. O agente de prospeção escreve e envia a cada 3 horas.</p>;
@@ -52,7 +52,7 @@ async function Emails() {
                 <span className="font-bold">{e.lead.companyName}</span>
                 <span className="text-[13px] text-ink-soft">{e.toEmail}{e.lead.city ? ` · ${e.lead.city}` : ""}</span>
                 <span className="basis-full text-sm sm:basis-auto">“{e.subject}”</span>
-                <span className="text-[13px] text-ink-soft">sobre {e.product?.title ?? "(produto apagado)"}</span>
+                <span className="text-[13px] text-ink-soft">sobre {(e.tool && toolBySlug(e.tool)?.name) || "(ferramenta)"}</span>
                 {e.lead.status === "OPTED_OUT" && <span className="rounded-full border border-rule px-2 py-px text-[11px] font-bold uppercase">pediu para sair</span>}
                 <span className="ml-auto text-[13px] font-semibold text-brand-deep group-open:hidden">Ver email</span>
               </summary>

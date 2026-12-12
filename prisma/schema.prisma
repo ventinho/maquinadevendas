@@ -18,97 +18,9 @@ enum Niche {
   LANGUAGES
 }
 
-enum ProductStatus {
-  DRAFT
-  PUBLISHED
-  PAUSED
-}
-
 enum RunStatus {
   SUCCESS
   FAILED
-}
-
-enum PayoutMethod {
-  PAYPAL
-  BANK_TRANSFER
-  OTHER
-}
-
-model CategoryTab {
-  id           String           @id @default(cuid())
-  niche        Niche
-  slug         String
-  name         String
-  sortOrder    Int              @default(0)
-  products     Product[]
-  translations TabTranslation[]
-
-  @@unique([niche, slug])
-  @@index([niche, sortOrder])
-}
-
-model Product {
-  id               String        @id @default(cuid())
-  niche            Niche
-  tabId            String
-  tab              CategoryTab   @relation(fields: [tabId], references: [id], onDelete: Restrict)
-  slug             String
-  title            String
-  summary          String
-  bestFor          String
-  imageUrl         String?
-  priceLabel       String?
-  specsJson        Json
-  prosJson         Json
-  consJson         Json
-  /// Questions and answers written from the product facts by the faq-writer agent: [{ q, a }]
-  faqJson          Json?
-  /// factsHash() of the English copy the FAQ was written from; a different hash means the FAQ is stale
-  faqHash          String?
-  affiliateUrl     String
-  /// Links de afiliado por língua do site ({ "fr": "https://…" }); sem entrada usa-se affiliateUrl.
-  affiliateUrls    Json          @default("{}")
-  network          String
-  payoutMethod     PayoutMethod  @default(PAYPAL)
-  utmSource        String
-  utmMedium        String        @default("tab_comparison")
-  utmCampaign      String
-  commissionRate   Float         @default(0)
-  status           ProductStatus @default(DRAFT)
-  clicksCount      Int           @default(0)
-  conversionsCount Int           @default(0)
-  revenueUsd       Float         @default(0)
-  publishedAt      DateTime?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-
-  clicks       ClickEvent[]
-  pageViews    PageView[]
-  conversions  ConversionWebhook[]
-  agentRuns    AgentRun[]
-  videos       ProductVideo[]
-  outreach     OutreachEmail[]
-  proposals    ComparisonProposal[]
-  translations ProductTranslation[]
-
-  @@unique([niche, slug])
-  @@index([niche, status])
-}
-
-model ClickEvent {
-  id        String   @id @default(cuid())
-  productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  niche     Niche
-  tabSlug   String
-  referrer  String?
-  userAgent String?
-  ipHash    String?
-  createdAt DateTime @default(now())
-
-  @@index([productId, createdAt])
-  @@index([niche, createdAt])
 }
 
 /// One public page view, counted without cookies. visitor is an HMAC of IP + user agent + UTC day, so the same
@@ -118,15 +30,12 @@ model PageView {
   path         String
   locale       String
   niche        Niche?
-  productId    String?
-  product      Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
   referrerHost String?
   device       String
   visitor      String
   createdAt    DateTime @default(now())
 
   @@index([createdAt])
-  @@index([productId, createdAt])
 }
 
 /// A business with a website, copied monthly from OpenStreetMap (Geofabrik extract) for the prospector.
@@ -149,28 +58,11 @@ model Business {
   @@index([domain])
 }
 
-model ConversionWebhook {
-  id              String       @id @default(cuid())
-  productId       String?
-  product         Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
-  network         String
-  payoutMethod    PayoutMethod @default(PAYPAL)
-  externalOrderId String       @unique
-  rawPayload      Json
-  commissionUsd   Float
-  status          String       @default("confirmed")
-  createdAt       DateTime     @default(now())
-
-  @@index([createdAt])
-}
-
 model AgentRun {
   id               String    @id @default(cuid())
   agentName        String
   niche            Niche?
   actionType       String
-  productId        String?
-  product          Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
   modelUsed        String
   inputTokens      Int       @default(0)
   outputTokens     Int       @default(0)
@@ -186,35 +78,6 @@ model AgentRun {
   @@index([createdAt])
   @@index([agentName, status])
   @@index([trigger, createdAt])
-}
-
-enum VideoStatus {
-  RENDERED
-  FAILED
-}
-
-/// Vertical short video (Instagram Reels / TikTok) generated for one product.
-model ProductVideo {
-  id                   String      @id @default(cuid())
-  productId            String
-  product              Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  status               VideoStatus
-  scriptJson           Json
-  caption              String
-  fileName             String?
-  durationSec          Float?
-  errorMessage         String?
-  instagramMediaId     String?
-  instagramPublishedAt DateTime?
-  tiktokPublishId      String?
-  tiktokPublishedAt    DateTime?
-  /// YouTube Shorts video id; "PENDING" while an upload is in flight
-  youtubeVideoId       String?
-  youtubePublishedAt   DateTime?
-  createdAt            DateTime    @default(now())
-  updatedAt            DateTime    @updatedAt
-
-  @@index([productId, createdAt])
 }
 
 /// Small key/value store for server state (session revocation time, rotated OAuth refresh tokens).
@@ -338,8 +201,8 @@ model OutreachEmail {
   id           String         @id @default(cuid())
   leadId       String
   lead         Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  productId    String?
-  product      Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  /// Slug of the tool the email presents (src/lib/tools/registry.ts).
+  tool         String?
   toEmail      String
   subject      String
   body         String
@@ -386,62 +249,6 @@ model DoNotContact {
   createdAt DateTime @default(now())
 }
 
-enum ProposalStatus {
-  PENDING
-  APPLIED
-  DISCARDED
-}
-
-/// A refreshed comparison text for a PUBLISHED product: applied only by the admin.
-model ComparisonProposal {
-  id        String         @id @default(cuid())
-  productId String
-  product   Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
-  summary   String
-  bestFor   String
-  prosJson  Json
-  consJson  Json
-  status    ProposalStatus @default(PENDING)
-  createdAt DateTime       @default(now())
-  decidedAt DateTime?
-
-  @@index([status, createdAt])
-}
-
-/// Product copy in one non-English locale. The title is a brand name and is not translated.
-/// sourceHash = hash of the English fields it was made from; a mismatch means stale (English is shown instead).
-model ProductTranslation {
-  id         String   @id @default(cuid())
-  productId  String
-  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  locale     String
-  summary    String
-  bestFor    String
-  priceLabel String?
-  specsJson  Json
-  prosJson   Json
-  consJson   Json
-  faqJson    Json?
-  sourceHash String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  @@unique([productId, locale])
-}
-
-model TabTranslation {
-  id         String      @id @default(cuid())
-  tabId      String
-  tab        CategoryTab @relation(fields: [tabId], references: [id], onDelete: Cascade)
-  locale     String
-  name       String
-  sourceHash String
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
-
-  @@unique([tabId, locale])
-}
-
 /// Spy agent reports: who sells affiliate products, where they come from, which niches sell. Newest first in /admin/espiao.
 model SpyReport {
   id        String   @id @default(cuid())
@@ -453,23 +260,6 @@ model SpyReport {
   costUsd   Float    @default(0)
   createdAt DateTime @default(now())
 
-  @@index([createdAt])
-}
-
-/// Agent memory: kind "brief" (one active per niche: audience, pains, search phrases…) or "lesson" (weekly, from clicks and sales).
-/// `en` is what the agents read, `pt` what /admin/cerebro shows.
-model BrainNote {
-  id        String   @id @default(cuid())
-  kind      String
-  niche     Niche?
-  scope     String   @default("all")
-  en        Json
-  pt        Json
-  evidence  String?
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-
-  @@index([kind, active])
   @@index([createdAt])
 }
 
@@ -495,4 +285,27 @@ model Need {
 
   @@index([status, score])
   @@index([createdAt])
+}
+
+enum OrderStatus {
+  PAID
+  REFUNDED
+}
+
+/// One Stripe Checkout payment for one of our tools (src/lib/tools/registry.ts). The license key is derived from the id.
+model Order {
+  id              String      @id @default(cuid())
+  tool            String
+  stripeSessionId String      @unique
+  paymentIntent   String?     @unique
+  email           String
+  amountCents     Int
+  currency        String
+  locale          String      @default("en")
+  status          OrderStatus @default(PAID)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([createdAt])
+  @@index([email, tool])
 }

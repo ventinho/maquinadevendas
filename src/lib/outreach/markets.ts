@@ -6,7 +6,7 @@ export type Market = {
   code: "uk" | "us" | "ie" | "br" | "pt" | "fr" | "se" | "be";
   /** Language the email is written in, for the model. */
   language: string;
-  /** Site locale of the comparison link (the site has no pt-PT: Portugal gets pt-br). */
+  /** Site locale of the tool link (the site has no pt-PT: Portugal gets pt-br). */
   locale: "en" | "fr" | "pt-br";
   /** Words on a website that show the business is a company, not a sole trader. */
   corporate: RegExp[];
@@ -19,25 +19,25 @@ const PT_FIRST = /(^|[^\p{L}])(eu|nós|nosso|nossa|nossos|nossas|meu|minha|meus|
 const FR_FIRST = /(^|[^\p{L}])(je|j'|nous|notre|nos|mon|ma|mes)(?![\p{L}])/iu;
 
 const EN_FOOTER: Market["footer"] = {
-  disclosure: (b) => `${b} is an independent comparison site and may earn a commission if a purchase is made through links on it. This never changes the comparison.`,
-  compare: "Side-by-side comparison",
-  button: "See the side-by-side comparison",
+  disclosure: (b) => `${b} is an independent studio that makes small browser-based tools. This one-off email was sent to the company's public address.`,
+  compare: "Try it free",
+  button: "Try it free",
   unsubscribe: "Unsubscribe",
   unsubscribeTail: " from these emails.",
   stop: "To stop receiving these emails",
 };
 const PT_FOOTER: Market["footer"] = {
-  disclosure: (b) => `O ${b} é um site independente de comparação e pode receber uma comissão quando uma compra é feita através dos seus links. Isso nunca altera a comparação.`,
-  compare: "Comparação lado a lado",
-  button: "Ver a comparação lado a lado",
+  disclosure: (b) => `O ${b} é um estúdio independente que faz pequenas ferramentas para o browser. Este email único foi enviado para o endereço público da empresa.`,
+  compare: "Experimentar grátis",
+  button: "Experimentar grátis",
   unsubscribe: "Cancelar",
   unsubscribeTail: " o envio destes emails.",
   stop: "Para deixar de receber estes emails",
 };
 const FR_FOOTER: Market["footer"] = {
-  disclosure: (b) => `${b} est un site de comparaison indépendant et peut percevoir une commission lorsqu'un achat est effectué via ses liens. Cela ne change jamais la comparaison.`,
-  compare: "Comparaison côte à côte",
-  button: "Voir la comparaison côte à côte",
+  disclosure: (b) => `${b} est un studio indépendant qui crée de petits outils pour le navigateur. Cet email unique a été envoyé à l'adresse publique de l'entreprise.`,
+  compare: "Essayer gratuitement",
+  button: "Essayer gratuitement",
   unsubscribe: "Se désabonner",
   unsubscribeTail: " de ces emails.",
   stop: "Pour ne plus recevoir ces emails",

@@ -8,34 +8,30 @@ web
 
 ## Users
 
-- **b2b-saas:** founders and operators of small businesses choosing software (AI, productivity, hosting, accounting, automation). They arrive mid-evaluation, usually from search, wanting to narrow a shortlist fast. (Confirmed by user.)
-- **womens-wellness:** women researching skincare, wellness, practical motherhood, beauty and organisation products by ingredient and use case before buying. (Confirmed by user.)
+- Small businesses and individuals with one narrow, recurring chore that a browser tool can handle. First tool, Shelf Life: beauty salons, nail and lash studios, spas, makeup artists and skincare users tracking when opened cosmetics expire (PAO).
 
 ## Product Purpose
 
-An anonymous affiliate comparison portal. It turns category research into a short, objective comparison per category tab and sends the visitor to the offer through a tracked outbound link. Success is a qualified outbound click that later converts; revenue comes from affiliate commissions.
+An anonymous studio of small browser-only tools (micro SaaS). Each tool works free up to a limit; a one-time Stripe payment unlocks Pro. Data stays in the visitor's browser. Success is a paid unlock; revenue comes from Stripe sales (since 2026-12-12, replacing the old affiliate model).
 
 ## Positioning
 
-Utility over personality: objective, third-person comparisons with specs, pros and cons, and "best for" fit, organised by category tabs. No influencer voice, no personal testing claims, social presence limited to faceless product videos (Instagram Reels, TikTok) with an affiliate disclosure in every caption.
+Small tools that do one job well: no account, no tracking, nothing to install, no subscription. Third-person, plain copy; no hype, no invented numbers, ratings or testimonials; no medical claims.
 
 ## Operating Context
 
-- Two isolated niches under one neutral umbrella brand, each at `/[niche]` (`b2b-saas`, `womens-wellness`), with category tabs synced to `?tab=slug`.
-- Offers link out via `/api/outbound/[id]` (click tracking + UTMs).
-- Catalog lives in PostgreSQL; products are drafted by AI agents and published from `/admin`.
-- Copy is native US/UK English.
+- Home (`/`) sells the tools; `/tools` lists them; `/tools/<slug>` holds the app, the Free/Pro pricing and FAQ.
+- Six languages (en default, fr, es, de, it, pt-br). Admin in pt-PT.
+- Agents find needs for the next tool, watch competitors, prospect businesses by email and send the newsletter.
 
 ## Capabilities and Constraints
 
-- Next.js 16 App Router, Tailwind 4, Prisma/PostgreSQL 16, Docker on a Contabo VPS.
-- Affiliate disclosure must be visible before any offer or comparison.
-- No first-person copy ("I tested", "my skin"), no hype, no medical or curative claims in womens-wellness.
-- Brand name: **Plainspecx** (domain plainspecx.com), kept in one config constant (`BRAND` in `src/lib/site.ts`).
+- Next.js 16 App Router, Tailwind 4, Prisma/PostgreSQL (Supabase), Docker on a Contabo VPS, Stripe Checkout.
+- No first-person copy. Brand name: **Plainspecx** (`BRAND` in `src/lib/site.ts`).
 
 ## Brand Commitments
 
-- One neutral umbrella brand covering both niches (confirmed by user). Anonymous: no faces, founders, or personal brand.
+- One neutral umbrella brand. Anonymous: no faces, founders, or personal brand.
 
 ## Evidence on Hand
 

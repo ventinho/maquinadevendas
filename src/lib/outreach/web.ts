@@ -3,7 +3,7 @@ import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
 import { isIP, type LookupFunction } from "node:net";
-import { isBlockedIp } from "@/lib/video/safe-fetch";
+import { isBlockedIp } from "@/lib/safe-fetch";
 
 // Server-side fetch of third-party pages: http(s) on default ports only, every hop re-checked to resolve to public
 // addresses (no SSRF into the VPS network), bounded time and size. The address is checked again inside the socket's

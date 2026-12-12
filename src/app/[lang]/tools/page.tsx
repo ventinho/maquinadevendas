@@ -1,53 +1,41 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { TOOLS } from "@/lib/tools";
-import { alternates, isLocale, localePath } from "@/lib/i18n/config";
+import { BRAND } from "@/lib/site";
+import { alternates, isLocale, localePath, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
+import { TOOLS } from "@/lib/tools/registry";
 import { Masthead } from "@/components/portal/Masthead";
 import { Footer } from "@/components/portal/Footer";
+import { ToolCard } from "@/components/tools/ToolCard";
 
 // Blocking on purpose: the locale comes from params outside <Suspense>; all six locales are prerendered.
 export const instant = false;
 
-const KEY = { "saas-cost-calculator": "saas", "skincare-layering-checker": "skin" } as const;
-
 export async function generateMetadata({ params }: PageProps<"/[lang]/tools">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const t = getMessages(lang).tools;
-  return { title: t.title, description: t.intro, alternates: alternates(lang, "/tools") };
+  const t = getMessages(lang);
+  return { title: `${t.home.toolsTitle} · ${BRAND}`, description: t.meta.siteDescription, alternates: alternates(lang, "/tools"), openGraph: { url: localePath(lang, "/tools") } };
 }
 
 export default async function ToolsPage({ params }: PageProps<"/[lang]/tools">) {
-  const { lang } = await params;
-  if (!isLocale(lang)) notFound();
-  const t = getMessages(lang).tools;
+  const locale = (await params).lang as Locale;
+  const t = getMessages(locale);
   return (
     <>
-      <Masthead locale={lang} path="/tools" />
-      <main className="flex-1">
-        <div className="mx-auto max-w-[900px] px-5 pt-12 pb-24 sm:px-10">
-          <h1 className="text-[clamp(2.1rem,5vw,3rem)] leading-[1.05] font-extrabold tracking-[-0.025em]">{t.title}</h1>
-          <p className="mt-3 max-w-[60ch] text-[16px] text-ink-soft">{t.intro}</p>
-          <ul className="mt-10 divide-y divide-rule border-y border-rule">
-            {TOOLS.map((slug) => (
-              <li key={slug}>
-                <Link href={localePath(lang, `/tools/${slug}`)} className="group flex items-center gap-4 py-5 no-underline">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-lg font-extrabold group-hover:text-brand-deep">{t[KEY[slug]].name}</span>
-                    <span className="mt-1 block max-w-[60ch] text-[15px] text-ink-soft">{t[KEY[slug]].description}</span>
-                  </span>
-                  <span className="shrink-0 text-[14px] font-semibold text-brand-deep">
-                    {t.open} <span aria-hidden>→</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <Masthead locale={locale} path="/tools" />
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-5 pt-12 pb-20 sm:px-10 md:pt-16">
+        <h1 className="text-[clamp(2.4rem,5.4vw,4.2rem)] leading-[1.02] font-extrabold tracking-[-0.035em]">{t.home.toolsTitle}</h1>
+        <p className="mt-4 max-w-[60ch] text-[17px] text-ink-soft">{t.meta.siteDescription}</p>
+        <div className="relative mt-10 space-y-6">
+          {TOOLS.map((tool) => (
+            <div key={tool.slug} className="relative">
+              <ToolCard locale={locale} tool={tool} />
+            </div>
+          ))}
         </div>
+        <p className="mt-8 text-ink-soft">{t.home.soon}</p>
       </main>
-      <Footer locale={lang} />
+      <Footer locale={locale} />
     </>
   );
 }

@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { Prisma } from "@prisma/client";
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -9,13 +7,11 @@ import { formatDateTime, formatUsd } from "@/lib/format";
 import { autoSpentTodayUsd, dailyBudgetUsd } from "@/lib/autopilot/budget";
 import { autopilotEnabled, getSettings, lastRuns } from "@/lib/autopilot/scheduler";
 import { TASKS } from "@/lib/autopilot/tasks";
-import { howToFix } from "@/lib/autopilot/fixes";
-import type { Issue } from "@/lib/autopilot/supervisor";
-import type { LinkIssue } from "@/lib/autopilot/jobs";
+import { toolBySlug } from "@/lib/tools/registry";
 import { fullText, maxSendsPerDay, missingMailConfig } from "@/lib/outreach/send";
 import { PageHead, SectionHead, StatusMark, TableSkeleton, btnMini, btnQuiet, row, td, tdNum, th, thNum } from "@/components/admin/ui";
 import { DraftCard, RunNow } from "@/components/admin/ActivityControls";
-import { applyProposalAction, blockLeadAction, discardProposalAction, rejectDraftAction, togglePause, toggleTask } from "./actions";
+import { blockLeadAction, rejectDraftAction, togglePause, toggleTask } from "./actions";
 
 export const metadata: Metadata = { title: "Atividade dos agentes" };
 
@@ -23,10 +19,7 @@ const AGENT_LABEL: Record<string, string> = {
   ...Object.fromEntries(TASKS.map((t) => [t.key, t.name])),
   "outreach-sender": "Envio de email",
   prospector: "Prospeção B2B",
-  "comparison-writer": "Reescrita de comparação",
-  "comparison-refresher": "Atualizar comparações",
-  "catalog-structurer": "Estruturar produto",
-  "video-scriptwriter": "Guião de vídeo",
+  "need-scorer": "Pontuar necessidade",
 };
 
 export default function ActivityPage() {
@@ -34,9 +27,8 @@ export default function ActivityPage() {
     <>
       <PageHead title="Atividade dos agentes" />
       <p className="-mt-3 mb-8 max-w-[75ch] text-sm text-ink-soft">
-        Os agentes trabalham sozinhos 24 horas por dia, dentro do teto diário de gasto: encontram e publicam produtos, fazem e
-        publicam os vídeos e enviam os emails de prospeção. O supervisor verifica tudo de hora a hora; qualquer erro aparece aqui a
-        vermelho, com a forma de o corrigir. As propostas de comparação continuam a esperar pela sua aprovação.
+        Os agentes trabalham sozinhos, dentro do teto diário de gasto: procuram necessidades para novas ferramentas, estudam a concorrência,
+        prospetam empresas e enviam a newsletter. Um agente cuja última execução falhou aparece a vermelho.
       </p>
       <Suspense fallback={<TableSkeleton rows={12} />}>
         <Activity />
@@ -50,7 +42,7 @@ const ago = (d?: Date) => (d ? formatDateTime(d) : "nunca");
 async function Activity() {
   await connection();
   await requireAdmin();
-  const [settings, last, spent, drafts, sent, proposals, audit, activities, runs, leadCounts, lastByAgent] = await Promise.all([
+  const [settings, last, spent, drafts, sent, activities, runs, leadCounts, lastByAgent] = await Promise.all([
     getSettings(),
     lastRuns(),
     autoSpentTodayUsd(),
@@ -58,16 +50,9 @@ async function Activity() {
       where: { status: { in: ["DRAFT", "FAILED"] } },
       orderBy: { createdAt: "desc" },
       take: 30,
-      include: { lead: true, product: { select: { title: true, niche: true, slug: true } } },
+      include: { lead: true },
     }),
     prisma.outreachEmail.findMany({ where: { status: "SENT" }, orderBy: { sentAt: "desc" }, take: 10, include: { lead: { select: { companyName: true, status: true } } } }),
-    prisma.comparisonProposal.findMany({
-      where: { status: "PENDING" },
-      orderBy: { createdAt: "desc" },
-      take: 10,
-      include: { product: { select: { id: true, title: true, summary: true, bestFor: true, prosJson: true, consJson: true } } },
-    }),
-    prisma.agentActivity.findFirst({ where: { agent: "link-auditor", status: { not: "SKIPPED" } }, orderBy: { createdAt: "desc" } }),
     prisma.agentActivity.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
     prisma.agentRun.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
     prisma.lead.groupBy({ by: ["status"], _count: true }),
@@ -78,10 +63,6 @@ async function Activity() {
   const budget = dailyBudgetUsd();
   const pct = budget > 0 ? Math.min(100, (spent / budget) * 100) : 100;
   const missingMail = missingMailConfig();
-  const issues = ((audit?.detailJson as { issues?: LinkIssue[] } | null)?.issues ?? []) as LinkIssue[];
-  // The last check that produced a list: a skipped (budget) or crashed run must not hide the problems.
-  const check = await prisma.agentActivity.findFirst({ where: { agent: "supervisor", status: { in: ["SUCCESS", "FAILED"] }, NOT: { detailJson: { equals: Prisma.DbNull } } }, orderBy: { createdAt: "desc" } });
-  const problems = ((check?.detailJson as { issues?: Issue[] } | null)?.issues ?? []) as Issue[];
   const count = (s: string) => leadCounts.find((c) => c.status === s)?._count ?? 0;
 
   const timeline = [
@@ -115,28 +96,6 @@ async function Activity() {
         )}
       </section>
 
-      {/* Problemas encontrados pelo supervisor */}
-      {problems.length > 0 && check && (
-        <section aria-labelledby="problemas" className="mt-6 rounded-2xl border border-alert/40 bg-alert-soft p-4 sm:p-5">
-          <h2 id="problemas" className="text-base font-extrabold text-alert">
-            Problemas a corrigir (<span className="tabular-nums">{problems.length}</span>)
-          </h2>
-          <p className="mt-1 text-[13px] text-ink-soft">Verificado pelo supervisor em {formatDateTime(check.createdAt)}.</p>
-          <ul className="mt-3 divide-y divide-alert/20">
-            {problems.map((p, i) => (
-              <li key={i} className="py-3 first:pt-0 last:pb-0">
-                <p className="text-sm">
-                  <span className="font-bold text-alert">{p.area}:</span> {p.problem}
-                </p>
-                <p className="mt-1 text-[13px]">
-                  <span className="font-bold">Como corrigir:</span> {p.fix}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       {/* Agentes */}
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {TASKS.map((t, i) => {
@@ -162,19 +121,8 @@ async function Activity() {
                   <StatusMark status={l.status} /> {l.summary}
                 </p>
               )}
-              {l?.status === "FAILED" && (t.key !== "supervisor" || !l.detailJson) && (
-                <p className="rounded-lg bg-alert-soft px-3 py-2 text-[13px]">
-                  <span className="font-bold text-alert">Como corrigir:</span> {howToFix(l.summary)}
-                </p>
-              )}
               <div className="mt-auto flex flex-wrap gap-2 pt-1">
                 <RunNow taskKey={t.key} />
-                {(t.key === "digistore-session" || t.key === "hotmart-scout") && (
-                  // Served by Caddy (noVNC of the VPS browser), not by Next: a plain link.
-                  <a href="/admin/browser/vnc.html?path=admin/browser/websockify&autoconnect=1&resize=scale" target="_blank" rel="noopener" className={btnQuiet}>
-                    Abrir o browser da VPS
-                  </a>
-                )}
               </div>
             </article>
           );
@@ -210,7 +158,7 @@ async function Activity() {
                 city: d.lead.city,
                 category: d.lead.category,
                 signals: (d.lead.signalsJson as string[]) ?? [],
-                product: d.product?.title ?? "(produto apagado)",
+                product: (d.tool && toolBySlug(d.tool)?.name) || "(ferramenta)",
                 subject: d.subject,
                 body: d.body,
                 preview: fullText(d),
@@ -235,65 +183,6 @@ async function Activity() {
             ))}
           </ul>
         </details>
-      )}
-
-      {/* Propostas de comparação */}
-      <SectionHead title={`Comparações para rever (${proposals.length})`} note="O texto publicado só muda quando aplica a proposta." />
-      {proposals.length === 0 ? (
-        <p className="text-sm text-ink-soft">Sem propostas. O agente propõe texto novo para comparações publicadas há mais de 30 dias.</p>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {proposals.map((p) => (
-            <article key={p.id} className="rounded-2xl border border-rule bg-surface p-4">
-              <h3 className="font-extrabold">
-                <Link href={`/admin/products/${p.product.id}`} className="no-underline hover:underline">{p.product.title}</Link>
-              </h3>
-              <div className="mt-3 grid gap-4 text-sm md:grid-cols-2">
-                <Version label="Atual" summary={p.product.summary} bestFor={p.product.bestFor} pros={p.product.prosJson} cons={p.product.consJson} />
-                <Version label="Proposta" summary={p.summary} bestFor={p.bestFor} pros={p.prosJson} cons={p.consJson} />
-              </div>
-              <div className="mt-3 flex gap-2">
-                <form action={applyProposalAction}>
-                  <input type="hidden" name="id" value={p.id} />
-                  <button type="submit" className={btnMini}>Aplicar no site</button>
-                </form>
-                <form action={discardProposalAction}>
-                  <input type="hidden" name="id" value={p.id} />
-                  <button type="submit" className={btnMini}>Descartar</button>
-                </form>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-
-      {/* Auditoria de links */}
-      <SectionHead title="Links com problemas" note={audit ? `Última auditoria: ${formatDateTime(audit.createdAt)}` : "Ainda não houve auditoria."} />
-      {issues.length === 0 ? (
-        <p className="text-sm text-ink-soft">{audit ? "Todos os links verificados responderam." : "A auditoria corre uma vez por dia."}</p>
-      ) : (
-        <div className="scroll-x overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-sm">
-            <thead className="border-b border-rule bg-band">
-              <tr>
-                <th scope="col" className={th}>Produto</th>
-                <th scope="col" className={th}>Link</th>
-                <th scope="col" className={th}>Problema</th>
-              </tr>
-            </thead>
-            <tbody>
-              {issues.map((i, k) => (
-                <tr key={k} className={row}>
-                  <td className={`${td} font-semibold`}>
-                    <Link href={`/admin/products/${i.productId}`} className="no-underline hover:underline">{i.title}</Link>
-                  </td>
-                  <td className={`${td} max-w-[40ch] break-all`}>{i.kind}: {i.url}</td>
-                  <td className={td}>{i.problem}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       )}
 
       {/* Histórico */}
@@ -325,18 +214,5 @@ async function Activity() {
         </table>
       </div>
     </>
-  );
-}
-
-function Version({ label, summary, bestFor, pros, cons }: { label: string; summary: string; bestFor: string; pros: unknown; cons: unknown }) {
-  const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
-  return (
-    <div className="rounded-xl bg-band p-3">
-      <p className="text-[11px] font-bold tracking-[0.04em] uppercase">{label}</p>
-      <p className="mt-1">{summary}</p>
-      <p className="mt-1 text-[13px]"><strong>Para quem:</strong> {bestFor}</p>
-      <p className="mt-1 text-[13px]"><strong>Prós:</strong> {list(pros).join(" · ")}</p>
-      <p className="mt-1 text-[13px]"><strong>Contras:</strong> {list(cons).join(" · ")}</p>
-    </div>
   );
 }

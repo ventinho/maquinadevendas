@@ -1,8 +1,8 @@
-import type { NicheValue } from "@/lib/product-input";
 import nodemailer from "nodemailer";
 import { prisma } from "@/lib/prisma";
 import { safeEqual, signFor } from "@/lib/auth";
-import { BRAND, nicheSlug } from "@/lib/site";
+import { BRAND } from "@/lib/site";
+import { formatPrice, toolBySlug } from "@/lib/tools/registry";
 import { startOfUtcDay } from "@/lib/autopilot/budget";
 import { composeEmail } from "./parse";
 import { composeEmailHtml } from "./email-html";
@@ -28,16 +28,16 @@ export const isUnsubscribeSignature = (email: string, sig: string) => {
   return safeEqual(sig, signFor("unsubscribe", email.toLowerCase()));
 };
 
-type DraftWithLinks = { toEmail: string; body: string; lead: { city: string | null }; product: { niche: NicheValue; slug: string } | null };
-type DraftForHtml = DraftWithLinks & { subject: string; product: (DraftWithLinks["product"] & { title: string; bestFor: string; priceLabel: string | null; imageUrl: string | null }) | null };
+type DraftWithLinks = { toEmail: string; body: string; tool: string | null; lead: { city: string | null } };
+type DraftForHtml = DraftWithLinks & { subject: string };
 
 const pageUrlOf = (d: DraftWithLinks) => {
-  const slug = d.product?.slug ?? "";
-  const q = new URLSearchParams({ utm_source: "outreach", utm_medium: "email", utm_campaign: slug || "outreach" });
-  return d.product ? `${base()}${localePath(marketOrUk(d.lead.city).locale, `/${nicheSlug(d.product.niche)}/${slug}`)}?${q}` : base();
+  const tool = d.tool && toolBySlug(d.tool);
+  const q = new URLSearchParams({ utm_source: "outreach", utm_medium: "email", utm_campaign: tool ? tool.slug : "outreach" });
+  return tool ? `${base()}${localePath(marketOrUk(d.lead.city).locale, `/tools/${tool.slug}`)}?${q}` : base();
 };
 
-/** Branded HTML part (logo, clickable product card and button); the text part stays the fallback. */
+/** Branded HTML part (logo, clickable tool card and button); the text part stays the fallback. */
 export function fullHtml(d: DraftForHtml): string {
   const m = marketOrUk(d.lead.city);
   return composeEmailHtml({
@@ -49,7 +49,10 @@ export function fullHtml(d: DraftForHtml): string {
     site: base(),
     logoUrl: `${base()}/icon-192.png`,
     pageUrl: pageUrlOf(d),
-    product: d.product && { title: d.product.title, bestFor: m.locale === "en" ? d.product.bestFor : "", priceLabel: d.product.priceLabel, imageUrl: d.product.imageUrl?.startsWith("https://") ? d.product.imageUrl : null },
+    product: (() => {
+      const t = d.tool && toolBySlug(d.tool);
+      return t ? { title: t.name, bestFor: "", priceLabel: m.locale === "en" ? `Free version · Pro ${formatPrice(t)} one-time` : null, imageUrl: null } : null;
+    })(),
     postalAddress: env("OUTREACH_POSTAL_ADDRESS"),
     unsubscribeUrl: unsubscribeUrl(d.toEmail),
   });
@@ -103,7 +106,7 @@ export async function sendOutreach(id: string): Promise<string> {
   // Atomic claim: a double click cannot send twice.
   const { count } = await prisma.outreachEmail.updateMany({ where: { id, status: { in: ["DRAFT", "FAILED"] } }, data: { status: "SENDING", errorMessage: null } });
   if (count === 0) throw new Error("Este email já foi enviado, rejeitado ou está a ser enviado.");
-  const d = await prisma.outreachEmail.findUniqueOrThrow({ where: { id }, include: { product: { select: { niche: true, slug: true, title: true, bestFor: true, priceLabel: true, imageUrl: true } }, lead: { select: { id: true, companyName: true, city: true } } } });
+  const d = await prisma.outreachEmail.findUniqueOrThrow({ where: { id }, include: { lead: { select: { id: true, companyName: true, city: true } } } });
   if (await isBlocked(d.toEmail)) {
     await prisma.outreachEmail.update({ where: { id }, data: { status: "REJECTED", errorMessage: "Na lista de não contactar." } });
     throw new Error("Este endereço pediu para não ser contactado. O rascunho foi rejeitado.");

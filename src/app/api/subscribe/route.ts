@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { hashIp } from "@/lib/outbound";
+import { hashIp } from "@/lib/rate-limit";
 import { isLocale } from "@/lib/i18n/config";
 import { EMAIL, sendConfirmation } from "@/lib/newsletter";
 import { isBlocked } from "@/lib/outreach/send";

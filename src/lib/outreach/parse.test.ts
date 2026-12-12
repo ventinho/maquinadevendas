@@ -40,9 +40,9 @@ test("regras do texto: primeira pessoa, links, exagero, tamanho", () => {
   assert.ok(copyProblems("x", "Too short.").includes("tamanho do texto"));
 });
 
-test("email final: link, identidade, morada, aviso de afiliado e opt-out", () => {
+test("email final: link, identidade, morada e opt-out", () => {
   const t = composeEmail({ body: "Body.", brand: "Plainspecx", site: "https://p.io", pageUrl: "https://p.io/b2b-saas/x", postalAddress: "1 Main St", unsubscribeUrl: "https://p.io/api/unsubscribe?e=a" });
-  for (const part of ["https://p.io/b2b-saas/x", "1 Main St", "commission", "To stop receiving these emails: https://p.io/api/unsubscribe?e=a"]) assert.ok(t.includes(part), part);
+  for (const part of ["https://p.io/b2b-saas/x", "1 Main St", "browser-based tools", "To stop receiving these emails: https://p.io/api/unsubscribe?e=a"]) assert.ok(t.includes(part), part);
 });
 
 test("tempo linear em HTML hostil (sem ReDoS)", () => {

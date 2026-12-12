@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { clientIp } from "@/lib/rate-limit";
 import { splitLocale } from "@/lib/i18n/config";
-import { NICHES, SITE_URL, isNicheSlug } from "@/lib/site";
+import { SITE_URL } from "@/lib/site";
 import { ADMIN_COOKIE, DEVICE_COOKIE } from "@/lib/auth";
 import { countablePath, deviceOf, isAdminRequest, isAutomated, referrerHostOf, visitorId } from "@/lib/pageview";
 
@@ -17,10 +17,7 @@ export async function POST(request: Request) {
   const path = countablePath(body?.p);
   if (!path) return done();
 
-  const { locale, path: rest } = splitLocale(path);
-  const [nicheSeg, slug] = rest.split("/").filter(Boolean);
-  const niche = nicheSeg && isNicheSlug(nicheSeg) ? NICHES[nicheSeg].niche : null;
-  const product = niche && slug ? await prisma.product.findFirst({ where: { niche, slug, status: "PUBLISHED" }, select: { id: true } }) : null;
+  const { locale } = splitLocale(path);
   const visitor = visitorId(salt, clientIp(request.headers) ?? "", ua);
 
   await prisma.pageView
@@ -28,8 +25,6 @@ export async function POST(request: Request) {
       data: {
         path: path.slice(0, 300),
         locale,
-        niche,
-        productId: product?.id ?? null,
         referrerHost: referrerHostOf(body?.r, new URL(SITE_URL).hostname),
         device: deviceOf(ua),
         visitor,

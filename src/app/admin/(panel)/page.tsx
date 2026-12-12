@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import Link from "next/link";
+import { TOOLS } from "@/lib/tools/registry";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { deriveKpis, parsePeriod, periodRanges, timeBuckets, type PeriodKey, type PeriodTotals } from "@/lib/metrics";
@@ -10,19 +10,21 @@ import { NICHE_LABEL, PageHead, SectionHead, Segments, StatusMark, TableSkeleton
 
 type Range = { gte: Date; lt: Date } | undefined;
 
+const TOOL_PAGES = { contains: "/tools/" };
+
 async function totals(range: Range): Promise<PeriodTotals> {
   const createdAt: Prisma.DateTimeFilter | undefined = range;
-  const [clicks, conv, ai] = await Promise.all([
-    prisma.clickEvent.count({ where: { createdAt } }),
-    prisma.conversionWebhook.groupBy({ by: ["status"], where: { createdAt }, _count: true, _sum: { commissionUsd: true } }),
+  const [visits, orders, ai] = await Promise.all([
+    prisma.pageView.count({ where: { createdAt, path: TOOL_PAGES } }),
+    prisma.order.groupBy({ by: ["status"], where: { createdAt }, _count: true, _sum: { amountCents: true } }),
     prisma.agentRun.aggregate({ where: { createdAt }, _count: true, _sum: { estimatedCostUsd: true } }),
   ]);
-  const sum = (s: string) => conv.find((c) => c.status === s)?._sum.commissionUsd ?? 0;
+  const paid = orders.find((o) => o.status === "PAID");
   return {
-    clicks,
-    conversions: conv.reduce((n, c) => n + c._count, 0),
-    revenueConfirmed: sum("confirmed"),
-    revenuePending: sum("pending"),
+    visits,
+    orders: paid?._count ?? 0,
+    refunds: orders.find((o) => o.status === "REFUNDED")?._count ?? 0,
+    revenue: (paid?._sum.amountCents ?? 0) / 100,
     aiCost: ai._sum.estimatedCostUsd ?? 0,
     agentRuns: ai._count,
   };
@@ -72,7 +74,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
 
       <KpiLedger columns={columns} />
       <SalesTrends range={ranges?.current} />
-      <ProductPerformance range={ranges?.current} periodLabel={columns[0].label.toLowerCase()} />
+      <ToolPerformance range={ranges?.current} periodLabel={columns[0].label.toLowerCase()} />
       <AgentRuns range={ranges?.current} />
     </>
   );
@@ -81,23 +83,22 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
 type Metric = { label: string; note?: string; value: (t: PeriodTotals) => string };
 
 const METRICS: Metric[] = [
-  { label: "Cliques de saída", value: (t) => formatInt(t.clicks) },
-  { label: "Conversões", note: "confirmadas e pendentes", value: (t) => formatInt(t.conversions) },
-  { label: "Taxa de conversão", note: "conversões ÷ cliques", value: (t) => formatPct(deriveKpis(t).conversionRate) },
-  { label: "Receita confirmada", value: (t) => formatUsd(t.revenueConfirmed) },
-  { label: "Receita pendente", note: "ainda não aprovada pela rede", value: (t) => formatUsd(t.revenuePending) },
-  { label: "EPC", note: "receita confirmada ÷ cliques", value: (t) => { const e = deriveKpis(t).epc; return e === null ? "—" : formatUsd(e); } },
+  { label: "Visitas às ferramentas", note: "páginas /tools/…", value: (t) => formatInt(t.visits) },
+  { label: "Vendas", note: "pagas, sem reembolso", value: (t) => formatInt(t.orders) },
+  { label: "Taxa de conversão", note: "vendas ÷ visitas", value: (t) => formatPct(deriveKpis(t).conversionRate) },
+  { label: "Receita", note: "Stripe, antes das taxas", value: (t) => formatUsd(t.revenue) },
+  { label: "Valor médio", value: (t) => { const v = deriveKpis(t).aov; return v === null ? "—" : formatUsd(v); } },
+  { label: "Reembolsos", value: (t) => formatInt(t.refunds) },
   { label: "Custo de IA", note: "API da Anthropic, estimado", value: (t) => formatUsd(t.aiCost) },
   { label: "Execuções de agentes", value: (t) => formatInt(t.agentRuns) },
-  { label: "Peso do custo de IA", note: "custo de IA ÷ receita confirmada", value: (t) => formatPct(deriveKpis(t).aiCostShare) },
-  { label: "Líquido após IA", note: "receita confirmada − custo de IA", value: (t) => formatUsd(deriveKpis(t).net) },
+  { label: "Líquido após IA", note: "receita − custo de IA", value: (t) => formatUsd(deriveKpis(t).net) },
 ];
 
 function KpiLedger({ columns }: { columns: { label: string; t: PeriodTotals }[] }) {
   return (
     <div className="scroll-x overflow-x-auto">
       <table className="w-full border-collapse border-y-2 border-brand text-sm sm:min-w-[640px]">
-        <caption className="sr-only">Vendas, afiliados e custo de IA por período</caption>
+        <caption className="sr-only">Vendas, visitas e custo de IA por período</caption>
         <thead className="border-b border-rule bg-band">
           <tr>
             <th scope="col" className={th}>
@@ -130,10 +131,6 @@ function KpiLedger({ columns }: { columns: { label: string; t: PeriodTotals }[] 
   );
 }
 
-// Validado com o script de dataviz (contraste e daltonismo) contra a superfície branca.
-const C_CONFIRMED = "#5b21b6"; // violeta escuro
-// Violeta claro: contraste 2,7:1 com o branco, compensado pela legenda e pela tabela de dados (aviso do validador).
-const C_PENDING = "#a78bfa";
 const C_SINGLE = "var(--color-brand-deep)";
 
 const dayFmt = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -145,35 +142,32 @@ async function SalesTrends({ range }: { range: Range }) {
   let from = range?.gte;
   if (!from) {
     const [c, v] = await Promise.all([
-      prisma.clickEvent.findFirst({ orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
-      prisma.conversionWebhook.findFirst({ orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
+      prisma.pageView.findFirst({ where: { path: TOOL_PAGES }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
+      prisma.order.findFirst({ orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
     ]);
     // "Sempre" começa no primeiro evento, com pelo menos 7 dias de gráfico.
     from = new Date(Math.min(c?.createdAt.getTime() ?? Infinity, v?.createdAt.getTime() ?? Infinity, to.getTime() - 6 * 86_400_000));
   }
   const { unit, starts } = timeBuckets(from, to);
-  const [conv, clicks] = await Promise.all([
-    prisma.$queryRaw<{ b: Date; status: string; usd: number }[]>`
-      select date_trunc(${unit}, "createdAt") as b, status, coalesce(sum("commissionUsd"), 0)::float8 as usd
-      from "ConversionWebhook" where "createdAt" >= ${from} and "createdAt" < ${to} group by 1, 2`,
+  const [sales, views] = await Promise.all([
+    prisma.$queryRaw<{ b: Date; usd: number }[]>`
+      select date_trunc(${unit}, "createdAt") as b, coalesce(sum("amountCents"), 0)::float8 / 100 as usd
+      from "Order" where status = 'PAID' and "createdAt" >= ${from} and "createdAt" < ${to} group by 1`,
     prisma.$queryRaw<{ b: Date; n: number }[]>`
       select date_trunc(${unit}, "createdAt") as b, count(*)::int as n
-      from "ClickEvent" where "createdAt" >= ${from} and "createdAt" < ${to} group by 1`,
+      from "PageView" where path like '%/tools/%' and "createdAt" >= ${from} and "createdAt" < ${to} group by 1`,
   ]);
 
   const index = new Map(starts.map((d, i) => [d.getTime(), i]));
-  const confirmed = starts.map(() => 0);
-  const pending = starts.map(() => 0);
-  const clickCounts = starts.map(() => 0);
-  for (const r of conv) {
+  const revenue = starts.map(() => 0);
+  const visitCounts = starts.map(() => 0);
+  for (const r of sales) {
     const i = index.get(new Date(r.b).getTime());
-    if (i === undefined) continue;
-    if (r.status === "confirmed") confirmed[i] += r.usd;
-    else if (r.status === "pending") pending[i] += r.usd;
+    if (i !== undefined) revenue[i] += r.usd;
   }
-  for (const r of clicks) {
+  for (const r of views) {
     const i = index.get(new Date(r.b).getTime());
-    if (i !== undefined) clickCounts[i] += r.n;
+    if (i !== undefined) visitCounts[i] += r.n;
   }
 
   const buckets = starts.map((d) => ({
@@ -181,14 +175,14 @@ async function SalesTrends({ range }: { range: Range }) {
     full: unit === "week" ? `Semana de ${clean(fullFmt.format(d))}` : clean(fullFmt.format(d)),
   }));
   const per = unit === "week" ? "semana" : "dia";
-  const empty = clickCounts.every((n) => n === 0) && confirmed.every((n) => n === 0) && pending.every((n) => n === 0);
+  const empty = visitCounts.every((n) => n === 0) && revenue.every((n) => n === 0);
 
   return (
     <>
-      <SectionHead title="Vendas ao longo do tempo" note={`Por ${per}, em UTC. Pendente = ainda não aprovada pela rede.`} />
+      <SectionHead title="Vendas ao longo do tempo" note={`Por ${per}, em UTC.`} />
       {empty ? (
         <p className="max-w-[70ch] text-sm text-ink-soft">
-          Ainda sem cliques nem vendas neste período. Os gráficos enchem-se a partir do primeiro clique e da primeira venda recebida pelo postback.
+          Ainda sem visitas às ferramentas nem vendas neste período.
         </p>
       ) : (
         <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
@@ -196,117 +190,54 @@ async function SalesTrends({ range }: { range: Range }) {
             title={`Receita por ${per}`}
             unit="usd"
             buckets={buckets}
-            series={[
-              { label: "Confirmada", color: C_CONFIRMED, values: confirmed.map((v) => Math.round(v * 100) / 100) },
-              { label: "Pendente", color: C_PENDING, values: pending.map((v) => Math.round(v * 100) / 100) },
-            ]}
+            series={[{ label: "Receita", color: C_SINGLE, values: revenue.map((v) => Math.round(v * 100) / 100) }]}
           />
-          <TimeBars title={`Cliques de saída por ${per}`} unit="int" buckets={buckets} series={[{ label: "Cliques", color: C_SINGLE, values: clickCounts }]} />
+          <TimeBars title={`Visitas às ferramentas por ${per}`} unit="int" buckets={buckets} series={[{ label: "Visitas", color: C_SINGLE, values: visitCounts }]} />
         </div>
       )}
     </>
   );
 }
 
-/** Ranking horizontal da receita confirmada; o valor fica escrito na ponta de cada barra. */
-function RevenueRanking({ rows }: { rows: { id: string; title: string; revenue: number }[] }) {
-  const top = rows.filter((r) => r.revenue > 0).slice(0, 8);
-  if (top.length === 0) return null;
-  const max = top[0].revenue;
-  return (
-    <figure className="mb-8">
-      <figcaption className="mb-3 text-sm font-bold">Receita confirmada por produto</figcaption>
-      <ol className="space-y-2">
-        {top.map((r) => (
-          <li key={r.id} className="grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-3 text-sm sm:grid-cols-[minmax(0,16rem)_1fr]">
-            <Link href={`/admin/products/${r.id}`} className="truncate no-underline hover:underline" title={r.title}>
-              {r.title}
-            </Link>
-            <span className="flex items-center gap-2">
-              <span className="h-3.5 rounded-r-[4px]" style={{ width: `${Math.max(1, (r.revenue / max) * 80)}%`, background: C_SINGLE }} />
-              <span className="text-xs font-semibold whitespace-nowrap tabular-nums">{formatUsd(r.revenue)}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </figure>
-  );
-}
-
-async function ProductPerformance({ range, periodLabel }: { range: Range; periodLabel: string }) {
-  const [clicks, conv] = await Promise.all([
-    prisma.clickEvent.groupBy({ by: ["productId"], where: { createdAt: range }, _count: true }),
-    prisma.conversionWebhook.groupBy({
-      by: ["productId", "status"],
-      where: { createdAt: range, productId: { not: null } },
-      _count: true,
-      _sum: { commissionUsd: true },
+async function ToolPerformance({ range, periodLabel }: { range: Range; periodLabel: string }) {
+  const rows = await Promise.all(
+    TOOLS.map(async (t) => {
+      const [visits, orders] = await Promise.all([
+        prisma.pageView.count({ where: { createdAt: range, path: { endsWith: `/tools/${t.slug}` } } }),
+        prisma.order.aggregate({ where: { createdAt: range, tool: t.slug, status: "PAID" }, _count: true, _sum: { amountCents: true } }),
+      ]);
+      return { slug: t.slug, name: t.name, visits, orders: orders._count, revenue: (orders._sum.amountCents ?? 0) / 100 };
     }),
-  ]);
-  const stats = new Map<string, { clicks: number; conversions: number; revenue: number }>();
-  const get = (id: string) => stats.get(id) ?? stats.set(id, { clicks: 0, conversions: 0, revenue: 0 }).get(id)!;
-  for (const c of clicks) get(c.productId).clicks = c._count;
-  for (const c of conv) {
-    const s = get(c.productId!);
-    s.conversions += c._count;
-    if (c.status === "confirmed") s.revenue += c._sum.commissionUsd ?? 0;
-  }
-
-  const products = await prisma.product.findMany({
-    where: { id: { in: [...stats.keys()] } },
-    select: { id: true, title: true, niche: true, status: true, network: true, tab: { select: { name: true } } },
-  });
-  const rows = products
-    .map((p) => ({ ...p, ...stats.get(p.id)! }))
-    .sort((a, b) => b.revenue - a.revenue || b.clicks - a.clicks)
-    .slice(0, 20);
-
+  );
   return (
     <>
-      <SectionHead title="Produtos por receita" note={`Os 20 com mais atividade, ${periodLabel}. Receita e EPC contam só comissões confirmadas.`} />
-      {rows.length === 0 ? (
-        <p className="text-sm text-ink-soft">Sem cliques nem conversões neste período.</p>
-      ) : (
-        <>
-        <RevenueRanking rows={rows} />
-        <div className="scroll-x overflow-x-auto">
-          <table className="w-full min-w-[860px] border-collapse text-sm">
-            <thead className="border-b border-rule bg-band">
-              <tr>
-                <th scope="col" className={th}>Produto</th>
-                <th scope="col" className={th}>Secção · Tab</th>
-                <th scope="col" className={th}>Rede</th>
-                <th scope="col" className={th}>Estado</th>
-                <th scope="col" className={thNum}>Cliques</th>
-                <th scope="col" className={thNum}>Conv.</th>
-                <th scope="col" className={thNum}>Taxa conv.</th>
-                <th scope="col" className={thNum}>Receita</th>
-                <th scope="col" className={thNum}>EPC</th>
+      <SectionHead title="Ferramentas" note={`${periodLabel[0].toUpperCase()}${periodLabel.slice(1)}. Receita sem reembolsos.`} />
+      <div className="scroll-x overflow-x-auto">
+        <table className="w-full min-w-[560px] border-collapse text-sm">
+          <thead className="border-b border-rule bg-band">
+            <tr>
+              <th scope="col" className={th}>Ferramenta</th>
+              <th scope="col" className={thNum}>Visitas</th>
+              <th scope="col" className={thNum}>Vendas</th>
+              <th scope="col" className={thNum}>Taxa conv.</th>
+              <th scope="col" className={thNum}>Receita</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.slug} className={row}>
+                <td className={`${td} font-semibold`}>
+                  <a href={`/tools/${r.slug}`} target="_blank" rel="noopener" className="no-underline hover:underline">{r.name}</a>
+                </td>
+                <td className={tdNum}>{formatInt(r.visits)}</td>
+                <td className={tdNum}>{formatInt(r.orders)}</td>
+                <td className={tdNum}>{formatPct(r.visits > 0 ? r.orders / r.visits : null)}</td>
+                <td className={`${tdNum} font-semibold`}>{formatUsd(r.revenue)}</td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className={row}>
-                  <td className={`${td} font-semibold`}>
-                    <Link href={`/admin/products/${r.id}`} className="hover:underline no-underline">
-                      {r.title}
-                    </Link>
-                  </td>
-                  <td className={`${td} text-ink-soft`}>{NICHE_LABEL[r.niche]} · {r.tab.name}</td>
-                  <td className={td}>{r.network}</td>
-                  <td className={td}><StatusMark status={r.status} /></td>
-                  <td className={tdNum}>{formatInt(r.clicks)}</td>
-                  <td className={tdNum}>{formatInt(r.conversions)}</td>
-                  <td className={tdNum}>{formatPct(r.clicks > 0 ? r.conversions / r.clicks : null)}</td>
-                  <td className={`${tdNum} font-semibold`}>{formatUsd(r.revenue)}</td>
-                  <td className={tdNum}>{r.clicks > 0 ? formatUsd(r.revenue / r.clicks) : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        </>
-      )}
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
@@ -328,7 +259,7 @@ async function AgentRuns({ range }: { range: Range }) {
       <SectionHead title="Trabalho e custo dos agentes" note="Cada chamada à API da Anthropic fica registada como uma execução." />
       {runs.length === 0 ? (
         <p className="max-w-[70ch] text-sm text-ink-soft">
-          Sem execuções de agentes neste período. Pode disparar agentes na página Agentes.
+          Sem execuções de agentes neste período. Pode correr um agente na página Atividade.
         </p>
       ) : (
         <>

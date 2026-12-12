@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BRAND, NICHES, type NicheSlug } from "@/lib/site";
+import { BRAND } from "@/lib/site";
+import { TOOLS } from "@/lib/tools/registry";
 import { localePath, type Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import { fmt } from "@/lib/i18n/format";
@@ -18,24 +19,19 @@ export function Footer({ locale }: { locale: Locale }) {
           <p className="flex items-center gap-2.5 text-xl font-extrabold text-white">
             <Mark /> {BRAND}
           </p>
-          <p className="mt-4 max-w-[58ch] text-sm leading-relaxed text-[#cfc4ef]">{t.footer.blurb}</p>
+          <p className="mt-4 max-w-[58ch] text-sm leading-relaxed text-[#cfc4ef]">{fmt(t.footer.blurb, { brand: BRAND })}</p>
           <SubscribeForm t={t.newsletter} text={fmt(t.newsletter.text, { brand: BRAND })} locale={locale} />
         </div>
         <nav aria-label={t.footer.label}>
-          <p className="text-sm font-bold text-white">{t.footer.comparisons}</p>
+          <p className="text-sm font-bold text-white">{t.footer.tools}</p>
           <ul className="mt-2 text-sm">
-            {(Object.keys(NICHES) as NicheSlug[]).map((slug) => (
-              <li key={slug}>
-                <Link href={localePath(locale, `/${slug}`)} className={link}>
-                  {t.niches[slug].name}
+            {TOOLS.map((tool) => (
+              <li key={tool.slug}>
+                <Link href={localePath(locale, `/tools/${tool.slug}`)} className={link}>
+                  {tool.name}
                 </Link>
               </li>
             ))}
-            <li>
-              <Link href={localePath(locale, "/tools")} className={link}>
-                {t.footer.tools}
-              </Link>
-            </li>
           </ul>
         </nav>
       </div>

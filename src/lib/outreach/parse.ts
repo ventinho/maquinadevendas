@@ -167,11 +167,11 @@ export function copyProblems(subject: string, body: string, firstPerson = /\b(I|
   return out;
 }
 
-/** Final text: body, affiliate disclosure, comparison link, sender identity, postal address and opt-out link. */
+/** Final text: body, who sent it, tool link, sender identity, postal address and opt-out link. */
 export type FooterText = { disclosure: (brand: string) => string; compare: string; stop: string };
 const EN_FOOTER: FooterText = {
-  disclosure: (b) => `${b} is an independent comparison site and may earn a commission if a purchase is made through links on it. This never changes the comparison.`,
-  compare: "Side-by-side comparison",
+  disclosure: (b) => `${b} is an independent studio that makes small browser-based tools. This one-off email was sent to the company's public address.`,
+  compare: "Try it free",
   stop: "To stop receiving these emails",
 };
 

@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { AgentError, MODELS, recordRun } from "@/lib/anthropic";
-import { afterCall, callStructured } from "@/lib/agents";
-import { NICHES } from "@/lib/site";
+import { afterCall, callStructured } from "@/lib/llm";
+import type { Niche } from "@prisma/client";
+
+const NICHE_OF: Record<string, Niche> = { "b2b-saas": "B2B_SAAS", "womens-wellness": "WOMENS_WELLNESS", pets: "PETS", languages: "LANGUAGES" };
 import type { TaskResult } from "@/lib/autopilot/tasks";
 import { webResearch } from "@/lib/spy";
 import { ScoreSchema, needStatus, parseNeeds, type FoundNeed } from "./needs-core";
@@ -56,7 +58,7 @@ export async function findNeeds(): Promise<TaskResult> {
   let approved = 0;
   let failed = 0;
   for (const n of found) {
-    const score = await recordRun({ agentName: "need-scorer", actionType: "score_need", niche: NICHES[n.niche].niche, model: MODELS.fast }, async () => {
+    const score = await recordRun({ agentName: "need-scorer", actionType: "score_need", niche: NICHE_OF[n.niche], model: MODELS.fast }, async () => {
       const { out, usage } = await callStructured(ScoreSchema, {
         model: MODELS.fast,
         max_tokens: 800,
@@ -75,7 +77,7 @@ export async function findNeeds(): Promise<TaskResult> {
     if (status === "APPROVED") approved++;
     await prisma.need.create({
       data: {
-        niche: NICHES[n.niche].niche,
+        niche: NICHE_OF[n.niche],
         focus,
         problem: n.problem,
         audience: n.audience,

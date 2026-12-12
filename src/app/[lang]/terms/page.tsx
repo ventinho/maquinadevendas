@@ -6,7 +6,7 @@ import { getMessages } from "@/lib/i18n/messages";
 import { fmt, rich } from "@/lib/i18n/format";
 import { LegalPage } from "@/components/portal/LegalPage";
 
-const UPDATED = "2026-12-06";
+const UPDATED = "2026-12-12";
 
 // Blocking on purpose: the locale comes from params outside <Suspense>; all six locales are prerendered.
 export const instant = false;

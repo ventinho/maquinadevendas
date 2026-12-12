@@ -25,7 +25,7 @@ export function anthropic(): Anthropic {
   return (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 4 }));
 }
 
-type RunMeta = { agentName: string; actionType: string; niche?: Niche; productId?: string; model: Model };
+type RunMeta = { agentName: string; actionType: string; niche?: Niche; model: Model };
 type Usage = { input_tokens: number; output_tokens: number; server_tool_use?: { web_search_requests?: number } | null };
 // Web search is billed per request on top of tokens (10 USD per 1000).
 const runCost = (model: Model, u: Usage) => estimateCost(model, u.input_tokens, u.output_tokens) + (u.server_tool_use?.web_search_requests ?? 0) * 0.01;
@@ -36,17 +36,16 @@ const runCost = (model: Model, u: Usage) => estimateCost(model, u.input_tokens, 
  */
 export async function recordRun<T>(
   meta: RunMeta,
-  work: () => Promise<{ usage: Usage; summary: string; result: T; productId?: string }>,
+  work: () => Promise<{ usage: Usage; summary: string; result: T }>,
 ): Promise<T> {
   const started = Date.now();
   const base = { agentName: meta.agentName, actionType: meta.actionType, niche: meta.niche, modelUsed: meta.model, trigger: currentTrigger() };
   try {
-    const { usage, summary, result, productId } = await work();
+    const { usage, summary, result } = await work();
     // The work is done (product saved): a failed log row must not report the run as failed.
     await prisma.agentRun.create({
       data: {
         ...base,
-        productId: productId ?? meta.productId,
         inputTokens: usage.input_tokens,
         outputTokens: usage.output_tokens,
         estimatedCostUsd: runCost(meta.model, usage),
@@ -61,7 +60,6 @@ export async function recordRun<T>(
     await prisma.agentRun.create({
       data: {
         ...base,
-        productId: meta.productId,
         inputTokens: usage?.input_tokens ?? 0,
         outputTokens: usage?.output_tokens ?? 0,
         estimatedCostUsd: usage ? runCost(meta.model, usage) : 0,

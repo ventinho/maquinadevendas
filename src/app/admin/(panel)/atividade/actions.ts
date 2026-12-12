@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin-session";
-import { nicheSlug } from "@/lib/site";
 import { getSettings, runTaskNow, saveSettings } from "@/lib/autopilot/scheduler";
 import { isTaskKey } from "@/lib/autopilot/tasks";
 import { sendOutreach } from "@/lib/outreach/send";
@@ -95,26 +94,5 @@ export async function blockLeadAction(form: FormData): Promise<void> {
     prisma.outreachEmail.updateMany({ where: { leadId: d.lead.id, status: { in: ["DRAFT", "FAILED"] } }, data: { status: "REJECTED" } }),
     prisma.lead.update({ where: { id: d.lead.id }, data: { status: "OPTED_OUT", note: "não contactar (admin)" } }),
   ]);
-  refresh();
-}
-
-export async function applyProposalAction(form: FormData): Promise<void> {
-  await requireAdmin();
-  const p = await prisma.comparisonProposal.findUnique({ where: { id: id(form) }, include: { product: { select: { id: true, niche: true, slug: true } } } });
-  if (!p || p.status !== "PENDING") return;
-  await prisma.$transaction([
-    prisma.product.update({ where: { id: p.productId }, data: { summary: p.summary, bestFor: p.bestFor, prosJson: p.prosJson ?? [], consJson: p.consJson ?? [] } }),
-    prisma.comparisonProposal.update({ where: { id: p.id }, data: { status: "APPLIED", decidedAt: new Date() } }),
-  ]);
-  const n = nicheSlug(p.product.niche);
-  revalidatePath(`/${n}`);
-  revalidatePath(`/${n}/${p.product.slug}`);
-  revalidatePath("/");
-  refresh();
-}
-
-export async function discardProposalAction(form: FormData): Promise<void> {
-  await requireAdmin();
-  await prisma.comparisonProposal.updateMany({ where: { id: id(form), status: "PENDING" }, data: { status: "DISCARDED", decidedAt: new Date() } });
   refresh();
 }

@@ -7,7 +7,7 @@ import { fmt, rich } from "@/lib/i18n/format";
 import { LegalPage } from "@/components/portal/LegalPage";
 import { CookieSettingsButton } from "@/components/portal/CookieConsent";
 
-const UPDATED = "2026-12-06";
+const UPDATED = "2026-12-12";
 const COOKIES = [
   { name: "cookie_consent", key: "consent" },
   { name: "install_prompt", key: "install" },

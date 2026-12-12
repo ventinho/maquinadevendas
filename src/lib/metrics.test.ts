@@ -2,22 +2,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deriveKpis, parsePeriod, periodRanges, timeBuckets } from "./metrics.ts";
 
-const zero = { clicks: 0, conversions: 0, revenueConfirmed: 0, revenuePending: 0, aiCost: 0, agentRuns: 0 };
+const zero = { visits: 0, orders: 0, refunds: 0, revenue: 0, aiCost: 0, agentRuns: 0 };
 
 test("KPIs never divide by zero", () => {
   const k = deriveKpis(zero);
   assert.equal(k.conversionRate, null);
-  assert.equal(k.epc, null);
+  assert.equal(k.aov, null);
   assert.equal(k.aiCostShare, null);
   assert.equal(k.net, 0);
 });
 
-test("EPC uses confirmed revenue only", () => {
-  const k = deriveKpis({ ...zero, clicks: 200, conversions: 4, revenueConfirmed: 50, revenuePending: 500, aiCost: 5 });
-  assert.equal(k.epc, 0.25);
+test("conversion, order value and AI share", () => {
+  const k = deriveKpis({ ...zero, visits: 200, orders: 4, revenue: 36, aiCost: 9 });
   assert.equal(k.conversionRate, 0.02);
-  assert.equal(k.aiCostShare, 0.1);
-  assert.equal(k.net, 45);
+  assert.equal(k.aov, 9);
+  assert.equal(k.aiCostShare, 0.25);
+  assert.equal(k.net, 27);
 });
 
 test("period parsing and ranges", () => {

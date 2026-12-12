@@ -1,15 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { safeEqual, signFor } from "@/lib/auth";
-import { BRAND, NICHES, SITE_URL, nicheSlug, type NicheSlug } from "@/lib/site";
-import { getMessages } from "@/lib/i18n/messages";
+import { BRAND, SITE_URL } from "@/lib/site";
+import { TOOLS, type ToolDef } from "@/lib/tools/registry";
+import { getMessages, type Messages } from "@/lib/i18n/messages";
 import { fmt } from "@/lib/i18n/format";
 import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/lib/i18n/config";
-import { localizeProducts, localizeTabs } from "@/lib/i18n/content";
 import { isBlocked, missingMailConfig, smtpTransport, unsubscribeHeaders, unsubscribeUrl } from "@/lib/outreach/send";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 
-// Weekly newsletter with double opt-in. Content comes only from the catalogue (no AI): the products published since
-// the subscriber's last email, with their localized "best for" line and a link to the product page.
+// New-tool newsletter with double opt-in. Content comes only from the tool registry (no AI): the tools launched since
+// the subscriber's last email, with their localized tagline and a link to the tool page.
 
 const MAX_PER_RUN = 200;
 const DAY = 86_400_000;
@@ -41,7 +41,7 @@ const FONT = "Archivo, 'Segoe UI', Helvetica, Arial, sans-serif";
 export function render(locale: Locale, to: string, m: Mail) {
   const t = getMessages(locale).newsletter;
   const postal = process.env.OUTREACH_POSTAL_ADDRESS?.trim() ?? "";
-  const foot = [fmt(t.footerWhy, { brand: BRAND }), t.footerAffiliate, postal].filter(Boolean);
+  const foot = [fmt(t.footerWhy, { brand: BRAND }), postal].filter(Boolean);
   const items = m.items ?? [];
   const home = `${SITE_URL}${localePath(locale, "/")}`;
 
@@ -113,130 +113,51 @@ export async function sendConfirmation(s: { email: string; locale: string; confi
   });
 }
 
+const toolItem = (locale: Locale, tool: ToolDef, campaign: string): Item => ({
+  title: tool.name,
+  text: getMessages(locale).tools[tool.slug as keyof Messages["tools"]]?.tagline,
+  url: tracked(localePath(locale, `/tools/${tool.slug}`), campaign),
+  cta: getMessages(locale).newsletter.open,
+});
+
 export async function sendWelcome(s: { email: string; locale: string }) {
   const locale = localeOf(s.locale);
-  const m = getMessages(locale);
-  const t = m.newsletter;
+  const t = getMessages(locale).newsletter;
   await send(s.email, locale, fmt(t.welcomeSubject, { brand: BRAND }), {
     heading: fmt(t.welcomeSubject, { brand: BRAND }),
     intro: fmt(t.welcomeText, { brand: BRAND }),
-    items: [
-      ...(Object.keys(NICHES) as NicheSlug[]).map((n) => ({ title: m.niches[n].name, text: m.niches[n].scope, url: tracked(localePath(locale, `/${n}`), "welcome") })),
-      { title: t.welcomeTools, url: tracked(localePath(locale, "/tools"), "welcome") },
-    ],
+    items: TOOLS.map((tool) => toolItem(locale, tool, "welcome")),
     list: true,
   });
 }
 
-/** The niche of the page the subscriber signed up on ("/fr/pets/x" -> "pets"), if any. */
-export const nicheOfSource = (source: string | null): NicheSlug | null =>
-  (source?.split("/").find((seg) => seg in NICHES) as NicheSlug | undefined) ?? null;
-
-// Day 2: the most clicked products of the sign-up niche. Day 5: the "who each option suits" pages and the tools.
-const STEP_DAYS = [2, 5];
-
-/** Welcome sequence from catalogue data only (no AI). Each step also counts as the subscriber's last email. */
-async function sendWelcomeSequence(now: number): Promise<{ sent: number; failed: number }> {
-  const subs = await prisma.subscriber.findMany({ where: { status: "CONFIRMED", welcomeStep: { lt: STEP_DAYS.length } }, take: MAX_PER_RUN });
-  let sent = 0;
-  let failed = 0;
-  for (const s of subs) {
-    const step = s.welcomeStep;
-    if (!s.confirmedAt || now - s.confirmedAt.getTime() < STEP_DAYS[step] * DAY) continue;
-    if (await isBlocked(s.email)) {
-      await prisma.subscriber.update({ where: { id: s.id }, data: { status: "UNSUBSCRIBED" } });
-      continue;
-    }
-    const locale = localeOf(s.locale);
-    const m = getMessages(locale);
-    const t = m.newsletter;
-    const slug = nicheOfSource(s.source);
-    const where = { status: "PUBLISHED" as const, ...(slug ? { niche: NICHES[slug].niche } : {}) };
-    let mail: Mail;
-    if (step === 0) {
-      const top = await localizeProducts(locale, await prisma.product.findMany({ where, orderBy: [{ clicksCount: "desc" }, { publishedAt: "desc" }], take: 5 }));
-      mail = {
-        heading: fmt(t.seq1Subject, { brand: BRAND }),
-        intro: fmt(t.seq1Text, { niche: slug ? m.niches[slug].name : BRAND }),
-        items: top.map((p) => ({ title: p.title, text: p.bestFor, image: p.imageUrl, price: p.priceLabel, url: tracked(localePath(locale, `/${nicheSlug(p.niche)}/${p.slug}`), "welcome-2") })),
-        list: true,
-      };
-    } else {
-      const tabs = await localizeTabs(
-        locale,
-        (await prisma.categoryTab.findMany({
-          where: slug ? { niche: NICHES[slug].niche } : {},
-          select: { id: true, slug: true, name: true, niche: true, _count: { select: { products: { where: { status: "PUBLISHED" } } } } },
-        }))
-          .filter((x) => x._count.products >= 2)
-          .sort((a, b) => b._count.products - a._count.products)
-          .slice(0, 5),
-      );
-      mail = {
-        heading: fmt(t.seq2Subject, { brand: BRAND }),
-        intro: t.seq2Text,
-        items: [
-          ...tabs.map((x) => ({ title: fmt(m.compare.bestHeading, { tab: x.name }), url: tracked(localePath(locale, `/${nicheSlug(x.niche)}/best/${x.slug}`), "welcome-5") })),
-          { title: t.welcomeTools, url: tracked(localePath(locale, "/tools"), "welcome-5") },
-        ],
-        list: true,
-      };
-    }
-    try {
-      if (mail.items?.length) await send(s.email, locale, mail.heading, mail);
-      await prisma.subscriber.update({ where: { id: s.id }, data: { welcomeStep: step + 1, ...(mail.items?.length ? { lastDigestAt: new Date() } : {}) } });
-      if (mail.items?.length) sent++;
-    } catch (e) {
-      failed++;
-      console.error("[newsletter] sequência falhou", s.id, e instanceof Error ? e.message : e);
-    }
-  }
-  return { sent, failed };
-}
-
-/** Daily task; each subscriber gets at most one email every 6 days, and only when something new was published. */
-export async function sendWeeklyDigest(): Promise<TaskResult> {
+/** Daily task: announces tools launched since each subscriber's last email (or confirmation), at most once every 6 days. */
+export async function sendToolNews(): Promise<TaskResult> {
   const now = Date.now();
   if (missingMailConfig().length) return { status: "FAILED", summary: `Falta configurar no .env: ${missingMailConfig().join(", ")}.` };
-  const seq = await sendWelcomeSequence(now);
   const subs = await prisma.subscriber.findMany({
-    where: { status: "CONFIRMED", welcomeStep: { gte: STEP_DAYS.length }, OR: [{ lastDigestAt: null }, { lastDigestAt: { lt: new Date(now - 6 * DAY) } }] },
+    where: { status: "CONFIRMED", OR: [{ lastDigestAt: null }, { lastDigestAt: { lt: new Date(now - 6 * DAY) } }] },
     orderBy: { confirmedAt: "asc" },
     take: MAX_PER_RUN,
   });
-  if (!subs.length)
-    return seq.sent || seq.failed
-      ? { status: seq.sent ? "SUCCESS" : "FAILED", summary: `Sequência de boas-vindas: ${seq.sent} enviados, ${seq.failed} falhados.` }
-      : { status: "SKIPPED", summary: "Nenhum inscrito à espera da newsletter." };
-  const products = await prisma.product.findMany({
-    where: { status: "PUBLISHED", publishedAt: { gte: new Date(now - 14 * DAY) } },
-    orderBy: { publishedAt: "desc" },
-    select: { id: true, slug: true, niche: true, title: true, summary: true, bestFor: true, priceLabel: true, imageUrl: true, specsJson: true, prosJson: true, consJson: true, publishedAt: true },
-  });
-  const byLocale = new Map<Locale, typeof products>();
   let sent = 0;
   let failed = 0;
-  let nothingNew = 0;
   for (const s of subs) {
+    const since = (s.lastDigestAt ?? s.confirmedAt ?? new Date(now)).getTime();
+    const fresh = TOOLS.filter((tool) => Date.parse(tool.launchedOn) > since);
+    if (!fresh.length) continue;
     if (await isBlocked(s.email)) {
       await prisma.subscriber.update({ where: { id: s.id }, data: { status: "UNSUBSCRIBED" } });
       continue;
     }
     const locale = localeOf(s.locale);
-    if (!byLocale.has(locale)) byLocale.set(locale, await localizeProducts(locale, products));
-    const since = s.lastDigestAt?.getTime() ?? now - 7 * DAY;
-    const fresh = byLocale.get(locale)!.filter((p) => p.publishedAt && p.publishedAt.getTime() > since).slice(0, 12);
-    if (!fresh.length) {
-      nothingNew++;
-      continue;
-    }
     const t = getMessages(locale).newsletter;
     try {
-      await send(s.email, locale, fmt(t.digestSubject, { brand: BRAND }), {
-        heading: fmt(t.digestSubject, { brand: BRAND }),
-        intro: t.digestText,
-        preheader: fresh.map((p) => p.title).join(" · ").slice(0, 140),
-        items: fresh.map((p) => ({ title: p.title, text: p.bestFor, image: p.imageUrl, price: p.priceLabel, url: tracked(localePath(locale, `/${nicheSlug(p.niche)}/${p.slug}`), "weekly") })),
+      await send(s.email, locale, fmt(t.newsSubject, { brand: BRAND }), {
+        heading: fmt(t.newsSubject, { brand: BRAND }),
+        intro: t.newsText,
+        preheader: fresh.map((tool) => tool.name).join(" · "),
+        items: fresh.map((tool) => toolItem(locale, tool, "news")),
         list: true,
       });
       await prisma.subscriber.update({ where: { id: s.id }, data: { lastDigestAt: new Date() } });
@@ -246,8 +167,7 @@ export async function sendWeeklyDigest(): Promise<TaskResult> {
       console.error("[newsletter] envio falhou", s.id, e instanceof Error ? e.message : e);
     }
   }
-  const total = await prisma.subscriber.count({ where: { status: "CONFIRMED" } });
-  const summary = `Newsletter: ${sent} enviadas, ${failed} falhadas, ${nothingNew} sem produtos novos; sequência de boas-vindas: ${seq.sent} enviados (${total} inscritos confirmados).`;
-  if ((failed || seq.failed) && !sent && !seq.sent) return { status: "FAILED", summary };
-  return sent || seq.sent ? { status: "SUCCESS", summary } : { status: "SKIPPED", summary };
+  const summary = `Newsletter: ${sent} enviadas, ${failed} falhadas (${subs.length} inscritos verificados).`;
+  if (failed && !sent) return { status: "FAILED", summary };
+  return sent ? { status: "SUCCESS", summary } : { status: "SKIPPED", summary: "Nenhuma ferramenta nova para anunciar." };
 }

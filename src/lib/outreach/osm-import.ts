@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { prisma } from "@/lib/prisma";
-import { videoDir } from "@/lib/video/storage";
+import { dataDir } from "@/lib/data-dir";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 import { businessOf } from "./opl";
 import { domainOf } from "./parse";
@@ -52,7 +52,7 @@ export async function importNextCountry(): Promise<TaskResult> {
   if (!next) return { status: "SKIPPED", summary: "As listas de empresas de todas as regiões têm menos de 30 dias." };
   const { country, path: region } = next;
 
-  const dir = path.join(videoDir(), "osm");
+  const dir = path.join(dataDir(), "osm");
   await mkdir(dir, { recursive: true });
   const slug = region.split("/").pop()!;
   const pbf = path.join(dir, `${slug}.osm.pbf`);
