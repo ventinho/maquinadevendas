@@ -142,7 +142,7 @@ async function Best({ params }: Props) {
         {products.map((q) => {
           const price = priceOf(q.priceLabel, toComparable(q).specs);
           return (
-            <li key={q.id} className="flex flex-col overflow-hidden rounded-2xl border border-rule bg-surface shadow-soft">
+            <li key={q.id} className="glow flex flex-col overflow-hidden rounded-2xl border border-rule bg-surface shadow-soft">
               <ProductImage src={q.imageUrl} title={q.title} className="aspect-[16/10] w-full border-b border-rule" />
               <div className="flex flex-1 flex-col p-5">
                 <h2 className="text-xl leading-tight font-extrabold tracking-[-0.01em]">

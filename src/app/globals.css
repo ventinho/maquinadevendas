@@ -117,6 +117,89 @@ a {
   animation-delay: calc(min(var(--i), 40) * 14ms);
 }
 
+/* Cards: a soft violet light and a lilac edge follow the pointer (PointerGlow sets --mx/--my). Hover devices only. */
+.glow {
+  position: relative;
+  isolation: isolate;
+}
+.glow::before,
+.glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out-expo);
+}
+.glow::before {
+  z-index: -1;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgb(237 233 254 / 0.9), transparent 70%);
+}
+.glow::after {
+  padding: 1px;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), var(--color-lilac), transparent 70%);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+@media (hover: hover) {
+  .glow:hover::before,
+  .glow:hover::after {
+    opacity: 1;
+  }
+  .glow.overflow-hidden img {
+    transition: scale 0.7s var(--ease-out-expo);
+  }
+  .glow.overflow-hidden:hover img {
+    scale: 1.04;
+  }
+}
+
+/* Cards rise in as they scroll into view, driven by the scroll itself (no JS). Browsers without it show them as is. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .glow {
+      animation: rise-card linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+@keyframes rise-card {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+/* Every affiliate button (all go through /api/outbound): a light sweep on hover and a small press on click. */
+a[href^="/api/outbound/"] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition-property: background-color, transform, translate, scale, box-shadow;
+}
+a[href^="/api/outbound/"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+  translate: -120% 0;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a[href^="/api/outbound/"]:hover::after {
+    translate: 120% 0;
+    transition: translate 0.8s var(--ease-out-expo);
+  }
+}
+a[href^="/api/outbound/"]:active {
+  scale: 0.97;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rise > span,
   .bar-grow,

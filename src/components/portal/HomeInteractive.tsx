@@ -101,25 +101,6 @@ export function Tilt({ children, className = "", max = 5 }: { children: ReactNod
   );
 }
 
-/** Reading progress bar pinned to the top edge. */
-export function ScrollProgress() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const on = () => {
-      const max = document.documentElement.scrollHeight - innerHeight;
-      ref.current?.style.setProperty("transform", `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`);
-    };
-    on();
-    addEventListener("scroll", on, { passive: true });
-    return () => removeEventListener("scroll", on);
-  }, []);
-  return (
-    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px]">
-      <div ref={ref} className="h-full origin-left bg-brand" style={{ transform: "scaleX(0)" }} />
-    </div>
-  );
-}
-
 /** Mobile-only bar that appears after the hero and leaves again near the footer. */
 export function StickyCta({ label }: { label: string }) {
   const [show, setShow] = useState(false);
@@ -295,7 +276,7 @@ export function OfferFinder({ items, t }: { items: OfferItem[]; t: HomeUi }) {
 
       <div key={cat} className="pop mt-8">
         {feat && (
-          <article className="relative grid overflow-hidden rounded-3xl border border-rule bg-surface shadow-soft transition-shadow duration-500 hover:shadow-lift md:grid-cols-[1fr_1.1fr]">
+          <article className="glow relative grid overflow-hidden rounded-3xl border border-rule bg-surface shadow-soft transition-shadow duration-500 hover:shadow-lift md:grid-cols-[1fr_1.1fr]">
             <div className="border-b border-rule md:border-r md:border-b-0">
               <ProductImage src={feat.imageUrl} title={feat.title} className="aspect-[16/10] h-full w-full md:aspect-auto md:min-h-72" />
             </div>
@@ -341,7 +322,7 @@ export function OfferFinder({ items, t }: { items: OfferItem[]; t: HomeUi }) {
             {rest.map((p) => (
               <li key={p.id}>
                 <Tilt className="h-full">
-                  <article className="group relative flex h-full flex-row overflow-hidden rounded-2xl sm:flex-col border border-rule bg-surface shadow-soft transition-[box-shadow,border-color] duration-500 hover:border-brand hover:shadow-lift">
+                  <article className="glow group relative flex h-full flex-row overflow-hidden rounded-2xl sm:flex-col border border-rule bg-surface shadow-soft transition-[box-shadow,border-color] duration-500 hover:border-brand hover:shadow-lift">
                     {/* Phones: thumbnail beside the text, so eight offers do not become a 6000px column. */}
                     <div className="w-28 shrink-0 overflow-hidden border-r border-rule sm:w-auto sm:border-r-0 sm:border-b">
                       <ProductImage

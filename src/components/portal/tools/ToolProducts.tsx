@@ -27,7 +27,7 @@ export async function ToolProducts({ locale, niche, tabHint, title, intro }: { l
           <li key={p.id}>
             <Link
               href={localePath(locale, `/${nicheSlug(p.niche)}/${p.slug}`)}
-              className="group flex h-full items-center gap-4 rounded-2xl border border-rule bg-surface p-3 no-underline transition-colors hover:border-brand"
+              className="glow group flex h-full items-center gap-4 rounded-2xl border border-rule bg-surface p-3 no-underline transition-colors hover:border-brand"
             >
               <ProductImage src={p.imageUrl} title={p.title} className="size-20 shrink-0 rounded-xl border border-rule" />
               <span className="min-w-0 flex-1">

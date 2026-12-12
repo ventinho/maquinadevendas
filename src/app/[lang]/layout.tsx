@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LOCALES, LOCALE_INFO, isLocale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import { PageViewBeacon } from "@/components/portal/PageViewBeacon";
+import { PointerGlow, ScrollProgress } from "@/components/portal/effects";
 
 // English pages are served here too: src/proxy.ts rewrites unprefixed paths to /en internally.
 export function generateStaticParams() {
@@ -26,6 +27,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     <div lang={tag} className="flex flex-1 flex-col">
       {/* The root <html> is shared with the admin; set its lang before paint so screen readers and translators get it right. */}
       {lang !== "en" && <script dangerouslySetInnerHTML={{ __html: `document.documentElement.lang=${JSON.stringify(tag)}` }} />}
+      <ScrollProgress />
+      <PointerGlow />
       {children}
       <PageViewBeacon />
     </div>

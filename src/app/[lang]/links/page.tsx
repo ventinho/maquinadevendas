@@ -68,7 +68,7 @@ async function Products({ locale }: { locale: Locale }) {
         <li key={p.id}>
           <Link
             href={localePath(locale, `/${nicheSlug(p.niche)}/${p.slug}`)}
-            className="group flex items-center gap-4 rounded-2xl border border-rule bg-surface p-3 no-underline transition-colors hover:border-brand focus-visible:border-brand"
+            className="glow group flex items-center gap-4 rounded-2xl border border-rule bg-surface p-3 no-underline transition-colors hover:border-brand focus-visible:border-brand"
           >
             <ProductImage src={p.imageUrl} title={p.title} eager={i < 4} className="size-24 shrink-0 rounded-xl border border-rule sm:size-32" />
             <span className="min-w-0 flex-1">

@@ -121,3 +121,50 @@ export function Parallax({ children, shift = 40, className = "" }: { children: R
     </div>
   );
 }
+
+/** Reading progress bar pinned to the top edge. */
+export function ScrollProgress() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const on = () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      ref.current?.style.setProperty("transform", `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`);
+    };
+    on();
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px]">
+      <div ref={ref} className="h-full origin-left bg-brand" style={{ transform: "scaleX(0)" }} />
+    </div>
+  );
+}
+
+/**
+ * One pointer listener for the whole page: the card under the pointer gets --mx/--my so its .glow light follows it.
+ * Mouse and pen only; touch has no hover, and the CSS keeps the light off under reduced motion.
+ */
+export function PointerGlow() {
+  useEffect(() => {
+    if (matchMedia("(hover: none)").matches) return;
+    let frame = 0;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const card = (e.target as Element | null)?.closest?.<HTMLElement>(".glow");
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        card.style.setProperty("--my", `${e.clientY - r.top}px`);
+      });
+    };
+    document.addEventListener("pointermove", move, { passive: true });
+    return () => {
+      document.removeEventListener("pointermove", move);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return null;
+}

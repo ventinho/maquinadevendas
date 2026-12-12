@@ -19,7 +19,6 @@ import {
   CountUp,
   NicheShowcase,
   OfferFinder,
-  ScrollProgress,
   StickyCta,
   type NicheOption,
   type OfferItem,
@@ -121,7 +120,6 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           ],
         }}
       />
-      <ScrollProgress />
       <Masthead locale={locale} />
       <main className="flex-1">
         <div className="pt-4">

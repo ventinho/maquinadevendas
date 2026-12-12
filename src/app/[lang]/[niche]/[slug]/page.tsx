@@ -231,7 +231,7 @@ async function Product({ params }: { params: Params }) {
             { title: m.common.strengths, items: c.pros, Icon: Plus, tone: "text-brand-deep" },
             { title: m.common.tradeoffs, items: c.cons, Icon: Minus, tone: "text-ink-soft" },
           ].map(({ title, items, Icon, tone }) => (
-            <div key={title} className="rounded-2xl border border-rule bg-surface p-5 shadow-soft">
+            <div key={title} className="glow rounded-2xl border border-rule bg-surface p-5 shadow-soft">
               <h3 className="text-lg font-extrabold">{title}</h3>
               <ul className="mt-3 space-y-2.5">
                 {items.map((item) => (

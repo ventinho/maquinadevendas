@@ -243,7 +243,7 @@ async function Compare({ params }: Props) {
         <p className="mt-2 max-w-[62ch] text-ink-soft">{t.fitsNote}</p>
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           {items.map(({ p }) => (
-            <div key={p.id} className="rounded-2xl border border-rule bg-surface p-5 shadow-soft">
+            <div key={p.id} className="glow rounded-2xl border border-rule bg-surface p-5 shadow-soft">
               <h3 className="text-lg font-extrabold">{p.title}</h3>
               <p className="mt-3 text-[12.5px] font-semibold text-brand-darker">{m.common.bestFor}</p>
               <p className="mt-1 font-semibold">{p.bestFor}</p>
