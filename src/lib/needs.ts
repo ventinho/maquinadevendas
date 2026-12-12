@@ -69,12 +69,9 @@ export async function findNeeds(): Promise<TaskResult> {
         ],
       });
       return afterCall(usage, async () => ({ usage, summary: `${out.pain + out.pay + out.feasibility}/15`, result: out }));
-    }).catch(() => null); // already logged in AgentRun; the next needs still get scored
-    if (!score) {
-      failed++;
-      continue;
-    }
-    const status = needStatus(score);
+    }).catch(() => null); // already logged in AgentRun; the need is still saved, unscored
+    if (!score) failed++;
+    const status = score ? needStatus(score) : "NEW";
     if (status === "APPROVED") approved++;
     await prisma.need.create({
       data: {
@@ -85,12 +82,14 @@ export async function findNeeds(): Promise<TaskResult> {
         idea: n.idea,
         evidence: n.evidence,
         paySignals: n.paySignals || null,
-        pain: score.pain,
-        pay: score.pay,
-        feasibility: score.feasibility,
-        score: score.pain + score.pay + score.feasibility,
-        browserOnly: score.browserOnly,
-        verdict: score.verdict,
+        ...(score && {
+          pain: score.pain,
+          pay: score.pay,
+          feasibility: score.feasibility,
+          score: score.pain + score.pay + score.feasibility,
+          browserOnly: score.browserOnly,
+          verdict: score.verdict.slice(0, 400),
+        }),
         status,
       },
     });

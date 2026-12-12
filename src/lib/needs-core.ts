@@ -50,7 +50,7 @@ export const ScoreSchema = z.object({
   feasibility: z.number().int().min(1).max(5),
   browserOnly: z.boolean(),
   compliant: z.boolean(),
-  verdict: text(400),
+  verdict: z.string(), // no transform here: this schema is sent to the API as JSON Schema
 });
 export type Score = z.infer<typeof ScoreSchema>;
 
