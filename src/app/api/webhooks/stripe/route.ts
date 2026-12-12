@@ -13,7 +13,9 @@ export async function POST(request: Request) {
     if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       await recordPaidSession(obj as unknown as CheckoutSession);
     } else if (event.type === "charge.refunded" && obj.refunded === true && typeof obj.payment_intent === "string") {
-      await prisma.order.updateMany({ where: { paymentIntent: obj.payment_intent }, data: { status: "REFUNDED", updatedAt: new Date() } });
+      const { count } = await prisma.order.updateMany({ where: { paymentIntent: obj.payment_intent }, data: { status: "REFUNDED", updatedAt: new Date() } });
+      // Refund seen before its order was recorded: fail so Stripe redelivers it once the order exists.
+      if (count === 0) throw new Error("refund for an unknown order");
     }
   } catch (e) {
     console.error("[stripe] evento não gravado", event.type, e instanceof Error ? e.message : e);
