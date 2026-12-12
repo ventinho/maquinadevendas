@@ -48,6 +48,7 @@ export const es: Messages = {
   },
   common: {
     seeOffer: "Ver oferta",
+    backToTop: "Volver arriba",
     bestFor: "Ideal para",
     strengths: "Puntos fuertes",
     tradeoffs: "Contrapartidas",

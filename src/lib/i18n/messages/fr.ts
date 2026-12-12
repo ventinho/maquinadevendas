@@ -50,6 +50,7 @@ export const fr: Messages = {
   },
   common: {
     seeOffer: "Voir l’offre",
+    backToTop: "Retour en haut",
     bestFor: "Idéal pour",
     strengths: "Points forts",
     tradeoffs: "Compromis",

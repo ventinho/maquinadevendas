@@ -49,6 +49,7 @@ export const ptBr: Messages = {
   },
   common: {
     seeOffer: "Ver oferta",
+    backToTop: "Voltar ao topo",
     bestFor: "Ideal para",
     strengths: "Pontos fortes",
     tradeoffs: "Contrapartidas",

@@ -168,3 +168,61 @@ export function PointerGlow() {
   }, []);
   return null;
 }
+
+/** Desktop button that returns to the top once the page has been scrolled well down. */
+export function BackToTop({ label }: { label: string }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const on = () => setShow(scrollY > 1200);
+    on();
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      data-show={show}
+      tabIndex={show ? 0 : -1}
+      onClick={() => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
+      className="fixed right-6 bottom-6 z-40 hidden size-12 items-center justify-center rounded-full border border-rule bg-surface text-brand-deep shadow-lift transition-[opacity,translate,background-color] duration-500 ease-[var(--ease-out-expo)] hover:bg-brand-soft data-[show=false]:pointer-events-none data-[show=false]:translate-y-4 data-[show=false]:opacity-0 md:flex"
+    >
+      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 19V5M5 12l7-7 7 7" />
+      </svg>
+    </button>
+  );
+}
+
+/**
+ * Phone-only bar with the price and the offer button, shown once the page's own offer button (found by id) has
+ * scrolled out of view, and hidden again near the footer so it never covers the disclosure or links there.
+ */
+export function StickyOffer({ watch, children }: { watch: string; children: ReactNode }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const target = document.getElementById(watch);
+    if (!target) return;
+    let above = false;
+    const update = () => setShow(above && document.documentElement.scrollHeight - scrollY - innerHeight > 480);
+    const io = new IntersectionObserver(([e]) => {
+      above = !e.isIntersecting && e.boundingClientRect.top < 0;
+      update();
+    });
+    io.observe(target);
+    addEventListener("scroll", update, { passive: true });
+    return () => {
+      io.disconnect();
+      removeEventListener("scroll", update);
+    };
+  }, [watch]);
+  return (
+    <div
+      data-show={show}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur transition-[translate,visibility] duration-500 ease-[var(--ease-out-expo)] data-[show=false]:invisible data-[show=false]:translate-y-full md:hidden"
+    >
+      {children}
+    </div>
+  );
+}

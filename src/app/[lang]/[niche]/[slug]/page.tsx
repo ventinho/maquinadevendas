@@ -16,6 +16,7 @@ import { Masthead } from "@/components/portal/Masthead";
 import { Disclosure } from "@/components/portal/Disclosure";
 import { Footer } from "@/components/portal/Footer";
 import { ProductImage } from "@/components/portal/ProductImage";
+import { StickyOffer } from "@/components/portal/effects";
 import { Check, Cross, ExternalLink, Minus, Plus } from "@/components/portal/icons";
 
 // Shared by generateMetadata and the page within one request. Unknown slugs already got a 404 from src/proxy.ts;
@@ -178,7 +179,7 @@ async function Product({ params }: { params: Params }) {
             </div>
           </dl>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div id="offer-cta" className="mt-6 flex flex-wrap items-center gap-3">
             <a
               href={outboundHref(p.id, locale)}
               rel="sponsored nofollow noopener"
@@ -272,16 +273,36 @@ async function Product({ params }: { params: Params }) {
       {faq.length > 0 && (
         <section aria-labelledby="faq" className="mt-14 max-w-[860px]">
           <h2 id="faq" className="text-2xl font-extrabold tracking-[-0.02em]">{t.faq}</h2>
+          {/* <details>: answers stay in the HTML for search engines and FAQPage; readers open only what they need. */}
           <div className="mt-4 divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-surface shadow-soft">
-            {faq.map((f) => (
-              <div key={f.q} className="px-5 py-4">
-                <h3 className="text-[16px] font-bold text-ink">{f.q}</h3>
-                <p className="mt-1.5 text-[15.5px] leading-relaxed text-ink-soft">{f.a}</p>
-              </div>
+            {faq.map((f, i) => (
+              <details key={f.q} open={i === 0} className="group">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-band [&::-webkit-details-marker]:hidden">
+                  <h3 className="text-[16px] font-bold text-ink">{f.q}</h3>
+                  <Plus aria-hidden width={18} height={18} className="shrink-0 text-brand-deep transition-transform duration-300 group-open:rotate-45" />
+                </summary>
+                <p className="px-5 pb-4 text-[15.5px] leading-relaxed text-ink-soft">{f.a}</p>
+              </details>
             ))}
           </div>
         </section>
       )}
+      <StickyOffer watch="offer-cta">
+        <div className="flex items-center justify-between gap-4">
+          <span className="min-w-0">
+            <span className="block truncate text-[13px] font-semibold text-ink-soft">{p.title}</span>
+            <span className="block text-lg font-extrabold tabular-nums">{price ?? t.notStated}</span>
+          </span>
+          <a
+            href={outboundHref(p.id, locale)}
+            rel="sponsored nofollow noopener"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-brand-deep px-5 py-2.5 text-[14px] font-bold text-white no-underline shadow-soft"
+          >
+            {m.common.seeOffer}
+            <ExternalLink width={15} height={15} />
+          </a>
+        </div>
+      </StickyOffer>
     </div>
   );
 }

@@ -52,6 +52,7 @@ export const en = {
   },
   common: {
     seeOffer: "See offer",
+    backToTop: "Back to top",
     bestFor: "Best for",
     strengths: "Strengths",
     tradeoffs: "Trade-offs",

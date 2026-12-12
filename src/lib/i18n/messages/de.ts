@@ -49,6 +49,7 @@ export const de: Messages = {
   },
   common: {
     seeOffer: "Angebot ansehen",
+    backToTop: "Nach oben",
     bestFor: "Am besten für",
     strengths: "Stärken",
     tradeoffs: "Kompromisse",
