@@ -4,34 +4,38 @@ const Url = z
   .string()
   .url()
   .refine((u) => /^https?:\/\//i.test(u), "só http(s)");
-const text = (max: number) => z.string().trim().min(1).max(max);
+// Clips over-long text and lists instead of failing the whole (paid) report.
+const text = (max: number) => z.string().trim().min(1).transform((s) => s.slice(0, max));
+const list = <T extends z.ZodTypeAny>(item: T, max: number) => z.array(item).transform((a) => a.slice(0, max));
+const demand = z.preprocess((v) => (typeof v === "string" ? v.toLowerCase().replace("media", "média") : v), z.enum(["alta", "média", "baixa"]).catch("média"));
+const kind = z.enum(["site", "instagram", "youtube", "tiktok", "outro"]).catch("outro");
+const Source = z.object({
+  name: text(100),
+  url: Url,
+  kind,
+  niche: text(60).catch("—"),
+  networks: list(text(40), 6).default([]),
+  products: list(text(100), 6).default([]),
+  note: text(300).catch(""),
+});
 export const ReportSchema = z.object({
   title: text(120),
   summary: text(1200),
-  niches: z
-    .array(
-      z.object({
-        name: text(80),
-        demand: z.enum(["alta", "média", "baixa"]),
-        why: text(400),
-        networks: z.array(text(40)).max(6),
-      }),
-    )
-    .max(8),
+  niches: list(
+    z.object({ name: text(80), demand, why: text(400), networks: list(text(40), 6).default([]) }),
+    8,
+  ).default([]),
+  // Bad sources are dropped one by one, not the report.
   sources: z
-    .array(
-      z.object({
-        name: text(100),
-        url: Url,
-        kind: z.enum(["site", "instagram", "youtube", "tiktok", "outro"]),
-        niche: text(60),
-        networks: z.array(text(40)).max(6),
-        products: z.array(text(100)).max(6),
-        note: text(300),
-      }),
-    )
-    .max(15),
-  opportunities: z.array(text(300)).max(6),
+    .array(z.unknown())
+    .default([])
+    .transform((a) =>
+      a
+        .map((s) => Source.safeParse(s))
+        .flatMap((r) => (r.success ? [r.data] : []))
+        .slice(0, 15),
+    ),
+  opportunities: list(text(300), 6).default([]),
 });
 export type SpyData = z.infer<typeof ReportSchema>;
 

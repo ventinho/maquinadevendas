@@ -46,7 +46,8 @@ export async function findNeeds(): Promise<TaskResult> {
     let needs: FoundNeed[];
     try {
       needs = parseNeeds(last, urls);
-    } catch {
+    } catch (e) {
+      console.error("need-finder: lista inválida", e instanceof Error ? e.message.slice(0, 500) : e, last.slice(-1500));
       throw new AgentError("A lista de necessidades não veio no formato esperado.", usage);
     }
     return { usage, summary: `${needs.length} necessidades (${cost.toFixed(2)} USD)`, result: needs };

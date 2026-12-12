@@ -69,7 +69,8 @@ export async function runSpy(): Promise<TaskResult> {
     let data: SpyData;
     try {
       data = parseReport(last, urls);
-    } catch {
+    } catch (e) {
+      console.error("spy: relatório inválido", e instanceof Error ? e.message.slice(0, 500) : e, last.slice(-1500));
       throw new AgentError("O relatório gerado não tem o formato esperado.", usage);
     }
     const searches = usage.server_tool_use.web_search_requests;

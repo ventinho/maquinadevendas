@@ -2,27 +2,27 @@ import { z } from "zod";
 
 // Pure parts of the need finder (unit-testable).
 
-const text = (max: number) => z.string().trim().min(1).max(max);
+const text = (max: number) => z.string().trim().min(1).transform((s) => s.slice(0, max));
 const Url = z
   .string()
   .url()
   .refine((u) => /^https?:\/\//i.test(u), "só http(s)");
 
-export const NeedsSchema = z.object({
-  needs: z
-    .array(
-      z.object({
-        problem: text(300),
-        audience: text(200),
-        niche: z.enum(["b2b-saas", "womens-wellness", "pets", "languages"]),
-        idea: text(300),
-        evidence: z.array(z.object({ url: Url, note: text(300) })).max(4),
-        paySignals: z.string().trim().max(300).optional(),
-      }),
-    )
-    .max(8),
+const NeedItem = z.object({
+  problem: text(300),
+  audience: text(200),
+  niche: z.enum(["b2b-saas", "womens-wellness", "pets", "languages"]),
+  idea: text(300),
+  evidence: z
+    .array(z.unknown())
+    .transform((a) => a.flatMap((e) => { const r = z.object({ url: Url, note: text(300) }).safeParse(e); return r.success ? [r.data] : []; }).slice(0, 4)),
+  paySignals: z.string().trim().transform((s) => s.slice(0, 300)).nullish(),
 });
-export type FoundNeed = z.infer<typeof NeedsSchema>["needs"][number];
+// Invalid needs are dropped one by one, not the whole (paid) run.
+export const NeedsSchema = z.object({
+  needs: z.array(z.unknown()).transform((a) => a.flatMap((n) => { const r = NeedItem.safeParse(n); return r.success ? [r.data] : []; }).slice(0, 8)),
+});
+export type FoundNeed = z.infer<typeof NeedItem>;
 
 const host = (u: string) => {
   try {

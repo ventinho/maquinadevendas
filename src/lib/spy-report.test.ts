@@ -11,7 +11,23 @@ test("keeps only sources whose host appeared in the search results", () => {
   assert.deepEqual(d.sources.map((s) => s.url), ["https://www.dogsite.com/review"]);
 });
 
-test("rejects non-http links and output without JSON", () => {
-  assert.throws(() => parseReport(report([src("javascript:alert(1)")]), []));
+test("drops non-http links and rejects output without JSON", () => {
+  assert.equal(parseReport(report([src("javascript:alert(1)")]), ["javascript:alert(1)"]).sources.length, 0);
   assert.throws(() => parseReport("no json here", []));
+});
+
+test("over-long fields, bad enums and bad sources do not fail the report", async () => {
+  const { parseReport } = await import("./spy-report.ts");
+  const raw = JSON.stringify({
+    title: "x".repeat(300), summary: "s",
+    niches: [{ name: "Pets", demand: "Media", why: "w" }],
+    sources: [{ name: "A", url: "https://a.test/p", kind: "blog", niche: "pets", note: "n" }, { name: "B", url: "nope" }],
+    opportunities: Array.from({ length: 9 }, (_, i) => `o${i}`),
+  });
+  const r = parseReport(raw, ["https://a.test/x"]);
+  assert.equal(r.title.length, 120);
+  assert.equal(r.niches[0].demand, "média");
+  assert.equal(r.sources.length, 1);
+  assert.equal(r.sources[0].kind, "outro");
+  assert.equal(r.opportunities.length, 6);
 });
