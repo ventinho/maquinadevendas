@@ -154,7 +154,7 @@ export const TASKS = [
     key: "newsletter",
     action: "send_newsletter",
     name: "Newsletter semanal",
-    description: "Uma vez por dia envia a newsletter a quem confirmou a inscrição no rodapé do site e não recebe nada há 6 dias, só quando há produtos novos publicados: lista os produtos com a linha “ideal para” na língua de cada inscrito e o link para a página. Sem IA, não gasta créditos da API.",
+    description: "Uma vez por dia envia a newsletter a quem confirmou a inscrição no rodapé do site e não recebe nada há 6 dias, só quando há produtos novos publicados: lista os produtos com a linha “ideal para” na língua de cada inscrito e o link para a página. Quem se inscreve recebe antes 2 emails de boas-vindas (dia 2: os mais clicados do nicho de onde veio; dia 5: as páginas “para quem serve cada opção” e as ferramentas). Sem IA, não gasta créditos da API.",
     everyMin: 1440,
     estCostUsd: 0,
     run: async () => (await import("@/lib/newsletter")).sendWeeklyDigest(),

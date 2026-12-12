@@ -135,6 +135,11 @@ async function Catalog({ locale, slug, searchParams }: { locale: Locale; slug: N
       <div className="mx-auto max-w-[1320px] px-5 pt-6 pb-20 sm:px-10">
         <p className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-soft">
           <span>{t.alphabetical}</span>
+          {products.length >= 2 && (
+            <Link href={localePath(locale, `/${slug}/best/${active.slug}`)} className="font-bold text-brand-deep underline-offset-4 hover:underline">
+              {t.bestLink} →
+            </Link>
+          )}
           {products.some((p) => isSampleProduct(p.id)) && (
             <strong className="font-semibold text-brand-darker">{t.sampleData}</strong>
           )}

@@ -44,6 +44,14 @@ async function pageExists(path: string): Promise<boolean> {
   if (!niche) return path === "/";
   if (extra !== undefined) {
     if (more !== undefined || !isNicheSlug(niche) || !SLUG.test(slug) || !SLUG.test(extra)) return false;
+    // /<niche>/best/<tab>: a category with at least two published products.
+    if (slug === "best") {
+      const tab = await prisma.categoryTab.findFirst({
+        where: { niche: NICHES[niche].niche, slug: extra },
+        select: { _count: { select: { products: { where: { status: "PUBLISHED" } } } } },
+      });
+      return (tab?._count.products ?? 0) >= 2;
+    }
     const tabs = await publishedTabs(5_000);
     const tabOf = (s: string) => tabs.get(`${NICHES[niche].niche}/${s}`);
     // /<niche>/compare/<a>-vs-<b>: both published, same tab, canonical order.

@@ -371,6 +371,8 @@ model Subscriber {
   confirmSentAt DateTime?
   confirmedAt   DateTime?
   lastDigestAt  DateTime?
+  /// 0 welcome only, 1 "most compared" sent, 2 sequence done (see sendWelcomeSequence)
+  welcomeStep   Int              @default(0)
   createdAt     DateTime         @default(now())
 
   @@index([status])

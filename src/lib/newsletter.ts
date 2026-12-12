@@ -4,7 +4,7 @@ import { BRAND, NICHES, SITE_URL, nicheSlug, type NicheSlug } from "@/lib/site";
 import { getMessages } from "@/lib/i18n/messages";
 import { fmt } from "@/lib/i18n/format";
 import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/lib/i18n/config";
-import { localizeProducts } from "@/lib/i18n/content";
+import { localizeProducts, localizeTabs } from "@/lib/i18n/content";
 import { isBlocked, missingMailConfig, smtpTransport, unsubscribeHeaders, unsubscribeUrl } from "@/lib/outreach/send";
 import type { TaskResult } from "@/lib/autopilot/tasks";
 
@@ -128,16 +128,86 @@ export async function sendWelcome(s: { email: string; locale: string }) {
   });
 }
 
+/** The niche of the page the subscriber signed up on ("/fr/pets/x" -> "pets"), if any. */
+export const nicheOfSource = (source: string | null): NicheSlug | null =>
+  (source?.split("/").find((seg) => seg in NICHES) as NicheSlug | undefined) ?? null;
+
+// Day 2: the most clicked products of the sign-up niche. Day 5: the "who each option suits" pages and the tools.
+const STEP_DAYS = [2, 5];
+
+/** Welcome sequence from catalogue data only (no AI). Each step also counts as the subscriber's last email. */
+async function sendWelcomeSequence(now: number): Promise<{ sent: number; failed: number }> {
+  const subs = await prisma.subscriber.findMany({ where: { status: "CONFIRMED", welcomeStep: { lt: STEP_DAYS.length } }, take: MAX_PER_RUN });
+  let sent = 0;
+  let failed = 0;
+  for (const s of subs) {
+    const step = s.welcomeStep;
+    if (!s.confirmedAt || now - s.confirmedAt.getTime() < STEP_DAYS[step] * DAY) continue;
+    if (await isBlocked(s.email)) {
+      await prisma.subscriber.update({ where: { id: s.id }, data: { status: "UNSUBSCRIBED" } });
+      continue;
+    }
+    const locale = localeOf(s.locale);
+    const m = getMessages(locale);
+    const t = m.newsletter;
+    const slug = nicheOfSource(s.source);
+    const where = { status: "PUBLISHED" as const, ...(slug ? { niche: NICHES[slug].niche } : {}) };
+    let mail: Mail;
+    if (step === 0) {
+      const top = await localizeProducts(locale, await prisma.product.findMany({ where, orderBy: [{ clicksCount: "desc" }, { publishedAt: "desc" }], take: 5 }));
+      mail = {
+        heading: fmt(t.seq1Subject, { brand: BRAND }),
+        intro: fmt(t.seq1Text, { niche: slug ? m.niches[slug].name : BRAND }),
+        items: top.map((p) => ({ title: p.title, text: p.bestFor, image: p.imageUrl, price: p.priceLabel, url: tracked(localePath(locale, `/${nicheSlug(p.niche)}/${p.slug}`), "welcome-2") })),
+        list: true,
+      };
+    } else {
+      const tabs = await localizeTabs(
+        locale,
+        (await prisma.categoryTab.findMany({
+          where: slug ? { niche: NICHES[slug].niche } : {},
+          select: { id: true, slug: true, name: true, niche: true, _count: { select: { products: { where: { status: "PUBLISHED" } } } } },
+        }))
+          .filter((x) => x._count.products >= 2)
+          .sort((a, b) => b._count.products - a._count.products)
+          .slice(0, 5),
+      );
+      mail = {
+        heading: fmt(t.seq2Subject, { brand: BRAND }),
+        intro: t.seq2Text,
+        items: [
+          ...tabs.map((x) => ({ title: fmt(m.compare.bestHeading, { tab: x.name }), url: tracked(localePath(locale, `/${nicheSlug(x.niche)}/best/${x.slug}`), "welcome-5") })),
+          { title: t.welcomeTools, url: tracked(localePath(locale, "/tools"), "welcome-5") },
+        ],
+        list: true,
+      };
+    }
+    try {
+      if (mail.items?.length) await send(s.email, locale, mail.heading, mail);
+      await prisma.subscriber.update({ where: { id: s.id }, data: { welcomeStep: step + 1, ...(mail.items?.length ? { lastDigestAt: new Date() } : {}) } });
+      if (mail.items?.length) sent++;
+    } catch (e) {
+      failed++;
+      console.error("[newsletter] sequência falhou", s.id, e instanceof Error ? e.message : e);
+    }
+  }
+  return { sent, failed };
+}
+
 /** Daily task; each subscriber gets at most one email every 6 days, and only when something new was published. */
 export async function sendWeeklyDigest(): Promise<TaskResult> {
   const now = Date.now();
+  if (missingMailConfig().length) return { status: "FAILED", summary: `Falta configurar no .env: ${missingMailConfig().join(", ")}.` };
+  const seq = await sendWelcomeSequence(now);
   const subs = await prisma.subscriber.findMany({
-    where: { status: "CONFIRMED", OR: [{ lastDigestAt: null }, { lastDigestAt: { lt: new Date(now - 6 * DAY) } }] },
+    where: { status: "CONFIRMED", welcomeStep: { gte: STEP_DAYS.length }, OR: [{ lastDigestAt: null }, { lastDigestAt: { lt: new Date(now - 6 * DAY) } }] },
     orderBy: { confirmedAt: "asc" },
     take: MAX_PER_RUN,
   });
-  if (!subs.length) return { status: "SKIPPED", summary: "Nenhum inscrito à espera da newsletter." };
-  if (missingMailConfig().length) return { status: "FAILED", summary: `Falta configurar no .env: ${missingMailConfig().join(", ")}.` };
+  if (!subs.length)
+    return seq.sent || seq.failed
+      ? { status: seq.sent ? "SUCCESS" : "FAILED", summary: `Sequência de boas-vindas: ${seq.sent} enviados, ${seq.failed} falhados.` }
+      : { status: "SKIPPED", summary: "Nenhum inscrito à espera da newsletter." };
   const products = await prisma.product.findMany({
     where: { status: "PUBLISHED", publishedAt: { gte: new Date(now - 14 * DAY) } },
     orderBy: { publishedAt: "desc" },
@@ -177,7 +247,7 @@ export async function sendWeeklyDigest(): Promise<TaskResult> {
     }
   }
   const total = await prisma.subscriber.count({ where: { status: "CONFIRMED" } });
-  const summary = `Newsletter: ${sent} enviadas, ${failed} falhadas, ${nothingNew} sem produtos novos (${total} inscritos confirmados).`;
-  if (failed && !sent) return { status: "FAILED", summary };
-  return sent ? { status: "SUCCESS", summary } : { status: "SKIPPED", summary };
+  const summary = `Newsletter: ${sent} enviadas, ${failed} falhadas, ${nothingNew} sem produtos novos; sequência de boas-vindas: ${seq.sent} enviados (${total} inscritos confirmados).`;
+  if ((failed || seq.failed) && !sent && !seq.sent) return { status: "FAILED", summary };
+  return sent || seq.sent ? { status: "SUCCESS", summary } : { status: "SKIPPED", summary };
 }

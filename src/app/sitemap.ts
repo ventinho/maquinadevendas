@@ -25,7 +25,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     prisma.product.findMany({ where: { status: "PUBLISHED" }, select: { niche: true, slug: true, tabId: true, updatedAt: true } }),
     prisma.categoryTab.findMany({
       where: { products: { some: { status: "PUBLISHED" } } },
-      select: { niche: true, slug: true, products: { where: { status: "PUBLISHED" }, select: { updatedAt: true }, orderBy: { updatedAt: "desc" }, take: 1 } },
+      select: {
+        niche: true,
+        slug: true,
+        products: { where: { status: "PUBLISHED" }, select: { updatedAt: true }, orderBy: { updatedAt: "desc" }, take: 1 },
+        _count: { select: { products: { where: { status: "PUBLISHED" } } } },
+      },
     }),
   ]);
   const latest = products.reduce<Date | undefined>((m, p) => (!m || p.updatedAt > m ? p.updatedAt : m), undefined);
@@ -35,6 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/", lastModified: latest, changeFrequency: "daily", priority: 1 },
     ...(Object.keys(NICHES) as NicheSlug[]).map((slug) => ({ path: `/${slug}`, lastModified: latest, changeFrequency: "daily" as const, priority: 0.9 })),
     ...tabs.map((t) => ({ path: `/${nicheSlug(t.niche)}?tab=${t.slug}`, lastModified: t.products[0]?.updatedAt, changeFrequency: "weekly" as const, priority: 0.8 })),
+    ...tabs.filter((t) => t._count.products >= 2).map((t) => ({ path: `/${nicheSlug(t.niche)}/best/${t.slug}`, lastModified: t.products[0]?.updatedAt, changeFrequency: "weekly" as const, priority: 0.8 })),
     ...products.map((p) => ({ path: `/${nicheSlug(p.niche)}/${p.slug}`, lastModified: p.updatedAt, changeFrequency: "weekly" as const, priority: 0.7 })),
     // Every product with at least one tab peer has an alternatives page; every pair of peers has a comparison.
     ...compareRows(products),
