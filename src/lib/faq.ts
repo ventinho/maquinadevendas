@@ -21,7 +21,7 @@ ${STYLE}
 
 const Out = z.object({ faq: Faq });
 
-export async function writeFaq(productId: string) {
+export async function writeFaq(productId: string, feedback?: string) {
   const p = await prisma.product.findUnique({ where: { id: productId }, include: { tab: { select: { name: true } } } });
   if (!p) throw new Error("Este produto já não existe.");
   const c = toComparable(p);
@@ -46,7 +46,7 @@ Specs:
 ${specsToText(c.specOrder.map((label) => ({ label, value: c.specs[label] })))}
 Strengths: ${c.pros.join("; ")}
 Trade-offs: ${c.cons.join("; ")}
-</product>${guidance}`,
+</product>${guidance}${feedback ? `\n\nA previous draft was rejected by the automatic review for: ${feedback}. Fix that.` : ""}`,
         },
       ],
     });
@@ -68,14 +68,34 @@ Trade-offs: ${c.cons.join("; ")}
 /** Autopilot job: up to 5 published products whose FAQ is missing or was written from older facts. */
 export async function fillMissingFaqs(): Promise<TaskResult> {
   const products = await prisma.product.findMany({ where: { status: "PUBLISHED" }, orderBy: { publishedAt: "asc" } });
-  const todo = products.filter((p) => !p.faqJson || p.faqHash !== factsHash(p));
-  if (!todo.length) return { status: "SKIPPED", summary: "Todos os produtos têm perguntas frequentes em dia." };
+  // A product whose FAQ failed in the last 24 h waits a day instead of costing a call every hour.
+  const failedRecently = new Set(
+    (
+      await prisma.agentRun.findMany({
+        where: { agentName: "faq-writer", status: "FAILED", createdAt: { gte: new Date(Date.now() - 24 * 3600_000) } },
+        select: { productId: true },
+      })
+    ).map((r) => r.productId),
+  );
+  const todo = products.filter((p) => (!p.faqJson || p.faqHash !== factsHash(p)) && !failedRecently.has(p.id));
+  if (!todo.length)
+    return {
+      status: "SKIPPED",
+      summary: failedRecently.size
+        ? "Perguntas em dia, exceto produtos que falharam nas últimas 24 h (voltam a tentar depois)."
+        : "Todos os produtos têm perguntas frequentes em dia.",
+    };
   const batch = todo.slice(0, 5);
   const results: string[] = [];
   let failed = 0;
   for (const p of batch) {
     try {
-      await writeFaq(p.id);
+      await writeFaq(p.id).catch((e) => {
+        // One retry that tells the model what the review rejected.
+        const m = e instanceof Error ? /revisão \((.+)\)/.exec(e.message) : null;
+        if (!m) throw e;
+        return writeFaq(p.id, m[1]);
+      });
       results.push(p.title);
     } catch (e) {
       failed++;
